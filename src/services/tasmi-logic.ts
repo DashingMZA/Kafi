@@ -327,9 +327,8 @@ export function reduceTilawaEvent(
   if (event.type === "position") {
     const top = event.observed[0];
 
-    // Tasmi' checks one declared passage. If the engine locks onto a place outside it (the reciter
-    // drifted into another surah, say), the reading position stays put instead of following it there,
-    // and a far jump counts as a mistake on the ayah that should have been recited.
+    // Hold position if the engine locks outside the declared passage.
+    // Far jumps count as a mistake on the expected ayah.
     if (top && event.state === "locked" && state.mode === "memorization" && state.passage) {
       const passage = state.passage;
       if (!inPassage(top.word, passage)) {
@@ -382,9 +381,8 @@ export function reduceTilawaEvent(
       }
     };
 
-    // @tilawa/core treats the basmala as a skippable phrase and holds off locking while it is
-    // being recited (emitting state="acquiring" with 1:1 in observed[0]), then cuts it before 1:2.
-    // Recognize Al-Fatihah 1:1 during acquiring so Bismillah highlights and opens live.
+    // @tilawa/core treats the basmala as skippable (state="acquiring") before cutting to 1:2.
+    // Credit Al-Fatihah 1:1 during acquiring so Bismillah highlights and opens live.
     if (
       top &&
       event.state === "acquiring" &&
@@ -421,9 +419,8 @@ export function reduceTilawaEvent(
           nextWords.add(`${start.surah}:${start.ayah}:${w}`);
         }
       } else if (start.surah === end.surah && start.ayah < end.ayah) {
-        // A short opening ayah (وَٱلْفَجْرِ, وَٱلْعَصْرِ) fits too many places to lock on alone, so the
-        // first lock lands in a later ayah with a span reaching back over it. Every ayah the span has
-        // already passed was recited, so it opens and its words count.
+        // Short opening ayahs lock on a later ayah whose span reaches back over them.
+        // Credit and open every earlier ayah covered by that span.
         for (let a = start.ayah; a <= end.ayah; a += 1) {
           const last = a < end.ayah ? getAyahWords(start.surah, a).length : end.word;
           for (let w = a === start.ayah ? start.word : 1; w <= last; w += 1) {

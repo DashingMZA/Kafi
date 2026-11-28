@@ -202,7 +202,6 @@ export function SettingsModal({
         </header>
 
         <div className="settings-sheet__body">
-          {/* Group 1: Tampilan & Mushaf */}
           <section className="settings-group" aria-labelledby="settings-grp-display">
             <h3 id="settings-grp-display" className="settings-group__title">
               {tr("Tampilan & Mushaf", "Display & Mushaf")}
@@ -374,7 +373,6 @@ export function SettingsModal({
             </div>
           </section>
 
-          {/* Group 2: Hafalan & Belajar */}
           <section className="settings-group" aria-labelledby="settings-grp-hafalan">
             <h3 id="settings-grp-hafalan" className="settings-group__title">
               {tr("Hafalan & Belajar", "Memorization & Study")}
@@ -480,7 +478,6 @@ export function SettingsModal({
             </div>
           </section>
 
-          {/* Group 3: Data & Offline */}
           <section className="settings-group" aria-labelledby="settings-grp-data">
             <h3 id="settings-grp-data" className="settings-group__title">
               {tr("Data & Offline", "Data & Offline")}
@@ -546,7 +543,6 @@ export function SettingsModal({
             </div>
           </section>
 
-          {/* Group 4: Aplikasi */}
           <section className="settings-group" aria-labelledby="settings-grp-app">
             <h3 id="settings-grp-app" className="settings-group__title">
               {tr("Aplikasi", "App")}

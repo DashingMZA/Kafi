@@ -164,7 +164,6 @@ export function computeHafalanProgress(
     }
   }
 
-  // Aggregate per-surah
   let totalAyahs = 0;
   let smoothAyahs = 0;
   let needsReviewAyahs = 0;
@@ -197,7 +196,6 @@ export function computeHafalanProgress(
     };
   });
 
-  // Aggregate per-page (604 pages)
   let memorizedPages = 0;
   const pageSmoothCounts: number[] = [];
   const pages: PageProgress[] = mushafMap.pages.map((entry) => {
@@ -229,7 +227,6 @@ export function computeHafalanProgress(
     };
   });
 
-  // Aggregate per-juz (30 juz)
   const sortedJuzs = [...catalog.juzs].sort((a, b) => a.number - b.number);
   const juzs: JuzProgress[] = sortedJuzs.map((juz, idx) => {
     const nextJuz = sortedJuzs[idx + 1];

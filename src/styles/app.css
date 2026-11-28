@@ -5897,9 +5897,7 @@ textarea:focus-visible {
   }
 }
 
-/* ============================================================================
- * FlowReader: Translation (verse-by-verse) & Reading (continuous Arabic flow)
- * ============================================================================ */
+/* FlowReader: verse-by-verse translation and continuous reading flow */
 
 .flow-shell {
   --flow-font-scale: 1;
@@ -6544,9 +6542,7 @@ textarea:focus-visible {
   opacity: 0.85;
 }
 
-/* ============================================================================
- * Liquid Glass Select (replaces native OS <select> popups)
- * ============================================================================ */
+/* Liquid Glass Select */
 .glass-select {
   display: inline-flex;
   align-items: center;
@@ -6665,9 +6661,7 @@ textarea:focus-visible {
   color: var(--accent);
 }
 
-/* ============================================================================
- * Unified Liquid Glass overrides for remaining primary/secondary buttons & inputs
- * ============================================================================ */
+/* Unified Liquid Glass button and input overrides */
 .install-guide__close,
 .ayah-popover__action--primary,
 .palette__submit,
@@ -6789,9 +6783,7 @@ textarea:focus-visible {
 }
 
 
-/* ============================================================================
- * Liquid Glass styles for Hafalan Suite, Submenu, Manual Schedule & Manage Data
- * ============================================================================ */
+/* Hafalan suite, submenu, schedule, and manage data */
 
 /* AppMenu in-place submenu */
 .app-menu__submenu {

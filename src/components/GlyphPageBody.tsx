@@ -138,9 +138,8 @@ export function GlyphPageBody({
   const totalLines = data.page <= 2 ? 8 : 15;
   const rows = data.rows;
 
-  // One letter size for every page of a print: it is set so a normal full line spans the page, so the
-  // letters (and their stroke weight) never change from page to page. Container-relative units keep it
-  // valid on resize. A rare line drawn wider than that is narrowed on its own instead of shrinking the page.
+  // Keep one uniform letter size across pages so stroke weight stays constant.
+  // Rare oversized lines narrow individually instead of shrinking the whole page.
   useLayoutEffect(() => {
     const body = bodyRef.current;
     if (!body) return;

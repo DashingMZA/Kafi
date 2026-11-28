@@ -169,9 +169,8 @@ export function MushafSpread({
     return { right, left };
   }, [allPages, canGoPrev, rightPageEntry.page, effectiveSpread]);
 
-  // Page turns slide like a physical book: adjacent spreads sit beside the active spread so dragging
-  // immediately reveals the next or previous page with no blank gap. RTL mushaf: dragging right reveals
-  // the next page on the left; dragging left reveals the previous page on the right.
+  // Adjacent spreads sit beside the active spread so dragging reveals the neighbor with no gap.
+  // RTL mushaf: dragging right reveals the next page on the left; left reveals the previous page.
   const NEIGHBOR_GAP_PX = 16;
   const trackRef = useRef<HTMLDivElement>(null);
   const touchStartRef = useRef<{
