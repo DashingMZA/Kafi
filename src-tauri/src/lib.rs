@@ -164,6 +164,7 @@ async fn mic_stop(state: State<'_, MicState>) -> Result<(), String> {
         .map_err(|e| format!("Mic stop task failed: {e}"))?
 }
 
+#[cfg(any(not(mobile), test))]
 const ALLOWED_UPDATE_URL_PREFIX: &str = "https://github.com/jafoam/Kafi/releases/download/";
 
 #[cfg(any(not(mobile), test))]
@@ -303,6 +304,70 @@ async fn download_and_open_update(
     .map_err(|e| format!("Update task failed: {e}"))?
 }
 
+#[cfg(any(target_os = "macos", test))]
+fn escape_applescript_str(input: &str) -> String {
+    input
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace(['\r', '\n'], " ")
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn escape_xml_str(input: &str) -> String {
+    input
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&apos;")
+        .replace(['\r', '\n'], " ")
+}
+
+#[cfg(not(mobile))]
+#[tauri::command]
+fn notify_update_available(title: String, body: String) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        let script = format!(
+            "display notification \"{}\" with title \"{}\"",
+            escape_applescript_str(&body),
+            escape_applescript_str(&title)
+        );
+        std::process::Command::new("osascript")
+            .args(["-e", &script])
+            .spawn()
+            .map_err(|e| format!("Failed to display macOS notification: {e}"))?;
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let xml_title = escape_xml_str(&title);
+        let xml_body = escape_xml_str(&body);
+        let ps = format!(
+            "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null; \
+             [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] > $null; \
+             $xml = New-Object Windows.Data.Xml.Dom.XmlDocument; \
+             $xml.LoadXml('<toast><visual><binding template=\"ToastText02\"><text id=\"1\">{xml_title}</text><text id=\"2\">{xml_body}</text></binding></visual></toast>'); \
+             $toast = [Windows.UI.Notifications.ToastNotification]::new($xml); \
+             [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Kafi').Show($toast)"
+        );
+        std::process::Command::new("powershell")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| format!("Failed to display Windows notification: {e}"))?;
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = (title, body);
+    }
+
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -322,6 +387,7 @@ pub fn run() {
             mic_start,
             mic_stop,
             download_and_open_update,
+            notify_update_available,
         ]);
 
     #[cfg(mobile)]
@@ -379,5 +445,11 @@ mod tests {
             "https://github.com/jafoam/Kafi/releases/download/v0.1.0-alpha.7/kafi.sh",
             "kafi.sh"
         ).is_err());
+    }
+
+    #[test]
+    fn test_notification_escaping() {
+        assert_eq!(escape_applescript_str("Kafi \"v7\"\nbaru"), "Kafi \\\"v7\\\" baru");
+        assert_eq!(escape_xml_str("A & B <C> \"D\""), "A &amp; B &lt;C&gt; &quot;D&quot;");
     }
 }

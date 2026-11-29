@@ -68,6 +68,7 @@ import {
   checkForAppUpdate,
   detectUpdaterPlatform,
   isAppUpdaterAvailable,
+  notifyDesktopUpdate,
   startAppUpdate,
   type AndroidUpdateInfo,
 } from "./services/android-updater";
@@ -2288,15 +2289,27 @@ export function App({
 
   useEffect(() => {
     if (!isAppUpdaterAvailable()) return;
-    const timer = window.setTimeout(() => {
+    const runCheck = () => {
       void checkForAppUpdate()
         .then((found) => {
-          if (mountedRef.current && found) setAndroidUpdate(found);
+          if (!mountedRef.current || !found) return;
+          setAndroidUpdate(found);
+          const tagSuffix = found.tag ? ` ${found.tag}` : "";
+          notifyDesktopUpdate(
+            found,
+            trApp(`Pembaruan Kafi${tagSuffix} tersedia`, `Kafi${tagSuffix} update available`),
+            trApp("Buka Kafi untuk mengunduh & memasang pembaruan.", "Open Kafi to download & install the update."),
+          );
         })
         .catch(() => {});
-    }, 2000);
-    return () => window.clearTimeout(timer);
-  }, []);
+    };
+    const timer = window.setTimeout(runCheck, 2000);
+    const interval = window.setInterval(runCheck, 12 * 60 * 60 * 1000);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearInterval(interval);
+    };
+  }, [trApp]);
 
   return (
     <LanguageProvider language={userData.settings.language}>

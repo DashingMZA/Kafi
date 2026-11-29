@@ -3,7 +3,14 @@ import {
   checkForAndroidUpdate,
   checkForAppUpdate,
   detectUpdaterPlatform,
+  shouldNotifyUpdate,
 } from "../src/services/android-updater";
+import {
+  patchAndroidManifest,
+  patchAppBuildGradle,
+  patchMainActivity,
+  renderUpdateCheckWorker,
+} from "../scripts/patch-android-manifest.mjs";
 
 describe("android-updater", () => {
   it("returns update info when the latest release APK is newer than the build time", async () => {
@@ -106,5 +113,39 @@ describe("android-updater", () => {
     expect(detectUpdaterPlatform({ __TAURI_INTERNALS__: {} }, "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("windows");
     expect(detectUpdaterPlatform({ __TAURI_INTERNALS__: {} }, "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBeNull();
     expect(detectUpdaterPlatform({}, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")).toBeNull();
+  });
+
+  it("deduplicates update notifications per release updatedAt", () => {
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, v); },
+    };
+    expect(shouldNotifyUpdate("2026-11-29T04:00:00.000Z", storage)).toBe(true);
+    expect(shouldNotifyUpdate("2026-11-29T04:00:00.000Z", storage)).toBe(false);
+    expect(shouldNotifyUpdate("2026-11-30T04:00:00.000Z", storage)).toBe(true);
+  });
+
+  it("patches Android manifest, build.gradle.kts, MainActivity, and WorkManager worker", () => {
+    const xml = patchAndroidManifest("<manifest><application></application></manifest>");
+    expect(xml).toContain("android.permission.POST_NOTIFICATIONS");
+    expect(xml).toContain("android.permission.REQUEST_INSTALL_PACKAGES");
+    expect(xml).toContain("androidx.core.content.FileProvider");
+
+    const gradle = patchAppBuildGradle(
+      "android {\n  defaultConfig {\n    minSdk = 24\n  }\n}\ndependencies {\n}\n",
+      1700000000000,
+    );
+    expect(gradle).toContain('implementation("androidx.work:work-runtime:2.10.0")');
+    expect(gradle).toContain('buildConfigField("long", "APP_BUILD_TIME_MS", "1700000000000L")');
+
+    const activity = patchMainActivity("package com.zuddin.kafi\nclass MainActivity : TauriActivity() {}");
+    expect(activity).toContain("scheduleUpdateWorker");
+    expect(activity).toContain("PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)");
+
+    const worker = renderUpdateCheckWorker("package com.zuddin.kafi");
+    expect(worker).toContain("class UpdateCheckWorker");
+    expect(worker).toContain("last_notified_updated_at");
+    expect(worker).toContain("BuildConfig.APP_BUILD_TIME_MS");
   });
 });

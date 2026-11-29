@@ -10,10 +10,12 @@ const REQUIRED_PERMISSIONS = [
   "android.permission.RECORD_AUDIO",
   "android.permission.MODIFY_AUDIO_SETTINGS",
   "android.permission.REQUEST_INSTALL_PACKAGES",
+  "android.permission.POST_NOTIFICATIONS",
 ];
 
 const MARKER = "KafiAndroid";
-const PATCH_VERSION_MARKER = "downloadAndInstallApk";
+const PATCH_VERSION_MARKER = "scheduleUpdateWorker";
+const WORK_RUNTIME_DEP = 'implementation("androidx.work:work-runtime:2.10.0")';
 
 const FILE_PROVIDER_MARKER = "androidx.core.content.FileProvider";
 const FILE_PROVIDER_XML = `        <provider
@@ -44,7 +46,10 @@ export function patchMainActivity(kotlin) {
   if (!pkg) throw new Error("Invalid MainActivity.kt: missing package line");
   return `${pkg[0]}
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -55,13 +60,21 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.TimeUnit
 
 class MainActivity : TauriActivity() {
   private var webViewRef: WebView? = null
@@ -83,6 +96,43 @@ class MainActivity : TauriActivity() {
       v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
       WindowInsetsCompat.CONSUMED
     }
+    scheduleUpdateWorker()
+    requestNotificationPermissionOnce()
+  }
+
+  private fun scheduleUpdateWorker() {
+    try {
+      val constraints = Constraints.Builder()
+        .setRequiredNetworkType(NetworkType.CONNECTED)
+        .build()
+      val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)
+        .setConstraints(constraints)
+        .build()
+      WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
+        "kafi_update_check",
+        ExistingPeriodicWorkPolicy.KEEP,
+        request
+      )
+    } catch (_: Throwable) {
+      // Non-fatal: in-app foreground check still runs.
+    }
+  }
+
+  private fun requestNotificationPermissionOnce() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val granted = ContextCompat.checkSelfPermission(
+      this,
+      Manifest.permission.POST_NOTIFICATIONS
+    ) == PackageManager.PERMISSION_GRANTED
+    if (granted) return
+    val prefs = getSharedPreferences("kafi_updater", Context.MODE_PRIVATE)
+    if (prefs.getBoolean("asked_notif_perm", false)) return
+    prefs.edit().putBoolean("asked_notif_perm", true).apply()
+    ActivityCompat.requestPermissions(
+      this,
+      arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+      7002
+    )
   }
 
   override fun onWebViewCreate(webView: WebView) {
@@ -255,6 +305,179 @@ export function patchAndroidManifest(xml) {
   return next;
 }
 
+/** Renders UpdateCheckWorker.kt (WorkManager periodic check + local Android notification). */
+export function renderUpdateCheckWorker(packageLine) {
+  return `${packageLine}
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import org.json.JSONArray
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
+
+class UpdateCheckWorker(
+  context: Context,
+  params: WorkerParameters
+) : Worker(context, params) {
+
+  override fun doWork(): Result {
+    return try {
+      val conn = URL("https://api.github.com/repos/jafoam/Kafi/releases?per_page=1")
+        .openConnection() as HttpURLConnection
+      conn.connectTimeout = 15000
+      conn.readTimeout = 15000
+      conn.setRequestProperty("Accept", "application/vnd.github+json")
+      conn.setRequestProperty("User-Agent", "Kafi-Android")
+      val code = conn.responseCode
+      if (code !in 200..299) {
+        conn.disconnect()
+        return Result.success()
+      }
+      val body = conn.inputStream.bufferedReader().use { it.readText() }
+      conn.disconnect()
+
+      val releases = JSONArray(body)
+      if (releases.length() == 0) return Result.success()
+      var latest = releases.getJSONObject(0)
+      for (i in 0 until releases.length()) {
+        val candidate = releases.getJSONObject(i)
+        if (!candidate.optBoolean("draft", false)) {
+          latest = candidate
+          break
+        }
+      }
+
+      val assets = latest.optJSONArray("assets") ?: return Result.success()
+      var apkUpdatedAt: String? = null
+      for (i in 0 until assets.length()) {
+        val asset = assets.getJSONObject(i)
+        val name = asset.optString("name", "")
+        val url = asset.optString("browser_download_url", "")
+        if (name.lowercase(Locale.US).endsWith(".apk") && url.isNotEmpty()) {
+          apkUpdatedAt = asset.optString("updated_at", "")
+          break
+        }
+      }
+      if (apkUpdatedAt.isNullOrBlank()) return Result.success()
+
+      val assetMs = parseIsoUtcMillis(apkUpdatedAt) ?: return Result.success()
+      if (assetMs <= BuildConfig.APP_BUILD_TIME_MS + 5 * 60 * 1000L) {
+        return Result.success()
+      }
+
+      val prefs = applicationContext.getSharedPreferences("kafi_updater", Context.MODE_PRIVATE)
+      if (prefs.getString("last_notified_updated_at", null) == apkUpdatedAt) {
+        return Result.success()
+      }
+      prefs.edit().putString("last_notified_updated_at", apkUpdatedAt).apply()
+
+      val tag = latest.optString("tag_name", "").trim()
+      showUpdateNotification(tag)
+      Result.success()
+    } catch (_: Throwable) {
+      Result.retry()
+    }
+  }
+
+  private fun parseIsoUtcMillis(iso: String): Long? {
+    val clean = iso.replace(Regex("\\\\.\\\\d+Z$"), "Z")
+    val fmt = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
+    fmt.timeZone = TimeZone.getTimeZone("UTC")
+    return try {
+      fmt.parse(clean)?.time
+    } catch (_: Throwable) {
+      null
+    }
+  }
+
+  private fun showUpdateNotification(tag: String) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      val granted = ContextCompat.checkSelfPermission(
+        applicationContext,
+        Manifest.permission.POST_NOTIFICATIONS
+      ) == PackageManager.PERMISSION_GRANTED
+      if (!granted) return
+    }
+
+    val channelId = "kafi_updates"
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      val channel = NotificationChannel(
+        channelId,
+        "Pembaruan Kafi",
+        NotificationManager.IMPORTANCE_DEFAULT
+      ).apply {
+        description = "Notifikasi saat versi baru Kafi tersedia"
+      }
+      manager.createNotificationChannel(channel)
+    }
+
+    val launchIntent = Intent(applicationContext, MainActivity::class.java).apply {
+      flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+    }
+    val pendingIntent = PendingIntent.getActivity(
+      applicationContext,
+      7001,
+      launchIntent,
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    val title = if (tag.isNotEmpty()) {
+      "Pembaruan Kafi $tag tersedia"
+    } else {
+      "Pembaruan Kafi tersedia"
+    }
+
+    val notification = NotificationCompat.Builder(applicationContext, channelId)
+      .setSmallIcon(applicationContext.applicationInfo.icon)
+      .setContentTitle(title)
+      .setContentText("Ketuk untuk mengunduh dan memasang langsung di aplikasi.")
+      .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+      .setAutoCancel(true)
+      .setContentIntent(pendingIntent)
+      .build()
+
+    NotificationManagerCompat.from(applicationContext).notify(7001, notification)
+  }
+}
+`;
+}
+
+/** Idempotently adds WorkManager dependency and APP_BUILD_TIME_MS BuildConfig field to app/build.gradle.kts. */
+export function patchAppBuildGradle(gradle, buildTimeMs = Date.now()) {
+  let next = gradle;
+  if (!next.includes("androidx.work:work-runtime")) {
+    const depIdx = next.indexOf("dependencies {");
+    if (depIdx === -1) throw new Error("Invalid build.gradle.kts: missing dependencies block");
+    const insertAt = depIdx + "dependencies {".length;
+    next = `${next.slice(0, insertAt)}\n    ${WORK_RUNTIME_DEP}${next.slice(insertAt)}`;
+  }
+  const fieldLine = `buildConfigField("long", "APP_BUILD_TIME_MS", "${buildTimeMs}L")`;
+  if (next.includes("APP_BUILD_TIME_MS")) {
+    next = next.replace(/buildConfigField\("long",\s*"APP_BUILD_TIME_MS",\s*"\d+L"\)/, fieldLine);
+  } else {
+    const cfgIdx = next.indexOf("defaultConfig {");
+    if (cfgIdx === -1) throw new Error("Invalid build.gradle.kts: missing defaultConfig block");
+    const insertAt = cfgIdx + "defaultConfig {".length;
+    next = `${next.slice(0, insertAt)}\n        ${fieldLine}${next.slice(insertAt)}`;
+  }
+  return next;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const manifestPath = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_MANIFEST;
   if (!fs.existsSync(manifestPath)) {
@@ -273,6 +496,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   fs.mkdirSync(filePathsDir, { recursive: true });
   fs.writeFileSync(path.join(filePathsDir, "file_paths.xml"), FILE_PATHS_XML, "utf8");
 
+  const gradlePath = path.resolve(path.dirname(manifestPath), "../../build.gradle.kts");
+  if (fs.existsSync(gradlePath)) {
+    const gradleOrig = fs.readFileSync(gradlePath, "utf8");
+    const gradleNext = patchAppBuildGradle(gradleOrig);
+    if (gradleNext !== gradleOrig) {
+      fs.writeFileSync(gradlePath, gradleNext, "utf8");
+      console.log(`Patched WorkManager & APP_BUILD_TIME_MS in ${gradlePath}`);
+    }
+  }
+
   const activityPath = findMainActivity(path.join(path.dirname(manifestPath), "java"));
   if (!activityPath) throw new Error("MainActivity.kt not found next to the manifest");
   const activity = fs.readFileSync(activityPath, "utf8");
@@ -280,5 +513,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (patched !== activity) {
     fs.writeFileSync(activityPath, patched, "utf8");
     console.log(`Patched MainActivity bridge in ${activityPath}`);
+  }
+
+  const pkg = patched.match(/^package\s+[\w.]+/m);
+  if (pkg) {
+    const workerPath = path.join(path.dirname(activityPath), "UpdateCheckWorker.kt");
+    fs.writeFileSync(workerPath, renderUpdateCheckWorker(pkg[0]), "utf8");
+    console.log(`Wrote UpdateCheckWorker in ${workerPath}`);
   }
 }

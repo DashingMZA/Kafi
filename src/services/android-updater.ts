@@ -199,3 +199,27 @@ export function startAppUpdate(
 
   return true;
 }
+
+const LAST_NOTIFIED_UPDATE_KEY = "kafi:last-notified-update";
+
+export function shouldNotifyUpdate(
+  updatedAt: string,
+  storage: Pick<Storage, "getItem" | "setItem"> | null =
+    typeof window !== "undefined" ? window.localStorage : null,
+): boolean {
+  if (!updatedAt) return false;
+  try {
+    if (storage?.getItem(LAST_NOTIFIED_UPDATE_KEY) === updatedAt) return false;
+    storage?.setItem(LAST_NOTIFIED_UPDATE_KEY, updatedAt);
+    return true;
+  } catch {
+    return true;
+  }
+}
+
+export function notifyDesktopUpdate(info: AndroidUpdateInfo, title: string, body: string): void {
+  const platform = detectUpdaterPlatform();
+  if (platform !== "macos" && platform !== "windows") return;
+  if (!shouldNotifyUpdate(info.updatedAt)) return;
+  void invoke("notify_update_available", { title, body }).catch(() => {});
+}
