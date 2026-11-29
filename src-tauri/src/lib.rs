@@ -164,6 +164,145 @@ async fn mic_stop(state: State<'_, MicState>) -> Result<(), String> {
         .map_err(|e| format!("Mic stop task failed: {e}"))?
 }
 
+const ALLOWED_UPDATE_URL_PREFIX: &str = "https://github.com/jafoam/Kafi/releases/download/";
+
+#[cfg(any(not(mobile), test))]
+fn validate_update_request(url: &str, filename: &str) -> Result<(), String> {
+    if !url.starts_with(ALLOWED_UPDATE_URL_PREFIX) {
+        return Err("Unsupported update URL".to_string());
+    }
+    if filename.is_empty()
+        || filename.contains("..")
+        || !filename
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
+    {
+        return Err("Invalid update filename".to_string());
+    }
+    let lower = filename.to_ascii_lowercase();
+    if !(lower.ends_with(".dmg") || lower.ends_with(".exe") || lower.ends_with(".msi")) {
+        return Err("Unsupported installer format".to_string());
+    }
+    Ok(())
+}
+
+#[cfg(not(mobile))]
+fn download_and_open_update_blocking(
+    updates_dir: PathBuf,
+    url: String,
+    filename: String,
+    expected_size: u64,
+    on_progress: Channel<u8>,
+) -> Result<(), String> {
+    use std::process::{Command, Stdio};
+    use std::time::Duration;
+
+    std::fs::create_dir_all(&updates_dir)
+        .map_err(|e| format!("Failed to create updates dir: {e}"))?;
+
+    let dest_path = updates_dir.join(&filename);
+    let part_path = updates_dir.join(format!("{filename}.part"));
+    let _ = std::fs::remove_file(&part_path);
+
+    let mut cmd = Command::new("curl");
+    cmd.args(["-fLsS", "-o"])
+        .arg(&part_path)
+        .arg(&url)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped());
+
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("Failed to start curl for update download: {e}"))?;
+
+    let mut last_pct: u8 = 0;
+    let _ = on_progress.send(0);
+
+    loop {
+        if let Some(status) = child
+            .try_wait()
+            .map_err(|e| format!("Failed while waiting for curl: {e}"))?
+        {
+            if !status.success() {
+                let _ = std::fs::remove_file(&part_path);
+                return Err(format!("Update download failed (exit {status})"));
+            }
+            break;
+        }
+        if expected_size > 0 {
+            if let Ok(meta) = std::fs::metadata(&part_path) {
+                let pct = ((meta.len().saturating_mul(100)) / expected_size).min(99) as u8;
+                if pct != last_pct {
+                    last_pct = pct;
+                    let _ = on_progress.send(pct);
+                }
+            }
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+
+    let _ = std::fs::remove_file(&dest_path);
+    std::fs::rename(&part_path, &dest_path)
+        .map_err(|e| format!("Failed to finalize update file: {e}"))?;
+    let _ = on_progress.send(100);
+
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg(&dest_path)
+            .spawn()
+            .map_err(|e| format!("Failed to open macOS installer: {e}"))?;
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        if filename.to_ascii_lowercase().ends_with(".msi") {
+            Command::new("msiexec")
+                .arg("/i")
+                .arg(&dest_path)
+                .spawn()
+                .map_err(|e| format!("Failed to launch MSI installer: {e}"))?;
+        } else {
+            Command::new(&dest_path)
+                .spawn()
+                .map_err(|e| format!("Failed to launch Windows installer: {e}"))?;
+        }
+    }
+
+    Ok(())
+}
+
+#[cfg(not(mobile))]
+#[tauri::command]
+async fn download_and_open_update(
+    app: AppHandle,
+    url: String,
+    filename: String,
+    expected_size: u64,
+    on_progress: Channel<u8>,
+) -> Result<(), String> {
+    validate_update_request(&url, &filename)?;
+    let updates_dir = app
+        .path()
+        .app_cache_dir()
+        .unwrap_or_else(|_| std::env::temp_dir().join("kafi"))
+        .join("updates");
+
+    tauri::async_runtime::spawn_blocking(move || {
+        download_and_open_update_blocking(updates_dir, url, filename, expected_size, on_progress)
+    })
+    .await
+    .map_err(|e| format!("Update task failed: {e}"))?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -182,6 +321,7 @@ pub fn run() {
             get_mushaf_page_path,
             mic_start,
             mic_stop,
+            download_and_open_update,
         ]);
 
     #[cfg(mobile)]
@@ -215,5 +355,29 @@ mod tests {
             strip_verbatim_prefix("/Users/me/Ayat/public/mushaf/pages/001.gif"),
             "/Users/me/Ayat/public/mushaf/pages/001.gif"
         );
+    }
+
+    #[test]
+    fn test_validate_update_request() {
+        assert!(validate_update_request(
+            "https://github.com/jafoam/Kafi/releases/download/v0.1.0-alpha.7/kafi-0.1.0-alpha.7-macos-arm64.dmg",
+            "kafi-0.1.0-alpha.7-macos-arm64.dmg"
+        ).is_ok());
+        assert!(validate_update_request(
+            "https://github.com/jafoam/Kafi/releases/download/v0.1.0-alpha.7/kafi-0.1.0-alpha.7-windows-x64-setup.exe",
+            "kafi-0.1.0-alpha.7-windows-x64-setup.exe"
+        ).is_ok());
+        assert!(validate_update_request(
+            "https://evil.example/kafi.dmg",
+            "kafi.dmg"
+        ).is_err());
+        assert!(validate_update_request(
+            "https://github.com/jafoam/Kafi/releases/download/v0.1.0-alpha.7/kafi.dmg",
+            "../evil.dmg"
+        ).is_err());
+        assert!(validate_update_request(
+            "https://github.com/jafoam/Kafi/releases/download/v0.1.0-alpha.7/kafi.sh",
+            "kafi.sh"
+        ).is_err());
     }
 }

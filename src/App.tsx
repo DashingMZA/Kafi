@@ -65,9 +65,10 @@ import {
   syncUserData,
 } from "./services/sync-service";
 import {
-  checkForAndroidUpdate,
-  isAndroidUpdaterAvailable,
-  startAndroidUpdate,
+  checkForAppUpdate,
+  detectUpdaterPlatform,
+  isAppUpdaterAvailable,
+  startAppUpdate,
   type AndroidUpdateInfo,
 } from "./services/android-updater";
 import { createUserStore, DEFAULT_USER_DATA, isHiddenAyahActive } from "./services/user-store";
@@ -2224,8 +2225,9 @@ export function App({
     const useCached = updateNeedsPerm;
     if (!useCached) setUpdateProgress(0);
     setUpdateNeedsPerm(false);
-    const ok = startAndroidUpdate(
-      androidUpdate.apkUrl,
+    const platform = detectUpdaterPlatform();
+    const ok = startAppUpdate(
+      androidUpdate,
       {
         onProgress: (pct) => {
           if (mountedRef.current) setUpdateProgress(pct);
@@ -2243,9 +2245,19 @@ export function App({
             );
           } else if (status === "installing") {
             setUpdateProgress(null);
+            if (platform === "macos") {
+              showToast(
+                trApp(
+                  "Installer DMG terbuka — seret Kafi ke Applications",
+                  "DMG installer opened — drag Kafi to Applications",
+                ),
+              );
+            } else if (platform === "windows") {
+              showToast(trApp("Installer pembaruan dibuka", "Update installer opened"));
+            }
           } else {
             setUpdateProgress(null);
-            showToast(trApp("Gagal mengunduh pembaruan APK", "Failed to download APK update"));
+            showToast(trApp("Gagal mengunduh pembaruan", "Failed to download update"));
           }
         },
       },
@@ -2258,7 +2270,7 @@ export function App({
 
   const handleManualCheckUpdate = useCallback(async () => {
     try {
-      const found = await checkForAndroidUpdate();
+      const found = await checkForAppUpdate();
       if (!mountedRef.current) return;
       if (found) {
         setAndroidUpdate(found);
@@ -2275,9 +2287,9 @@ export function App({
   }, [showToast, trApp]);
 
   useEffect(() => {
-    if (!isAndroidUpdaterAvailable()) return;
+    if (!isAppUpdaterAvailable()) return;
     const timer = window.setTimeout(() => {
-      void checkForAndroidUpdate()
+      void checkForAppUpdate()
         .then((found) => {
           if (mountedRef.current && found) setAndroidUpdate(found);
         })
@@ -3126,7 +3138,7 @@ export function App({
           })
         }
         onOpenAbout={() => openChildFrom("settings", () => setAboutOpen(true))}
-        onCheckUpdate={isAndroidUpdaterAvailable() ? () => void handleManualCheckUpdate() : undefined}
+        onCheckUpdate={isAppUpdaterAvailable() ? () => void handleManualCheckUpdate() : undefined}
         updateAvailableLabel={androidUpdate ? androidUpdate.tag || androidUpdate.name : undefined}
       />
 
