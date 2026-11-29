@@ -16,6 +16,19 @@ const REQUIRED_PERMISSIONS = [
 const MARKER = "KafiAndroid";
 const PATCH_VERSION_MARKER = "scheduleUpdateWorker";
 const WORK_RUNTIME_DEP = 'implementation("androidx.work:work-runtime:2.10.0")';
+const PROGUARD_MARKER = "# Kafi WorkManager, Room, and WebView JS bridge keep rules";
+const PROGUARD_RULES = `
+${PROGUARD_MARKER}
+-keep class androidx.work.** { *; }
+-keep class androidx.room.** { *; }
+-keep class androidx.startup.** { *; }
+-keep class * extends androidx.work.ListenableWorker { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class com.zuddin.kafi.UpdateCheckWorker { *; }
+-keepclassmembers class com.zuddin.kafi.MainActivity$KafiBridge {
+    @android.webkit.JavascriptInterface <methods>;
+}
+`;
 
 const FILE_PROVIDER_MARKER = "androidx.core.content.FileProvider";
 const FILE_PROVIDER_XML = `        <provider
@@ -478,6 +491,12 @@ export function patchAppBuildGradle(gradle, buildTimeMs = Date.now()) {
   return next;
 }
 
+/** Idempotently appends R8 keep rules for WorkManager, Room, Startup, and KafiBridge to proguard-rules.pro. */
+export function patchProguardRules(rules) {
+  if (rules.includes(PROGUARD_MARKER)) return rules;
+  return `${rules.trimEnd()}\n${PROGUARD_RULES}`;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const manifestPath = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_MANIFEST;
   if (!fs.existsSync(manifestPath)) {
@@ -496,13 +515,24 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   fs.mkdirSync(filePathsDir, { recursive: true });
   fs.writeFileSync(path.join(filePathsDir, "file_paths.xml"), FILE_PATHS_XML, "utf8");
 
-  const gradlePath = path.resolve(path.dirname(manifestPath), "../../build.gradle.kts");
+  const appDir = path.resolve(path.dirname(manifestPath), "../..");
+  const gradlePath = path.join(appDir, "build.gradle.kts");
   if (fs.existsSync(gradlePath)) {
     const gradleOrig = fs.readFileSync(gradlePath, "utf8");
     const gradleNext = patchAppBuildGradle(gradleOrig);
     if (gradleNext !== gradleOrig) {
       fs.writeFileSync(gradlePath, gradleNext, "utf8");
       console.log(`Patched WorkManager & APP_BUILD_TIME_MS in ${gradlePath}`);
+    }
+  }
+
+  const proguardPath = path.join(appDir, "proguard-rules.pro");
+  if (fs.existsSync(proguardPath)) {
+    const proOrig = fs.readFileSync(proguardPath, "utf8");
+    const proNext = patchProguardRules(proOrig);
+    if (proNext !== proOrig) {
+      fs.writeFileSync(proguardPath, proNext, "utf8");
+      console.log(`Patched R8 keep rules in ${proguardPath}`);
     }
   }
 

@@ -9,6 +9,7 @@ import {
   patchAndroidManifest,
   patchAppBuildGradle,
   patchMainActivity,
+  patchProguardRules,
   renderUpdateCheckWorker,
 } from "../scripts/patch-android-manifest.mjs";
 
@@ -147,5 +148,11 @@ describe("android-updater", () => {
     expect(worker).toContain("class UpdateCheckWorker");
     expect(worker).toContain("last_notified_updated_at");
     expect(worker).toContain("BuildConfig.APP_BUILD_TIME_MS");
+
+    const proguard = patchProguardRules("# base rules\n");
+    expect(proguard).toContain("-keep class androidx.work.** { *; }");
+    expect(proguard).toContain("-keep class androidx.room.** { *; }");
+    expect(proguard).toContain("-keep class com.zuddin.kafi.UpdateCheckWorker { *; }");
+    expect(patchProguardRules(proguard)).toBe(proguard);
   });
 });
