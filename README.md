@@ -45,8 +45,14 @@ Pembaca Mushaf Madinah 15 baris dan pendamping hafalan Al-Qur'an dengan Tasmi' y
 | --- | --- | --- |
 | Web (PWA) | Tersedia | Buka [kafi.zudd.in](https://kafi.zudd.in), lalu pasang dari menu browser |
 | Android 7.0+ (arm64) | Alpha | Unduh APK dari [Releases](https://github.com/jafoam/Kafi/releases) |
-| macOS | Dalam pengembangan | Build dari sumber (lihat di bawah) |
-| Windows | Direncanakan | — |
+| macOS (Apple Silicon / arm64) | Alpha | Unduh `.dmg` dari [Releases](https://github.com/jafoam/Kafi/releases), seret **Kafi** ke **Applications**, lalu jalankan `xattr -cr /Applications/Kafi.app` di Terminal (lihat catatan di bawah) |
+| Windows (64-bit / x64) | Alpha | Unduh `-setup.exe` dari [Releases](https://github.com/jafoam/Kafi/releases), jika muncul SmartScreen klik **More info** → **Run anyway** |
+
+> [!NOTE]
+> **Pengguna macOS (Apple Silicon):** Karena build alpha belum ditandatangani dengan sertifikat Apple Developer ID berbayar (*notarized*), macOS Gatekeeper akan menampilkan pesan *"Kafi is damaged and can't be opened"* saat file diunduh dari browser. Ini bukan file korup — cukup hapus atribut karantina sekali di Terminal setelah memindahkan aplikasi ke folder **Applications**:
+> ```bash
+> xattr -cr /Applications/Kafi.app
+> ```
 
 > [!IMPORTANT]
 > Pada iPhone, versi web yang dipasang ke Home Screen belum dapat memutar audio murottal. Gunakan Safari secara langsung untuk sementara.
