@@ -3,7 +3,7 @@ import { CoreModes } from "./CoreModes";
 import { useBackClose } from "../state/useBackClose";
 import type { AyahKey, ReciterInfo, SurahInfo } from "../data/types";
 import type { AudioState, PlaybackScope, RepeatCount } from "../services/audio-controller";
-import { PlaybackMenu, scopeLabel } from "./PlaybackMenu";
+import { PlaybackMenu } from "./PlaybackMenu";
 import { useI18n } from "../i18n";
 
 export interface AudioDockProps {
@@ -27,8 +27,6 @@ export interface AudioDockProps {
   /** Playhead position within the loaded ayah, 0 to 1 (see AudioController.getProgress). */
   getProgress?: () => number;
   onChangeReciter: (reciterId: string) => void;
-  onCycleRepeat: () => void;
-  onCycleSpeed: () => void;
   onChangeScope: (scope: PlaybackScope) => void;
   onToggleTalaqqi?: (enabled: boolean) => void;
   wordAudioHighlight?: boolean;
@@ -43,10 +41,6 @@ export interface AudioDockProps {
 
 const RING_R = 20.5;
 const RING_LENGTH = 2 * Math.PI * RING_R;
-
-function formatRepeat(repeat: RepeatCount): string {
-  return repeat === Infinity ? "∞" : `${repeat}×`;
-}
 
 export function AudioDock({
   audioState,
@@ -67,8 +61,6 @@ export function AudioDock({
   onSetSpeed,
   getProgress,
   onChangeReciter,
-  onCycleRepeat,
-  onCycleSpeed,
   onChangeScope,
   onToggleTalaqqi,
   wordAudioHighlight = true,
@@ -79,7 +71,7 @@ export function AudioDock({
   onStartTilawah,
   onPopupChange,
 }: AudioDockProps) {
-  const { lang, tr } = useI18n();
+  const { tr } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const [reciterOpen, setReciterOpen] = useState(false);
   useEffect(() => {
@@ -158,7 +150,6 @@ export function AudioDock({
   };
 
   const playPhase = audioState.isLoading ? "loading" : busy ? "playing" : resumable ? "paused" : "idle";
-  const isDownloading = downloadProgress !== null;
   const activeReciter = reciters.find((r) => r.id === audioState.reciterId) ?? reciters[0];
 
   return (
@@ -284,24 +275,7 @@ export function AudioDock({
         <div className="audio-dock__controls">
           <button
             type="button"
-            className={`audio-dock__pill-btn audio-dock__repeat-btn ${audioState.repeatCount !== 1 ? "audio-dock__pill-btn--active" : ""}`}
-            onClick={onCycleRepeat}
-            aria-label={`${tr("Ulang ayat", "Repeat ayah")}: ${formatRepeat(audioState.repeatCount)}`}
-            title={tr("Ulang ayat", "Repeat ayah")}
-          >
-            <svg className="audio-dock__pill-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M17 2l4 4-4 4" />
-              <path d="M3 11V9a3 3 0 0 1 3-3h15" />
-              <path d="M7 22l-4-4 4-4" />
-              <path d="M21 13v2a3 3 0 0 1-3 3H3" />
-            </svg>
-            <span className="audio-dock__pill-label">{tr("Ulang ", "Repeat ")}</span>
-            {formatRepeat(audioState.repeatCount)}
-          </button>
-
-          <button
-            type="button"
-            className={`audio-dock__pill-btn audio-dock__scope-btn ${audioState.scope.kind !== "continue" || audioState.repeatCount !== 1 || audioState.speed !== 1 ? "audio-dock__pill-btn--active" : ""}`}
+            className={`audio-dock__pill-btn audio-dock__scope-btn ${menuOpen ? "audio-dock__pill-btn--active" : ""}`}
             onClick={() => {
               setReciterOpen(false);
               setMenuOpen((open) => !open);
@@ -311,36 +285,13 @@ export function AudioDock({
             aria-label={tr("Pengaturan putar", "Playback settings")}
             title={tr("Pengaturan putar: cakupan, ulang, kecepatan, timer, qari", "Playback settings: scope, repeat, speed, timer, reciter")}
           >
-            {/* Sliders: the settings of how it plays. */}
-            <svg className="audio-dock__pill-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-              <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
-              <circle cx="15" cy="7" r="2" />
-              <circle cx="9" cy="17" r="2" />
+            {/* A play triangle with a gear: settings for how the recitation plays, unlike the app menu. */}
+            <svg className="audio-dock__settings-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4.5 4.6v10.8a.9.9 0 0 0 1.37.77l8.6-5.4a.9.9 0 0 0 0-1.54l-8.6-5.4a.9.9 0 0 0-1.37.77z" />
+              <circle cx="18" cy="18" r="2.1" />
+              <path d="M18 13.6v1.3M18 21.1v1.3M13.6 18h1.3M21.1 18h1.3M14.9 14.9l.9.9M20.2 20.2l.9.9M14.9 21.1l.9-.9M20.2 15.8l.9-.9" />
             </svg>
-            <span className="audio-dock__pill-text">{scopeLabel(audioState.scope, lang)}</span>
-          </button>
-
-          <button
-            type="button"
-            className={`audio-dock__pill-btn audio-dock__speed-btn ${audioState.speed !== 1 ? "audio-dock__pill-btn--active" : ""}`}
-            onClick={onCycleSpeed}
-            aria-label={`${tr("Kecepatan", "Speed")}: ${audioState.speed}x`}
-            title={tr("Kecepatan bacaan", "Playback speed")}
-          >
-            {audioState.speed}×
-          </button>
-
-          <button
-            type="button"
-            className={`audio-dock__pill-btn audio-dock__download-btn ${isSurahDownloaded ? "audio-dock__pill-btn--active" : ""}`}
-            onClick={onDownloadSurah}
-            title={isSurahDownloaded ? tr("Surah tersimpan offline", "Surah saved offline") : tr("Unduh audio surah untuk offline", "Download surah audio for offline")}
-          >
-            {isDownloading
-              ? `${downloadProgress.done}/${downloadProgress.total}`
-              : isSurahDownloaded
-                ? tr("Tersimpan offline", "Saved offline")
-                : tr("Unduh Surah", "Download Surah")}
+            <span className="audio-dock__pill-text">{tr("Pengaturan putar", "Playback settings")}</span>
           </button>
         </div>
       </section>

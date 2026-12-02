@@ -33,8 +33,6 @@ import {
   createAudioController,
   DEFAULT_SCOPE,
   parseAyahKey,
-  REPEAT_OPTIONS,
-  SPEED_OPTIONS,
   type AudioState,
   type PlaybackScope,
 } from "./services/audio-controller";
@@ -767,7 +765,6 @@ export function App({
     audioController,
   ]);
 
-
   // Sync open StudyDrawer only when active playing ayah actually changes
   useEffect(() => {
     if (!audioState.currentAyah) {
@@ -1013,12 +1010,6 @@ export function App({
     [userStore, persistUser],
   );
 
-  const handleCycleRepeat = useCallback(() => {
-    const idx = REPEAT_OPTIONS.indexOf(audioState.repeatCount);
-    const next = REPEAT_OPTIONS[(idx + 1) % REPEAT_OPTIONS.length];
-    audioController.setRepeat(next);
-  }, [audioState.repeatCount, audioController]);
-
   const handleChangeScope = useCallback(
     (scope: PlaybackScope) => audioController.setScope(scope),
     [audioController],
@@ -1035,12 +1026,6 @@ export function App({
     },
     [userStore, persistUser],
   );
-
-  const handleCycleSpeed = useCallback(() => {
-    const idx = SPEED_OPTIONS.indexOf(audioState.speed as (typeof SPEED_OPTIONS)[number]);
-    const next = SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length];
-    audioController.setSpeed(next);
-  }, [audioState.speed, audioController]);
 
   const downloads = useAudioDownloads({
     platform,
@@ -2559,7 +2544,6 @@ export function App({
         />
       )}
 
-
       <TasmiLauncher
         visible={tasmiLauncherVisible}
         showHint={tasmiHint && !overlayOpen && selected === null}
@@ -2739,8 +2723,6 @@ export function App({
         onTogglePlay={handleTogglePlay}
         getProgress={audioController.getProgress}
         onChangeReciter={handleChangeReciter}
-        onCycleRepeat={handleCycleRepeat}
-        onCycleSpeed={handleCycleSpeed}
         onSetRepeat={audioController.setRepeat}
         onSetSpeed={audioController.setSpeed}
         onPause={audioController.pause}

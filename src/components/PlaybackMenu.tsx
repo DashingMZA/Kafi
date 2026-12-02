@@ -66,7 +66,6 @@ export function scopeLabel(scope: PlaybackScope, lang: AppLanguage = "id"): stri
   return scope.loop ? `${labels[scope.kind]} ∞` : labels[scope.kind];
 }
 
-
 function formatRepeat(count: RepeatCount): string {
   return count === Infinity ? "∞" : `${count}×`;
 }
@@ -150,6 +149,29 @@ export function PlaybackMenu({
     onChange({ kind: "custom", loop: scope.loop, ...range });
   };
 
+  const chipGroup = <T,>(
+    label: string,
+    options: readonly { value: T; label: string; aria?: string }[],
+    isActive: (value: T) => boolean,
+    pick: (value: T) => void,
+  ) => (
+    <div className="pb-chips" role="radiogroup" aria-label={label}>
+      {options.map((option) => (
+        <button
+          key={String(option.value)}
+          type="button"
+          role="radio"
+          aria-checked={isActive(option.value)}
+          aria-label={option.aria}
+          className={`pb-chip ${isActive(option.value) ? "pb-chip--active" : ""}`}
+          onClick={() => pick(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+
   const chips = <T,>(
     label: string,
     options: readonly { value: T; label: string; aria?: string }[],
@@ -158,21 +180,7 @@ export function PlaybackMenu({
   ) => (
     <div className="pb-row">
       <span className="pb-row__label">{label}</span>
-      <div className="pb-chips" role="radiogroup" aria-label={label}>
-        {options.map((option) => (
-          <button
-            key={String(option.value)}
-            type="button"
-            role="radio"
-            aria-checked={isActive(option.value)}
-            aria-label={option.aria}
-            className={`pb-chip ${isActive(option.value) ? "pb-chip--active" : ""}`}
-            onClick={() => pick(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
+      {chipGroup(label, options, isActive, pick)}
     </div>
   );
 
@@ -222,28 +230,30 @@ export function PlaybackMenu({
           )}
         </div>
 
-        {chips(
-          tr("Putar", "Play"),
-          scopeOptions.map((o) => ({ value: o.kind, label: o.label })),
-          (kind) => scope.kind === kind,
-          choose,
-        )}
-
-        {scope.kind !== "continue" && (
-          <div className="pb-row">
-            <span className="pb-row__label" />
-            <button
-              type="button"
-              role="switch"
-              aria-checked={scope.loop}
-              className="pb-switch"
-              onClick={() => onChange({ ...scope, loop: !scope.loop })}
-            >
-              <span>{tr("Ulangi terus", "Loop")}</span>
-              <span className={`app-menu__switch ${scope.loop ? "app-menu__switch--on" : ""}`} aria-hidden="true" />
-            </button>
+        {/* Five places to play: they get the full width, and looping sits on the label's line. */}
+        <div className="pb-block">
+          <div className="pb-block__head">
+            <span className="pb-row__label">{tr("Putar", "Play")}</span>
+            {scope.kind !== "continue" && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={scope.loop}
+                className="pb-switch pb-switch--inline"
+                onClick={() => onChange({ ...scope, loop: !scope.loop })}
+              >
+                <span>{tr("Ulangi terus", "Loop")}</span>
+                <span className={`app-menu__switch ${scope.loop ? "app-menu__switch--on" : ""}`} aria-hidden="true" />
+              </button>
+            )}
           </div>
-        )}
+          {chipGroup(
+            tr("Putar", "Play"),
+            scopeOptions.map((o) => ({ value: o.kind, label: o.label })),
+            (kind) => scope.kind === kind,
+            choose,
+          )}
+        </div>
 
         {scope.kind === "custom" && (
           <div className="pb-range">
@@ -363,7 +373,17 @@ export function PlaybackMenu({
             onClick={onDownloadSurah}
             disabled={isDownloading}
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
               {isSurahDownloaded ? <path d="M20 6 9 17l-5-5" /> : <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />}
             </svg>
             {isDownloading
