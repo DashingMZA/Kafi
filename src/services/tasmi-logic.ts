@@ -564,6 +564,13 @@ export function computeBlurMask(
   return masked;
 }
 
+/** Whether a page glyph (0-based `wordIndex` in its ayah) should carry the mistake mark. */
+export function isMistakeWord(badge: MistakeBadge | undefined, wordIndex: number | undefined): boolean {
+  if (!badge) return false;
+  if (badge.wholeAyah || typeof wordIndex !== "number") return true;
+  return badge.words.includes(wordIndex + 1);
+}
+
 export function buildMistakeBadges(
   mistakes: TasmiMistakeRecord[],
   lang: "id" | "en" = "id",
@@ -571,15 +578,20 @@ export function buildMistakeBadges(
   const map = new Map<AyahKey, MistakeBadge>();
   for (const m of mistakes) {
     const key: AyahKey = `${m.surah}:${m.ayah}`;
+    const word = typeof m.word === "number" && m.word > 0 ? m.word : null;
     const prev = map.get(key);
     if (prev) {
       prev.count += 1;
       if (!prev.wordText && m.wordText) prev.wordText = m.wordText;
+      if (word === null) prev.wholeAyah = true;
+      else if (!prev.words.includes(word)) prev.words.push(word);
     } else {
       map.set(key, {
         errorClass: formatErrorClass(m.errorClass, lang),
         count: 1,
         wordText: m.wordText,
+        words: word === null ? [] : [word],
+        wholeAyah: word === null,
       });
     }
   }

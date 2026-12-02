@@ -132,6 +132,10 @@ export interface MistakeBadge {
   errorClass: string;
   count: number;
   wordText?: string;
+  /** 1-based words the mistakes point at; the page marks only these words. */
+  words: number[];
+  /** A mistake with no word (skipped ayah, peek, wrong passage) marks the whole ayah. */
+  wholeAyah: boolean;
 }
 
 export interface TasmiMistakeRecord {
