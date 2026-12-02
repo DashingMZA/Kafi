@@ -17,7 +17,7 @@ const REQUIRED_PERMISSIONS = [
 ];
 
 const MARKER = "KafiAndroid";
-const PATCH_VERSION_MARKER = "__kafiMediaAction";
+const PATCH_VERSION_MARKER = "setImmersive";
 const WORK_RUNTIME_DEP = 'implementation("androidx.work:work-runtime:2.10.0")';
 const PROGUARD_MARKER = "# Kafi WorkManager, Room, and WebView JS bridge keep rules";
 const PROGUARD_RULES = `
@@ -61,7 +61,7 @@ const FILE_PATHS_XML = `<?xml version="1.0" encoding="utf-8"?>
  * Rewrites the generated MainActivity to:
  * 1. Apply system-bar and cutout insets so scrolled content never bleeds behind the notification bar.
  * 2. Expose window.KafiAndroid (setKeepAwake, setBackIntercept, setPlaybackActive,
- *    downloadAndInstallApk, installCachedApk).
+ *    setSystemBars, setImmersive, downloadAndInstallApk, installCachedApk).
  * 3. Keep the WebView's JavaScript running in the background while murottal plays: wry calls
  *    WebView.onPause() when the activity pauses, which freezes the page, so the next ayah would
  *    only start once the app is reopened. A mediaPlayback foreground service keeps the process alive.
@@ -91,7 +91,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -256,6 +258,39 @@ class MainActivity : TauriActivity() {
   }
 
   inner class KafiBridge {
+    /**
+     * Paints the strips behind the transparent status and navigation bars in the page's own
+     * background and picks dark or light bar icons to match, so the bars read as part of the app.
+     */
+    @JavascriptInterface
+    fun setSystemBars(color: String, lightBackground: Boolean) {
+      runOnUiThread {
+        try {
+          val parsed = android.graphics.Color.parseColor(color)
+          window.decorView.setBackgroundColor(parsed)
+          findViewById<View>(android.R.id.content).setBackgroundColor(parsed)
+          val bars = WindowCompat.getInsetsController(window, window.decorView)
+          bars.isAppearanceLightStatusBars = lightBackground
+          bars.isAppearanceLightNavigationBars = lightBackground
+        } catch (_: IllegalArgumentException) {
+        }
+      }
+    }
+
+    /** Focus mode: hide the status and navigation bars; a swipe from the edge shows them briefly. */
+    @JavascriptInterface
+    fun setImmersive(on: Boolean) {
+      runOnUiThread {
+        val bars = WindowCompat.getInsetsController(window, window.decorView)
+        if (on) {
+          bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+          bars.hide(WindowInsetsCompat.Type.systemBars())
+        } else {
+          bars.show(WindowInsetsCompat.Type.systemBars())
+        }
+      }
+    }
+
     @JavascriptInterface
     fun setKeepAwake(on: Boolean) {
       runOnUiThread {

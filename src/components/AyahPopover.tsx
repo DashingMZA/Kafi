@@ -134,9 +134,7 @@ export function AyahPopover({
     const measure = () => {
       if (el.offsetWidth === 0 || el.offsetHeight === 0) return;
       setSize((prev) =>
-        prev.w === el.offsetWidth && prev.h === el.offsetHeight
-          ? prev
-          : { w: el.offsetWidth, h: el.offsetHeight },
+        prev.w === el.offsetWidth && prev.h === el.offsetHeight ? prev : { w: el.offsetWidth, h: el.offsetHeight },
       );
     };
     measure();
@@ -163,8 +161,7 @@ export function AyahPopover({
   const left = Math.max(edgePad, Math.min(vw - size.w - edgePad, preferredLeft));
   const spaceAbove = anchorRect.top - edgePad - gap;
   const spaceBelow = vh - anchorRect.bottom - edgePad - gap;
-  const placeAbove =
-    effectiveH <= spaceAbove || (effectiveH > spaceBelow && spaceAbove >= spaceBelow);
+  const placeAbove = effectiveH <= spaceAbove || (effectiveH > spaceBelow && spaceAbove >= spaceBelow);
   const rawTop = placeAbove ? anchorRect.top - effectiveH - gap : anchorRect.bottom + gap;
   const top = Math.max(edgePad, Math.min(vh - effectiveH - edgePad, rawTop));
 
@@ -179,190 +176,282 @@ export function AyahPopover({
         style={{ left, top, maxHeight }}
         onClick={(e) => e.stopPropagation()}
       >
-      <div className="ayah-popover__header">
-        <span className="ayah-popover__title">
-          {surahName} : {ayahNum}
-        </span>
-        <button type="button" className="ayah-popover__close" aria-label={tr("Tutup", "Close")} onClick={onClose}>
-          ×
-        </button>
-      </div>
-
-      {tasmiMistakes && tasmiMistakes.length > 0 && (
-        <div className="ayah-popover__mistakes" aria-label={tr("Catatan kesalahan Tasmi'", "Tasmi' mistake notes")}>
-          <div className="ayah-popover__mistakes-title">
-            {tr("Catatan Tasmi'", "Tasmi' Notes")} ({tasmiMistakes.length})
-          </div>
-          <ul className="ayah-popover__mistakes-list">
-            {tasmiMistakes.map((m) => (
-              <li key={m.id} className="ayah-popover__mistake-row">
-                <span className="ayah-popover__mistake-badge">
-                  {formatErrorClass(m.errorClass, lang)}
-                </span>
-                {m.wordText && (
-                  <span className="ayah-popover__mistake-word" dir="rtl" lang="ar">
-                    {m.wordText}
-                  </span>
-                )}
-                {typeof m.word === "number" && m.word > 0 && (
-                  <span className="ayah-popover__mistake-pos">
-                    {tr("kata", "word")} {m.word}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="ayah-popover__translation" aria-live="polite">
-        {translation.status === "loading" && (
-          <span className="ayah-popover__translation-muted">{tr("Memuat terjemahan…", "Loading translation…")}</span>
-        )}
-        {translation.status === "error" && (
-          <span className="ayah-popover__translation-muted">
-            {tr("Terjemahan belum tersedia offline.", "Translation not available offline.")}
+        <div className="ayah-popover__header">
+          <span className="ayah-popover__title">
+            {surahName}
+            <span className="ayah-popover__title-ayah">{tr(`Ayat ${ayahNum}`, `Ayah ${ayahNum}`)}</span>
           </span>
-        )}
-        {translation.status === "ready" && (
-          <p
-            className="ayah-popover__translation-text"
-            // Sanitized by quran-api before it is cached or returned.
-            dangerouslySetInnerHTML={{ __html: translation.html }}
-          />
-        )}
-      </div>
-
-      <div className="ayah-popover__actions">
-        <button
-          type="button"
-          className="ayah-popover__action ayah-popover__action--primary"
-          onClick={() => onPlayAyah?.(ayah)}
-        >
-          {tr("Putar dari sini", "Play from here")}
-        </button>
-        <button type="button" className="ayah-popover__action" onClick={() => onOpenStudy?.(ayah)}>
-          Tafsir
-        </button>
-        <button type="button" className="ayah-popover__action" onClick={() => onStartTasmi?.(ayah)}>
-          {tr("Tasmi' dari sini", "Tasmi' from here")}
-        </button>
-        {onCompareAudio && (
-          <button
-            type="button"
-            className="ayah-popover__action"
-            onClick={() => onCompareAudio(ayah)}
-            title={tr("Rekam suaramu lalu bandingkan dengan qari", "Record your recitation and compare with the reciter")}
-          >
-            {tr("Bandingkan Suara", "Compare Audio")}
-          </button>
-        )}
-      </div>
-
-      <div className="ayah-popover__meta-row">
-        <div className="ayah-popover__pills">
-          <button
-            type="button"
-            className="ayah-popover__bookmark-btn"
-            onClick={() => void handleCopy()}
-            aria-live="polite"
-          >
-            {copied ? tr("Tersalin", "Copied") : tr("Salin", "Copy")}
-          </button>
-          {canShare && (
-            <button
-              type="button"
-              className="ayah-popover__bookmark-btn"
-              onClick={() => void handleShare()}
+          <button type="button" className="ayah-popover__close" aria-label={tr("Tutup", "Close")} onClick={onClose}>
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              aria-hidden="true"
             >
-              {tr("Bagikan", "Share")}
-            </button>
-          )}
-          <button
-            type="button"
-            className={`ayah-popover__bookmark-btn ${
-              isBookmarked ? "ayah-popover__bookmark-btn--active" : ""
-            }`}
-            aria-pressed={isBookmarked}
-            onClick={() => onToggleBookmark(ayah)}
-          >
-            {isBookmarked ? tr("Tersimpan", "Saved") : "Bookmark"}
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
           </button>
         </div>
 
-        <div className="hl-swatches" role="group" aria-label={tr("Warna Sorotan", "Highlight Color")}>
-          {HIGHLIGHT_COLORS.map((item) => {
-            const label = tr(item.id, item.en);
-            return (
-              <button
-                key={item.color}
-                type="button"
-                className={`hl-swatch hl-swatch--${item.color} ${
-                  highlightColor === item.color ? "hl-swatch--active" : ""
-                }`}
-                aria-label={`${tr("Sorot", "Highlight")} ${label}`}
-                aria-pressed={highlightColor === item.color}
-                onClick={() =>
-                  onSetHighlight(ayah, highlightColor === item.color ? null : item.color)
-                }
-              />
-            );
-          })}
-          {highlightColor && (
-            <button
-              type="button"
-              className="hl-swatch hl-swatch--clear"
-              aria-label={tr("Hapus sorotan", "Remove highlight")}
-              title={tr("Hapus sorotan", "Remove highlight")}
-              onClick={() => onSetHighlight(ayah, null)}
-            >
-              ×
-            </button>
+        {tasmiMistakes && tasmiMistakes.length > 0 && (
+          <div className="ayah-popover__mistakes" aria-label={tr("Catatan kesalahan Tasmi'", "Tasmi' mistake notes")}>
+            <div className="ayah-popover__mistakes-title">
+              {tr("Catatan Tasmi'", "Tasmi' Notes")} ({tasmiMistakes.length})
+            </div>
+            <ul className="ayah-popover__mistakes-list">
+              {tasmiMistakes.map((m) => (
+                <li key={m.id} className="ayah-popover__mistake-row">
+                  <span className="ayah-popover__mistake-badge">{formatErrorClass(m.errorClass, lang)}</span>
+                  {m.wordText && (
+                    <span className="ayah-popover__mistake-word" dir="rtl" lang="ar">
+                      {m.wordText}
+                    </span>
+                  )}
+                  {typeof m.word === "number" && m.word > 0 && (
+                    <span className="ayah-popover__mistake-pos">
+                      {tr("kata", "word")} {m.word}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Most long presses ask "what does this ayah say?": the meaning comes first, with the way
+          into the full tafsir right under it. */}
+        <div className="ayah-popover__translation" aria-live="polite">
+          {translation.status === "loading" && (
+            <span className="ayah-popover__translation-muted">{tr("Memuat terjemahan…", "Loading translation…")}</span>
+          )}
+          {translation.status === "error" && (
+            <span className="ayah-popover__translation-muted">
+              {tr("Terjemahan belum tersedia offline.", "Translation not available offline.")}
+            </span>
+          )}
+          {translation.status === "ready" && (
+            <p
+              className="ayah-popover__translation-text"
+              // Sanitized by quran-api before it is cached or returned.
+              dangerouslySetInnerHTML={{ __html: translation.html }}
+            />
           )}
         </div>
-      </div>
-
-      {onToggleHidden && (
-        <button
-          type="button"
-          role="switch"
-          aria-checked={isHidden}
-          className={`ayah-popover__hide${isHidden ? " ayah-popover__hide--on" : ""}`}
-          onClick={() => onToggleHidden(ayah)}
-        >
+        <button type="button" className="ayah-popover__more" onClick={() => onOpenStudy?.(ayah)}>
+          {tr("Tafsir & catatan", "Tafsir & notes")}
           <svg
-            className="ayah-popover__hide-icon"
-            width="18"
-            height="18"
+            width="14"
+            height="14"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="2"
+            strokeWidth="2.2"
             strokeLinecap="round"
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            {isHidden ? (
-              <>
-                <path d="M3 3l18 18" />
-                <path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
-                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-              </>
-            ) : (
-              <>
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-                <circle cx="12" cy="12" r="3" />
-              </>
-            )}
+            <path d="m9 6 6 6-6 6" />
           </svg>
-          <span className="ayah-popover__hide-label">{tr("Sembunyikan ayat ini", "Hide this ayah")}</span>
-          <span
-            className={`app-menu__switch ${isHidden ? "app-menu__switch--on" : ""}`}
-            aria-hidden="true"
-          />
         </button>
-      )}
-    </div>
+
+        {/* The everyday actions, one tap each, the same size and place every time. */}
+        <div className="ayah-popover__quick">
+          <button
+            type="button"
+            className="ayah-popover__tile ayah-popover__tile--primary"
+            onClick={() => onPlayAyah?.(ayah)}
+            aria-label={tr("Putar murottal dari ayat ini", "Play recitation from this ayah")}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z" />
+            </svg>
+            <span>{tr("Putar", "Play")}</span>
+          </button>
+          <button
+            type="button"
+            className={`ayah-popover__tile ${isBookmarked ? "ayah-popover__tile--on" : ""}`}
+            aria-pressed={isBookmarked}
+            onClick={() => onToggleBookmark(ayah)}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill={isBookmarked ? "currentColor" : "none"}
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M6 4h12v16l-6-4-6 4z" />
+            </svg>
+            <span>{isBookmarked ? tr("Tersimpan", "Saved") : tr("Simpan", "Save")}</span>
+          </button>
+          <button type="button" className="ayah-popover__tile" onClick={() => void handleCopy()} aria-live="polite">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {copied ? (
+                <path d="M20 6 9 17l-5-5" />
+              ) : (
+                <>
+                  <rect x="9" y="9" width="11" height="11" rx="2" />
+                  <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+                </>
+              )}
+            </svg>
+            <span>{copied ? tr("Tersalin", "Copied") : tr("Salin", "Copy")}</span>
+          </button>
+          {canShare && (
+            <button type="button" className="ayah-popover__tile" onClick={() => void handleShare()}>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3v12M7 8l5-5 5 5" />
+                <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+              </svg>
+              <span>{tr("Bagikan", "Share")}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="ayah-popover__row">
+          <span className="ayah-popover__row-label" id={`hl-label-${ayah}`}>
+            {tr("Warna sorotan", "Highlight")}
+          </span>
+          <div className="hl-swatches" role="group" aria-labelledby={`hl-label-${ayah}`}>
+            {HIGHLIGHT_COLORS.map((item) => {
+              const label = tr(item.id, item.en);
+              const active = highlightColor === item.color;
+              return (
+                <button
+                  key={item.color}
+                  type="button"
+                  className={`hl-swatch hl-swatch--${item.color} ${active ? "hl-swatch--active" : ""}`}
+                  aria-label={
+                    active
+                      ? `${tr("Hapus sorotan", "Remove highlight")} ${label}`
+                      : `${tr("Sorot", "Highlight")} ${label}`
+                  }
+                  aria-pressed={active}
+                  onClick={() => onSetHighlight(ayah, active ? null : item.color)}
+                >
+                  {active && (
+                    <svg
+                      width="12"
+                      height="12"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Memorization tools, together and below the everyday ones. */}
+        <div className="ayah-popover__hifz" role="group" aria-label={tr("Hafalan", "Memorization")}>
+          <div className="ayah-popover__hifz-actions">
+            <button type="button" className="ayah-popover__action" onClick={() => onStartTasmi?.(ayah)}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" />
+              </svg>
+              {tr("Tasmi' dari sini", "Tasmi' from here")}
+            </button>
+            {onCompareAudio && (
+              <button
+                type="button"
+                className="ayah-popover__action"
+                onClick={() => onCompareAudio(ayah)}
+                title={tr(
+                  "Rekam suaramu lalu bandingkan dengan qari",
+                  "Record your recitation and compare with the reciter",
+                )}
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" />
+                </svg>
+                {tr("Bandingkan suara", "Compare audio")}
+              </button>
+            )}
+          </div>
+
+          {onToggleHidden && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isHidden}
+              className={`ayah-popover__hide${isHidden ? " ayah-popover__hide--on" : ""}`}
+              onClick={() => onToggleHidden(ayah)}
+            >
+              <svg
+                className="ayah-popover__hide-icon"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {isHidden ? (
+                  <>
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+                    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </>
+                )}
+              </svg>
+              <span className="ayah-popover__hide-label">{tr("Sembunyikan ayat ini", "Hide this ayah")}</span>
+              <span className={`app-menu__switch ${isHidden ? "app-menu__switch--on" : ""}`} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
     </>
   );
 }
