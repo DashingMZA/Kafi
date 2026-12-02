@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CoreModes } from "./CoreModes";
 import { useBackClose } from "../state/useBackClose";
 import type { AyahKey, ReciterInfo, SurahInfo } from "../data/types";
@@ -18,6 +18,8 @@ export interface AudioDockProps {
   downloadProgress: { done: number; total: number } | null;
   isSurahDownloaded: boolean;
   onTogglePlay: () => void;
+  /** Playhead position within the loaded ayah, 0 to 1 (see AudioController.getProgress). */
+  getProgress?: () => number;
   onPrev: () => void;
   onNext: () => void;
   onChangeReciter: (reciterId: string) => void;
@@ -35,6 +37,9 @@ export interface AudioDockProps {
   onPopupChange?: (open: boolean) => void;
 }
 
+const RING_R = 20.5;
+const RING_LENGTH = 2 * Math.PI * RING_R;
+
 function formatRepeat(repeat: RepeatCount): string {
   return repeat === Infinity ? "∞" : `${repeat}×`;
 }
@@ -51,6 +56,7 @@ export function AudioDock({
   downloadProgress,
   isSurahDownloaded,
   onTogglePlay,
+  getProgress,
   onPrev,
   onNext,
   onChangeReciter,
@@ -85,6 +91,41 @@ export function AudioDock({
   }, [reciterOpen]);
 
   const ayahNum = activeAyah.split(":")[1];
+  // Busy means a tap stops it: playing, fetching the ayah, or waiting in a talaqqi pause.
+  const busy = audioState.isPlaying || audioState.isLoading || audioState.isTalaqqiPause;
+  const onShownAyah = audioState.currentAyah === activeAyah;
+  const ringRef = useRef<SVGCircleElement>(null);
+  const [heldProgress, setHeldProgress] = useState(0);
+  // Paused partway through the ayah on screen: play carries on from the same spot.
+  const resumable = !busy && onShownAyah && heldProgress > 0.01 && heldProgress < 0.99;
+
+  useEffect(() => {
+    const ring = ringRef.current;
+    const read = () => (onShownAyah && getProgress ? getProgress() : 0);
+    const paint = (p: number) => {
+      if (ring) ring.style.strokeDashoffset = String(RING_LENGTH * (1 - p));
+    };
+    if (!audioState.isPlaying) {
+      const p = audioState.isTalaqqiPause ? 1 : read();
+      paint(p);
+      setHeldProgress(p);
+      return;
+    }
+    let frame = 0;
+    const tick = () => {
+      paint(read());
+      frame = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(frame);
+  }, [audioState.isPlaying, audioState.isLoading, audioState.isTalaqqiPause, audioState.currentAyah, onShownAyah, getProgress]);
+
+  const playLabel = busy
+    ? tr("Jeda murottal", "Pause recitation")
+    : resumable
+      ? tr(`Lanjutkan ${surahName} ayat ${ayahNum}`, `Resume ${surahName} ayah ${ayahNum}`)
+      : tr(`Putar dari ${surahName} ayat ${ayahNum}`, `Play from ${surahName} ayah ${ayahNum}`);
+  const playPhase = audioState.isLoading ? "loading" : busy ? "playing" : resumable ? "paused" : "idle";
   const isDownloading = downloadProgress !== null;
   const activeReciter = reciters.find((r) => r.id === audioState.reciterId) ?? reciters[0];
 
@@ -107,6 +148,7 @@ export function AudioDock({
             <span className="audio-dock__ayah-title">
               {surahName} : {ayahNum}
             </span>
+            {resumable && <span className="audio-dock__paused-tag">{tr("Dijeda", "Paused")}</span>}
           </button>
 
           {audioState.error ? (
@@ -166,20 +208,32 @@ export function AudioDock({
 
           <button
             type="button"
-            className="audio-dock__play-btn"
+            className={`audio-dock__play-btn audio-dock__play-btn--${playPhase}`}
             onClick={onTogglePlay}
-            aria-label={audioState.isPlaying ? tr("Jeda murottal", "Pause recitation") : tr("Putar murottal", "Play recitation")}
-            title={audioState.isPlaying ? tr("Jeda (Spasi)", "Pause (Space)") : tr("Putar (Spasi)", "Play (Space)")}
+            aria-label={playLabel}
+            title={`${playLabel} (${tr("Spasi", "Space")})`}
           >
-            {audioState.isLoading ? (
-              <span className="audio-dock__spinner" aria-hidden="true" />
-            ) : audioState.isPlaying ? (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z" />
+            {/* How far into the ayah: fills while playing and holds its place when paused. */}
+            <svg className="audio-dock__ring" viewBox="0 0 44 44" aria-hidden="true">
+              <circle className="audio-dock__ring-track" cx="22" cy="22" r={RING_R} />
+              <circle
+                ref={ringRef}
+                className="audio-dock__ring-fill"
+                cx="22"
+                cy="22"
+                r={RING_R}
+                strokeDasharray={RING_LENGTH}
+                strokeDashoffset={RING_LENGTH}
+              />
+            </svg>
+            {busy ? (
+              <svg className="audio-dock__play-icon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="5" width="4" height="14" rx="1.2" />
+                <rect x="14" y="5" width="4" height="14" rx="1.2" />
               </svg>
             ) : (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M8 5v14l11-7-11-7z" />
+              <svg className="audio-dock__play-icon audio-dock__play-icon--play" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.6v12.8a1 1 0 0 0 1.53.85l10.2-6.4a1 1 0 0 0 0-1.7L9.53 4.75A1 1 0 0 0 8 5.6z" />
               </svg>
             )}
           </button>

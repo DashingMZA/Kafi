@@ -110,6 +110,11 @@ export interface AudioController {
   setSpeed(rate: number): void;
   /** Current playback position in milliseconds for word-level highlighting. */
   getCurrentTimeMs(): number;
+  /**
+   * How far into the loaded ayah the playhead is, 0 to 1, measured over the recitation itself
+   * (lead-in and trailing silence excluded). 0 while a new ayah is still loading.
+   */
+  getProgress(): number;
   setTalaqqi(enabled: boolean): void;
   subscribe(fn: (s: AudioState) => void): () => void;
   dispose(): void;
@@ -802,6 +807,17 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       return typeof audio.currentTime === "number" && Number.isFinite(audio.currentTime)
         ? audio.currentTime * 1000
         : 0;
+    },
+    getProgress() {
+      if (state.isLoading || !loadedKey || !audio.src) return 0;
+      const t = audio.currentTime;
+      const d = audio.duration;
+      if (typeof t !== "number" || !Number.isFinite(t)) return 0;
+      const b = boundsOf(audio);
+      const start = b?.start ?? 0;
+      const end = b?.end ?? (typeof d === "number" && Number.isFinite(d) ? d : 0);
+      if (end <= start) return 0;
+      return Math.min(1, Math.max(0, (t - start) / (end - start)));
     },
     setTalaqqi,
     subscribe,
