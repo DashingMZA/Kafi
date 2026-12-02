@@ -116,6 +116,8 @@ export interface AppSettings {
   wordTranslation: boolean;
   /** Highlight each word in sync with murottal audio playback. */
   wordAudioHighlight: boolean;
+  /** During Tasmi', mark the word being recited and reveal blurred words one by one as they are read. */
+  tasmiReadAlong: boolean;
   /** Color the letters by tajweed rule; only the 1441 letters carry the colors, so it implies them. */
   tajweed: boolean;
   letterStyle: LetterStyle;

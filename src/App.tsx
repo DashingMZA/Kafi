@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBackClose } from "./state/useBackClose";
 import { useKeepAwake } from "./state/useKeepAwake";
+import { ReadAlongContext, createReadAlong } from "./state/read-along";
 import type { EngineEvent, LoadProgress } from "@tilawa/core";
 import catalogJson from "./data/catalog.json";
 import mushafMapJson from "./data/mushaf-map.json";
@@ -1879,6 +1880,15 @@ export function App({
     (tasmiActive || tasmiStarting) && tasmiState?.mode === "memorization" && tasmiBlurEnabled,
   );
 
+  const tasmiReadAlong = userData.settings.tasmiReadAlong;
+  const readAlong = useMemo(
+    () =>
+      tasmiActive && tasmiReadAlong && tasmiState
+        ? createReadAlong(tasmiState.recitedWords, tasmiState.activeWord, (s, a) => wordLookup(s, a).length)
+        : null,
+    [tasmiActive, tasmiReadAlong, tasmiState?.recitedWords, tasmiState?.activeWord, wordLookup],
+  );
+
   useBackClose(paletteOpen, () => setPaletteOpen(false));
   useBackClose(studyOpen, () => setStudyOpen(false));
   useBackClose(readerAyah !== null, () => closeChildModal(() => setReaderAyah(null)));
@@ -2476,6 +2486,7 @@ export function App({
         </div>
       )}
 
+      <ReadAlongContext.Provider value={readAlong}>
       {flowMode ? (
         <FlowReader
           mode={readingMode}
@@ -2582,6 +2593,7 @@ export function App({
           }}
         />
       )}
+      </ReadAlongContext.Provider>
 
       {selected && (
         <AyahPopover
@@ -2769,6 +2781,8 @@ export function App({
               : undefined
           }
           onDrillNext={errorDrill ? handleDrillNext : undefined}
+          readAlong={tasmiReadAlong}
+          onToggleReadAlong={(enabled) => persistUser(userStore.updateSettings({ tasmiReadAlong: enabled }))}
           onStop={() => {
             if (tasmiStarting) {
               tilawaAbortRef.current?.abort();

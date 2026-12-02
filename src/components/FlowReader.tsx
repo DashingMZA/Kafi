@@ -19,6 +19,7 @@ import {
 import { useLongPress } from "../state/useLongPress";
 import { getSurahEnglishMeaning } from "../data/surah-names";
 import { useI18n } from "../i18n";
+import { useReadAlong } from "../state/read-along";
 
 const wordLoader = createWordTranslationLoader();
 const BISMILLAH = "\uFDFD";
@@ -302,6 +303,7 @@ export function FlowReader({
   onTogglePalette,
 }: FlowReaderProps) {
   const { tr, lang } = useI18n();
+  const readAlong = useReadAlong();
   const scrollRef = useRef<HTMLDivElement>(null);
   const reportedRef = useRef(currentPage);
   const recentReportsRef = useRef(new Map<number, number>());
@@ -716,7 +718,11 @@ export function FlowReader({
       if (isFirst) seenFirst.add(ayah);
       const hl = highlights[ayah];
       const blurred = Boolean(blurSet?.has(ayah) && !revealedSet?.has(ayah));
-      const wordBlurred = blurred && !(blurLevel === "first-word" && isFirst);
+      const hasIndex = typeof word.wordIndex === "number";
+      const isRecitedWord = Boolean(readAlong && hasIndex && readAlong.isRecited(ayah, word.wordIndex!));
+      const isReadingWord = Boolean(readAlong && hasIndex && readAlong.isCurrent(ayah, word.wordIndex!));
+      const wordBlurred =
+        blurred && !isRecitedWord && !isReadingWord && !(blurLevel === "first-word" && isFirst);
       const mistake = mistakeAyahs?.get(ayah);
       const isPlayingWord = Boolean(
         playingAyah === ayah &&
@@ -738,7 +744,9 @@ export function FlowReader({
           : "",
         locatedAyah === ayah ? "glyph-word--located" : "",
         playingAyah === ayah ? "glyph-word--playing" : "",
-        isPlayingWord ? "glyph-word--playing-word" : "",
+        isPlayingWord || isReadingWord ? "glyph-word--playing-word" : "",
+        isReadingWord ? "glyph-word--reading" : "",
+        blurred && isRecitedWord && !wordBlurred ? "glyph-word--read-reveal" : "",
         mistake ? "glyph-word--mistake" : "",
         wordBlurred ? "glyph-word--blurred" : "",
       ]
