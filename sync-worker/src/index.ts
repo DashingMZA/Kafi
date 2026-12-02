@@ -98,7 +98,10 @@ async function handleGoogleAuth(request: Request, env: Env): Promise<Response> {
     }),
   });
   if (!tokenRes.ok) {
-    return jsonResponse({ error: "Google rejected the sign-in" }, 401);
+    // Google's error code (invalid_grant, invalid_client, redirect_uri_mismatch) tells a stale or
+    // reused code apart from a misconfigured client; it carries nothing secret.
+    const detail = (await tokenRes.json().catch(() => null)) as { error?: string } | null;
+    return jsonResponse({ error: "Google rejected the sign-in", google: detail?.error ?? null }, 401);
   }
   const tokens = (await tokenRes.json()) as { id_token?: string };
   const claims = tokens.id_token ? decodeJwtPayload(tokens.id_token) : null;
