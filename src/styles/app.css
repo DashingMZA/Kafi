@@ -4034,15 +4034,14 @@ textarea:focus-visible {
   cursor: pointer;
 }
 
-/* Four themes don't fit with every name on a phone: only the chosen one keeps its name there. */
-@media (max-width: 480px) {
-  .app-menu__swatch:not(.app-menu__swatch--active) .app-menu__swatch-name {
-    display: none;
-  }
+/* Four themes don't fit with every name beside the label: only the chosen one keeps its name
+   (the others say theirs on hover and to screen readers), so the row never scrolls sideways. */
+.app-menu__swatch:not(.app-menu__swatch--active) .app-menu__swatch-name {
+  display: none;
+}
 
-  .app-menu__swatch:not(.app-menu__swatch--active) {
-    padding: 0 7px;
-  }
+.app-menu__swatch:not(.app-menu__swatch--active) {
+  padding: 0 7px;
 }
 
 .app-menu__swatch--active {
