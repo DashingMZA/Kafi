@@ -20,6 +20,7 @@ import { useLongPress } from "../state/useLongPress";
 import { getSurahEnglishMeaning } from "../data/surah-names";
 import { useI18n } from "../i18n";
 import { useReadAlong } from "../state/read-along";
+import { isMistakeWord } from "../services/tasmi-logic";
 
 const wordLoader = createWordTranslationLoader();
 const BISMILLAH = "\uFDFD";
@@ -748,7 +749,7 @@ export function FlowReader({
         isReadingWord ? "glyph-word--reading" : "",
                 isRecitedWord && !isReadingWord ? "glyph-word--recited" : "",
         blurred && isRecitedWord && !wordBlurred ? "glyph-word--read-reveal" : "",
-        mistake ? "glyph-word--mistake" : "",
+        isMistakeWord(mistake, word.wordIndex) ? "glyph-word--mistake" : "",
         wordBlurred ? "glyph-word--blurred" : "",
       ]
         .filter(Boolean)

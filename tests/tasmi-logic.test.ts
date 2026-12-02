@@ -12,6 +12,8 @@ import {
   expandRandomPool,
   pickRandomChallenge,
   resolvePromptAudio,
+  buildMistakeBadges,
+  isMistakeWord,
 } from "../src/services/tasmi-logic";
 import { audioCacheKey } from "../src/services/quran-api";
 
@@ -545,5 +547,27 @@ describe("reduceTilawaEvent read-along word fill", () => {
     st = reduceTilawaEvent(st, pos(5), words);
     expect([3, 4, 5].every((w) => st.recitedWords.has(`2:2:${w}`))).toBe(true);
     expect(st.recitedWords.has("2:2:6")).toBe(false);
+  });
+});
+
+describe("mistake badges mark only the mistaken word", () => {
+  it("marks the word a mistake points at and leaves the rest of the ayah clean", () => {
+    const badges = buildMistakeBadges([
+      { id: "a", errorClass: "omitted_word", surah: 88, ayah: 8, word: 3 },
+    ]);
+    const badge = badges.get("88:8");
+    expect(isMistakeWord(badge, 2)).toBe(true);
+    expect(isMistakeWord(badge, 0)).toBe(false);
+    expect(isMistakeWord(badge, 3)).toBe(false);
+  });
+
+  it("marks the whole ayah when a mistake has no word", () => {
+    const badges = buildMistakeBadges([
+      { id: "a", errorClass: "wrong_word", surah: 88, ayah: 8, word: 1 },
+      { id: "b", errorClass: "skipped_passage", surah: 88, ayah: 8 },
+    ]);
+    const badge = badges.get("88:8");
+    expect(badge?.count).toBe(2);
+    expect(isMistakeWord(badge, 4)).toBe(true);
   });
 });
