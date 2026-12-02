@@ -72,13 +72,14 @@ export function classifyRequest(
   if (
     pathname.startsWith("/ort/") ||
     pathname.startsWith("/assets/") ||
-    pathname.startsWith("/icons/") ||
-    pathname === "/manifest.webmanifest"
+    pathname.startsWith("/icons/")
   ) {
     return "cache-first-static";
   }
 
-  if (pathname === "/" || pathname === "/index.html") {
+  // The manifest goes to the network first: Chrome reads the installed app's colours from it, and a
+  // cached copy would keep an old theme_color on the phone's navigation bar for good.
+  if (pathname === "/" || pathname === "/index.html" || pathname === "/manifest.webmanifest") {
     return "network-first-shell";
   }
 
