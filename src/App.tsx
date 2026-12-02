@@ -872,6 +872,13 @@ export function App({
     [onPlayAyah, audioController],
   );
 
+  // Once playback is under way, the ayah that started it has been used: forget it, so play after a
+  // pause resumes where the recitation stopped instead of jumping back to where it began. An ayah
+  // tapped after that still wins.
+  useEffect(() => {
+    if (audioState.isPlaying && audioState.currentAyah) setLastSelectedAyah(null);
+  }, [audioState.isPlaying, audioState.currentAyah]);
+
   const handleTogglePlay = useCallback(() => {
     if (audioState.isPlaying || audioState.isLoading || audioState.isTalaqqiPause) {
       audioController.togglePlay();
@@ -2726,6 +2733,7 @@ export function App({
         downloadProgress={downloadProgress}
         isSurahDownloaded={isSurahDownloaded}
         onTogglePlay={handleTogglePlay}
+        getProgress={audioController.getProgress}
         onPrev={() => {
           void audioController.prev();
         }}
