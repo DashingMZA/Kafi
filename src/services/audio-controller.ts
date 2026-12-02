@@ -48,6 +48,7 @@ export interface AudioElementLike {
   src: string;
   playbackRate: number;
   paused: boolean;
+  ended?: boolean;
   preload?: string;
   currentTime?: number;
   duration?: number;
@@ -55,6 +56,7 @@ export interface AudioElementLike {
   onerror?: ((...args: never[]) => unknown) | null;
   ontimeupdate?: ((...args: never[]) => unknown) | null;
   onplaying?: ((...args: never[]) => unknown) | null;
+  onpause?: ((...args: never[]) => unknown) | null;
   onloadedmetadata?: ((...args: never[]) => unknown) | null;
   load?: () => void;
   play(): Promise<void>;
@@ -244,6 +246,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       clearEndTimer();
       deck.ontimeupdate = null;
       deck.onplaying = null;
+      deck.onpause = null;
       onEnd();
     };
     // Re-armed from every timeupdate/playing so the timer tracks the real playhead even when a
@@ -269,6 +272,14 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       );
     };
     deck.onended = fire;
+    deck.onpause = () => {
+      // The system paused the ayah that is playing (headphones unplugged, a call, another app
+      // taking the audio): show it as paused instead of leaving the controls stuck on playing.
+      if (fired || disposed || deck !== audio || !deck.paused || deck.ended || !state.isPlaying) return;
+      clearEndTimer();
+      state = { ...state, isPlaying: false };
+      emit();
+    };
     deck.ontimeupdate = arm;
     deck.onplaying = () => {
       skipLeadIn(deck);
@@ -282,6 +293,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       standby.onended = null;
       standby.ontimeupdate = null;
       standby.onplaying = null;
+      standby.onpause = null;
       standby.onloadedmetadata = null;
       standby.pause();
     }
@@ -489,6 +501,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       prev.onended = null;
       prev.ontimeupdate = null;
       prev.onplaying = null;
+      prev.onpause = null;
       prev.onloadedmetadata = null;
       audio = standby;
       standby = prev;

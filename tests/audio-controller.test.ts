@@ -47,6 +47,41 @@ describe("audio-controller", () => {
     expect(playedUrls).toEqual(["blob:ayah-2"]);
   });
 
+  it("shows playback as paused when the system pauses the audio, and resumes with one tap", async () => {
+    const fakeAudio: any = {
+      src: "",
+      playbackRate: 1,
+      paused: true,
+      onended: null,
+      onpause: null,
+      play: vi.fn(async function (this: any) { this.paused = false; }),
+      pause: vi.fn(function (this: any) { this.paused = true; }),
+    };
+    const ctrl = createAudioController({
+      surahs: MINI_SURAHS,
+      reciterId: "Alafasy_128kbps",
+      getAudioBlobUrl: async (_r, s, a) => ({ url: `blob:${s}:${a}`, fromCache: true }),
+      createElement: () => fakeAudio,
+    });
+    const states: boolean[] = [];
+    ctrl.subscribe((st) => states.push(st.isPlaying));
+    await ctrl.playAyah(1, 1);
+    expect(states.at(-1)).toBe(true);
+
+    // Headphones unplugged: the element pauses without the controller asking.
+    fakeAudio.paused = true;
+    fakeAudio.onpause();
+    expect(states.at(-1)).toBe(false);
+
+    ctrl.togglePlay();
+    expect(states.at(-1)).toBe(true);
+    expect(fakeAudio.play).toHaveBeenCalledTimes(2);
+
+    // A stale pause event arriving while the element is playing again is ignored.
+    fakeAudio.onpause();
+    expect(states.at(-1)).toBe(true);
+  });
+
   it("repeats current ayah according to repeatCount before advancing", async () => {
     const played: string[] = [];
     const fakeAudio: any = {

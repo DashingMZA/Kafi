@@ -17,7 +17,7 @@ const REQUIRED_PERMISSIONS = [
 ];
 
 const MARKER = "KafiAndroid";
-const PATCH_VERSION_MARKER = "setPlaybackActive";
+const PATCH_VERSION_MARKER = "__kafiMediaAction";
 const WORK_RUNTIME_DEP = 'implementation("androidx.work:work-runtime:2.10.0")';
 const PROGUARD_MARKER = "# Kafi WorkManager, Room, and WebView JS bridge keep rules";
 const PROGUARD_RULES = `
@@ -172,6 +172,7 @@ class MainActivity : TauriActivity() {
   }
 
   override fun onDestroy() {
+    PlaybackService.onAction = null
     if (playbackActive) {
       playbackActive = false
       stopService(Intent(this, PlaybackService::class.java))
@@ -207,6 +208,12 @@ class MainActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     webViewRef = webView
+    // The notification's "Jeda" button pauses murottal in the page.
+    PlaybackService.onAction = { action ->
+      runOnUiThread {
+        webViewRef?.evaluateJavascript("window.__kafiMediaAction?.('$action')", null)
+      }
+    }
     webView.addJavascriptInterface(KafiBridge(), "${MARKER}")
     // Register after Tauri's AppPlugin so our callback sits above it when an overlay is open.
     backCallback.remove()
@@ -411,6 +418,11 @@ class PlaybackService : Service() {
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    if (intent?.action == ACTION_PAUSE) {
+      val handler = onAction
+      if (handler != null) handler("pause") else stopSelf()
+      return START_NOT_STICKY
+    }
     val title = intent?.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() } ?: DEFAULT_TITLE
     val notification = build(this, title)
     try {
@@ -448,6 +460,9 @@ class PlaybackService : Service() {
 
   companion object {
     const val EXTRA_TITLE = "title"
+    private const val ACTION_PAUSE = "com.zuddin.kafi.action.PAUSE_MUROTTAL"
+
+    @Volatile var onAction: ((String) -> Unit)? = null
     private const val CHANNEL_ID = "kafi_playback"
     private const val NOTIFICATION_ID = 7101
     private const val DEFAULT_TITLE = "Murottal"
@@ -473,11 +488,18 @@ class PlaybackService : Service() {
       val contentIntent = launch?.let {
         PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
       }
+      val pauseIntent = PendingIntent.getService(
+        context,
+        1,
+        Intent(context, PlaybackService::class.java).setAction(ACTION_PAUSE),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+      )
       return NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(context.applicationInfo.icon)
         .setContentTitle(title)
         .setContentText("Kafi · murottal")
         .setContentIntent(contentIntent)
+        .addAction(0, "Jeda", pauseIntent)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setSilent(true)

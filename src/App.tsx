@@ -2202,17 +2202,22 @@ export function App({
       randomPrompt !== null,
   );
 
-  const mediaTitle = useMemo(() => {
+  const mediaSurah = useMemo(() => {
     if (!audioState.currentAyah) return "";
-    const { surah, ayah } = parseAyahKey(audioState.currentAyah);
-    const name = catalog.surahs.find((s) => s.number === surah)?.name ?? `Surah ${surah}`;
-    return audioState.isBismillah ? `${name} · Basmalah` : `${name} · Ayat ${ayah}`;
-  }, [audioState.currentAyah, audioState.isBismillah]);
+    const { surah } = parseAyahKey(audioState.currentAyah);
+    return catalog.surahs.find((s) => s.number === surah)?.name ?? `Surah ${surah}`;
+  }, [audioState.currentAyah]);
+  const mediaAyahLabel = !audioState.currentAyah
+    ? ""
+    : audioState.isBismillah
+      ? "Basmalah"
+      : `Ayat ${parseAyahKey(audioState.currentAyah).ayah}`;
   useBackgroundPlayback({
     active: audioState.isPlaying || audioState.isLoading || audioState.isTalaqqiPause,
     playing: audioState.isPlaying,
-    title: mediaTitle,
-    artist: reciterById.get(audioState.reciterId)?.name ?? "",
+    surah: mediaSurah,
+    ayahLabel: mediaAyahLabel,
+    reciter: reciterById.get(audioState.reciterId)?.name ?? "",
     onPlay: () => {
       if (!audioState.isPlaying) audioController.togglePlay();
     },
