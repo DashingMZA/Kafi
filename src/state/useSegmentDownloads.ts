@@ -7,6 +7,7 @@ import {
   readSegmentDownloadStatus,
   type SegmentDownloadStatus,
 } from "../services/word-segments";
+import { useAfterStartup } from "./useAfterStartup";
 
 export interface SegmentDownloads {
   status: SegmentDownloadStatus | null;
@@ -36,6 +37,7 @@ export function useSegmentDownloads({ platform, reciterId }: Options): SegmentDo
   reciterRef.current = reciterId;
   const abortRef = useRef<AbortController | null>(null);
   const runningRef = useRef(false);
+  const afterStartup = useAfterStartup();
 
   const refresh = useCallback(() => {
     const wanted = reciterRef.current;
@@ -53,8 +55,11 @@ export function useSegmentDownloads({ platform, reciterId }: Options): SegmentDo
     setPhase("idle");
     setDone(0);
     setFailed([]);
-    refresh();
-  }, [reciterId, refresh]);
+  }, [reciterId]);
+
+  useEffect(() => {
+    if (afterStartup) refresh();
+  }, [afterStartup, reciterId, refresh]);
 
   useEffect(() => {
     return () => {

@@ -1,0 +1,15 @@
+# Cloudflare Pages response headers. The HTML shell, sw.js and the manifest keep the default
+# (revalidate every time) so updates reach installed apps.
+
+# Vite puts a content hash in every file name here, so a file never changes once published.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Page fonts, mushaf images and the ORT runtime keep their names across releases: cache them for
+# 30 days instead of forever.
+/fonts/*
+  Cache-Control: public, max-age=2592000
+/mushaf/*
+  Cache-Control: public, max-age=2592000
+/ort/*
+  Cache-Control: public, max-age=2592000

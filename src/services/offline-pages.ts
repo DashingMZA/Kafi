@@ -46,7 +46,7 @@ export interface DownloadResult {
  * Pages already stored are skipped, so an interrupted download resumes where it stopped.
  */
 export async function downloadAllPages(options: DownloadOptions = {}): Promise<DownloadResult> {
-  const { signal, onProgress, concurrency = 4, fetchFn = fetch, storage = caches } = options;
+  const { signal, onProgress, concurrency = 8, fetchFn = fetch, storage = caches } = options;
   const cache = await storage.open(OFFLINE_CACHE);
   const stored = await cachedUrls(storage);
 

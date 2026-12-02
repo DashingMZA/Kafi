@@ -9,6 +9,7 @@ import {
   hasBundledV1Fonts,
   offlineSupported,
 } from "../services/offline-pages";
+import { useAfterStartup } from "./useAfterStartup";
 
 export type OfflineStatus = "idle" | "running" | "done" | "error";
 
@@ -36,9 +37,10 @@ export function useOfflinePages(platform: PlatformAdapter): OfflinePages {
   const [status, setStatus] = useState<OfflineStatus>("idle");
   const [done, setDone] = useState(0);
   const abort = useRef<AbortController | null>(null);
+  const afterStartup = useAfterStartup();
 
   useEffect(() => {
-    if (!supported) return;
+    if (!supported || !afterStartup) return;
     let cancelled = false;
 
     if (isNative) {
@@ -70,7 +72,7 @@ export function useOfflinePages(platform: PlatformAdapter): OfflinePages {
     return () => {
       cancelled = true;
     };
-  }, [supported, isNative, platform]);
+  }, [supported, afterStartup, isNative, platform]);
 
   useEffect(() => () => abort.current?.abort(), []);
 
