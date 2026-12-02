@@ -91,6 +91,7 @@ import { AudioDock } from "./components/AudioDock";
 import { AudioDownloadsPanel, type DownloadsTab } from "./components/AudioDownloadsPanel";
 import { TasmiLauncher } from "./components/TasmiLauncher";
 import { TilawahHistoryModal } from "./components/TilawahHistoryModal";
+import { useFocusFullscreen } from "./state/useFocusFullscreen";
 import { AyahPopover } from "./components/AyahPopover";
 import { MushafSpread } from "./components/MushafSpread";
 import { MushafScroll } from "./components/MushafScroll";
@@ -1902,6 +1903,8 @@ export function App({
     if (lastPointerRef.current === "mouse" || tasmiActive) return;
     setFocusMode((prev) => !prev);
   }, [locatedAyah, selected, tasmiActive]);
+
+  useFocusFullscreen(focusMode, setFocusMode);
 
   // Dismiss ayah/word popover when entering focus mode
   useEffect(() => {
