@@ -20,8 +20,6 @@ export interface AudioDockProps {
   onTogglePlay: () => void;
   /** Playhead position within the loaded ayah, 0 to 1 (see AudioController.getProgress). */
   getProgress?: () => number;
-  onPrev: () => void;
-  onNext: () => void;
   onChangeReciter: (reciterId: string) => void;
   onCycleRepeat: () => void;
   onCycleSpeed: () => void;
@@ -57,8 +55,6 @@ export function AudioDock({
   isSurahDownloaded,
   onTogglePlay,
   getProgress,
-  onPrev,
-  onNext,
   onChangeReciter,
   onCycleRepeat,
   onCycleSpeed,
@@ -131,9 +127,6 @@ export function AudioDock({
 
   return (
     <div className="audio-dock-zone">
-      {!hidden && (
-        <CoreModes variant="dock" onStartTilawah={onStartTilawah} onOpenTasmi={onOpenTasmi} />
-      )}
       <section
         className={`audio-dock ${hidden ? "audio-dock--hidden" : ""}`}
         aria-label={tr("Pemutar Murottal", "Audio Player")}
@@ -193,19 +186,10 @@ export function AudioDock({
           )}
         </div>
 
-        <div className="audio-dock__transport">
-          <button
-            type="button"
-            className="audio-dock__icon-btn"
-            onClick={onPrev}
-            aria-label={tr("Ayat sebelumnya", "Previous ayah")}
-            title={tr("Ayat sebelumnya", "Previous ayah")}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M6 6h2v12H6V6zm3.5 6 8.5 6V6l-8.5 6z" />
-            </svg>
-          </button>
+        {/* On phones Tilawah and Tasmi' share the player's row, so the page keeps that height. */}
+        <CoreModes variant="dock" onStartTilawah={onStartTilawah} onOpenTasmi={onOpenTasmi} />
 
+        <div className="audio-dock__transport">
           <button
             type="button"
             className={`audio-dock__play-btn audio-dock__play-btn--${playPhase}`}
@@ -238,17 +222,6 @@ export function AudioDock({
             )}
           </button>
 
-          <button
-            type="button"
-            className="audio-dock__icon-btn"
-            onClick={onNext}
-            aria-label={tr("Ayat berikutnya", "Next ayah")}
-            title={tr("Ayat berikutnya", "Next ayah")}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M16 6h2v12h-2V6zM6 18l8.5-6L6 6v12z" />
-            </svg>
-          </button>
         </div>
 
         <div className="audio-dock__controls">

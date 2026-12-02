@@ -1597,17 +1597,12 @@ textarea:focus-visible {
 
 /*
  * Tilawah and Tasmi', the two things Kafi does with your voice. Wide screens show them as one joined
- * pill in the top bar; phones give them their own row above the murottal player, which is why every
- * bottom offset on phones adds --core-modes-row.
+ * pill in the top bar; narrower screens put them in the murottal player's own row, so they never
+ * take height from the page. --core-modes-row stays for the offsets that used to make room for a
+ * separate row; it is 0 now.
  */
 :root {
   --core-modes-row: 0px;
-}
-
-@media (max-width: 900px) {
-  :root {
-    --core-modes-row: 48px;
-  }
 }
 
 .audio-dock-zone {
@@ -1672,20 +1667,29 @@ textarea:focus-visible {
   display: none;
 }
 
+/* In the player row: two compact pills, labels kept, the same height as the round buttons. */
 @media (max-width: 900px) {
   .core-modes--dock {
-    display: flex;
-    gap: 8px;
-    width: 100%;
-    max-width: 980px;
+    display: inline-flex;
+    gap: 6px;
   }
 
   .core-modes--dock .core-modes__btn {
-    flex: 1 1 0;
+    gap: 5px;
+    height: var(--control-h);
+    padding: 0 11px 0 10px;
     border-radius: var(--radius-pill);
+    font-size: 13px;
+    font-weight: 600;
     box-shadow: var(--glass-accent-shadow);
-    backdrop-filter: blur(10px) saturate(180%);
-    -webkit-backdrop-filter: blur(10px) saturate(180%);
+  }
+}
+
+@media (max-width: 380px) {
+  .core-modes--dock .core-modes__btn {
+    gap: 4px;
+    padding: 0 9px 0 8px;
+    font-size: 12.5px;
   }
 }
 
@@ -5461,8 +5465,8 @@ textarea:focus-visible {
     aspect-ratio: auto;
     height: clamp(
       calc(100vw * 1020 / 699),
-      calc(100dvh - 122px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
-      calc(100vw * 1.75)
+      calc(var(--reader-vh, 100dvh) - 122px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
+      calc(100vw * 1.95)
     );
   }
 
@@ -5851,13 +5855,18 @@ textarea:focus-visible {
     aspect-ratio: auto;
     height: clamp(
       calc(100vw * 1020 / 699),
-      calc(100dvh - 122px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
-      calc(100vw * 1.75)
+      calc(var(--reader-vh, 100dvh) - 122px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
+      calc(100vw * 1.95)
     );
   }
 
   .reader-stage:not(.reader-scroll) .glyph-page {
-    inset: 1.5% 1.6% 4%;
+    inset: 1.5% 1.6%;
+  }
+
+  /* The page number is already in the top bar (and in the focus header), so its line goes to the text. */
+  .reader-stage:not(.reader-scroll) .mushaf-page__num {
+    display: none;
   }
 
   /* In focus the space the bars leave says where you are, like a printed page's header and folio. */

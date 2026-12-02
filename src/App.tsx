@@ -93,6 +93,7 @@ import { TasmiLauncher } from "./components/TasmiLauncher";
 import { TilawahHistoryModal } from "./components/TilawahHistoryModal";
 import { useFocusFullscreen } from "./state/useFocusFullscreen";
 import { useSystemBars } from "./state/useSystemBars";
+import { useFrozenReader } from "./state/useFrozenReader";
 import { AyahPopover } from "./components/AyahPopover";
 import { MushafSpread } from "./components/MushafSpread";
 import { MushafScroll } from "./components/MushafScroll";
@@ -1919,6 +1920,7 @@ export function App({
 
   useFocusFullscreen(focusMode, setFocusMode);
   useSystemBars(userData.settings.theme, focusMode);
+  useFrozenReader(focusMode, !flowMode && !scrollMode);
 
   // Dismiss ayah/word popover when entering focus mode
   useEffect(() => {
@@ -2568,7 +2570,9 @@ export function App({
       {!flowMode && !scrollMode && (
         <div className="page-chrome" aria-hidden="true">
           <span>{surahLabel}</span>
-          <span>Juz {juzNumber}</span>
+          <span>
+            Juz {juzNumber} · {userData.settings.language === "en" ? "p." : "Hal."} {pageLabel}
+          </span>
         </div>
       )}
 
@@ -2731,12 +2735,6 @@ export function App({
         isSurahDownloaded={isSurahDownloaded}
         onTogglePlay={handleTogglePlay}
         getProgress={audioController.getProgress}
-        onPrev={() => {
-          void audioController.prev();
-        }}
-        onNext={() => {
-          void audioController.next();
-        }}
         onChangeReciter={handleChangeReciter}
         onCycleRepeat={handleCycleRepeat}
         onCycleSpeed={handleCycleSpeed}
