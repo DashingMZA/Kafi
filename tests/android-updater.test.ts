@@ -9,6 +9,7 @@ import {
   patchAndroidManifest,
   patchAppBuildGradle,
   patchMainActivity,
+  renderPlaybackService,
   patchProguardRules,
   renderUpdateCheckWorker,
 } from "../scripts/patch-android-manifest.mjs";
@@ -143,6 +144,15 @@ describe("android-updater", () => {
     const activity = patchMainActivity("package com.zuddin.kafi\nclass MainActivity : TauriActivity() {}");
     expect(activity).toContain("scheduleUpdateWorker");
     expect(activity).toContain("PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)");
+    expect(activity).toContain("fun setPlaybackActive(on: Boolean, title: String)");
+    expect(activity).toContain("if (playbackActive) webViewRef?.onResume()");
+    expect(xml).toContain("android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK");
+    expect(xml).toContain('android:foregroundServiceType="mediaPlayback"');
+    expect(patchAndroidManifest(xml)).toBe(xml);
+
+    const service = renderPlaybackService("package com.zuddin.kafi");
+    expect(service).toContain("class PlaybackService : Service()");
+    expect(service).toContain("FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK");
 
     const worker = renderUpdateCheckWorker("package com.zuddin.kafi");
     expect(worker).toContain("class UpdateCheckWorker");
