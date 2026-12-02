@@ -105,6 +105,17 @@ export function SyncModal({
     }
   };
 
+  const handleGoogle = () => {
+    setPending("google");
+    setLocalError(null);
+    void startGoogleSignIn().catch(() => {
+      setPending(null);
+      setLocalError(
+        tr("Halaman masuk Google tidak bisa dibuka. Coba lagi.", "Could not open Google sign-in. Try again."),
+      );
+    });
+  };
+
   const handleCreateNew = async () => {
     setPending("create");
     setLocalError(null);
@@ -183,6 +194,27 @@ export function SyncModal({
 
           {config ? (
             <>
+              {!config.googleEmail && googleHere && (
+                <div className="tasmi-sheet__section">
+                  <button
+                    type="button"
+                    className="sync-google-btn"
+                    disabled={syncing || pending === "google"}
+                    onClick={handleGoogle}
+                  >
+                    <GoogleMark />
+                    {pending === "google"
+                      ? tr("Membuka Google…", "Opening Google…")
+                      : tr("Hubungkan ke akun Google", "Link to a Google account")}
+                  </button>
+                  <span className="tasmi-sheet__option-scope">
+                    {tr(
+                      "Setelah itu, cukup masuk dengan akun Google yang sama di perangkat lain. Kalau akun itu belum dipakai, kode sync ini yang disimpan di akunmu. Kalau sudah, perangkat ini pindah ke kode milik akun itu dan datanya digabung.",
+                      "Then just sign in with the same Google account on your other devices. If the account is new to Kafi, this sync code is saved to it. If not, this device moves to the account's code and the data is merged.",
+                    )}
+                  </span>
+                </div>
+              )}
               {config.googleEmail && (
                 <div className="tasmi-sheet__section">
                   <span className="tasmi-sheet__label">{tr("Masuk dengan Google", "Signed in with Google")}</span>
@@ -253,19 +285,7 @@ export function SyncModal({
                       type="button"
                       className="sync-google-btn"
                       disabled={syncing || pending === "google"}
-                      onClick={() => {
-                        setPending("google");
-                        setLocalError(null);
-                        void startGoogleSignIn().catch(() => {
-                          setPending(null);
-                          setLocalError(
-                            tr(
-                              "Halaman masuk Google tidak bisa dibuka. Coba lagi.",
-                              "Could not open Google sign-in. Try again.",
-                            ),
-                          );
-                        });
-                      }}
+                      onClick={handleGoogle}
                     >
                       <GoogleMark />
                       {pending === "google"
