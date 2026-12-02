@@ -67,6 +67,22 @@ function cacheUrl(bucket: string, key: string): string {
   return `https://kafi.cache/${encodeURIComponent(bucket)}/${encodeURIComponent(key)}`;
 }
 
+/**
+ * Sizes of stored entries by URL, so listing a bucket does not open every response again. The
+ * full audio library is thousands of files; matching each one after every downloaded surah ran
+ * the installed web app on iPhone out of memory and iOS closed it. Only keys still in the cache
+ * are listed, so an entry removed elsewhere just leaves a harmless stale size behind.
+ */
+const knownSizes = new Map<string, number>();
+
+/** The bytes as they are when they own their whole buffer, otherwise a copy that does. */
+function ownBytes(bytes: Uint8Array): Uint8Array {
+  return bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength &&
+    bytes.buffer instanceof ArrayBuffer
+    ? bytes
+    : new Uint8Array(bytes);
+}
+
 async function openCache(name: string): Promise<Cache | null> {
   if (typeof caches === "undefined") return null;
   return caches.open(name);
@@ -118,11 +134,15 @@ export function createWebAdapter(options?: { mushafBaseUrl?: string }): Platform
     async cachePut(bucket: string, key: string, bytes: Uint8Array) {
       const cache = await openCache(CACHE_NAME);
       if (!cache) return;
-      const copy = new Uint8Array(bytes);
+      const body = ownBytes(bytes);
+      const url = cacheUrl(bucket, key);
       await cache.put(
-        cacheUrl(bucket, key),
-        new Response(copy, { headers: { "content-length": String(copy.byteLength) } }),
+        url,
+        new Response(body as Uint8Array<ArrayBuffer>, {
+          headers: { "content-length": String(body.byteLength) },
+        }),
       );
+      knownSizes.set(url, body.byteLength);
     },
     async cacheHas(bucket: string, key: string) {
       const cache = await openCache(CACHE_NAME);
@@ -133,7 +153,9 @@ export function createWebAdapter(options?: { mushafBaseUrl?: string }): Platform
     async cacheDelete(bucket: string, key: string) {
       const cache = await openCache(CACHE_NAME);
       if (!cache) return;
-      await cache.delete(cacheUrl(bucket, key));
+      const url = cacheUrl(bucket, key);
+      knownSizes.delete(url);
+      await cache.delete(url);
     },
     async cacheList(bucket: string): Promise<CacheEntryInfo[]> {
       const cache = await openCache(CACHE_NAME);
@@ -142,8 +164,12 @@ export function createWebAdapter(options?: { mushafBaseUrl?: string }): Platform
       const listed: CacheEntryInfo[] = [];
       for (const request of await cache.keys()) {
         if (!request.url.startsWith(prefix)) continue;
-        const res = await cache.match(request);
-        const size = Number(res?.headers.get("content-length") ?? 0);
+        let size = knownSizes.get(request.url);
+        if (size === undefined) {
+          const res = await cache.match(request);
+          size = Number(res?.headers.get("content-length") ?? 0);
+          if (Number.isFinite(size)) knownSizes.set(request.url, size);
+        }
         listed.push({
           key: decodeURIComponent(request.url.slice(prefix.length)),
           size: Number.isFinite(size) ? size : 0,

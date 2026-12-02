@@ -360,4 +360,66 @@ describe("audio-controller", () => {
     expect(latestState.isPlaying).toBe(true);
     expect(latestState.error).toBeNull();
   });
+
+  it("stop ends listening: clears the ayah and the next toggle does nothing until an ayah is chosen", async () => {
+    const decks: any[] = [];
+    const make = () => {
+      const d: any = {
+        src: "",
+        playbackRate: 1,
+        paused: true,
+        currentTime: 0,
+        onended: null,
+        play: vi.fn(async function (this: any) { this.paused = false; }),
+        pause: vi.fn(function (this: any) { this.paused = true; }),
+      };
+      decks.push(d);
+      return d;
+    };
+    const ctrl = createAudioController({
+      surahs: MINI_SURAHS,
+      reciterId: "Alafasy_128kbps",
+      getAudioBlobUrl: async (_r, s, a) => ({ url: `blob:${s}:${a}`, fromCache: true }),
+      createElement: make,
+    });
+    let last: any;
+    ctrl.subscribe((st) => (last = st));
+    await ctrl.playAyah(2, 5);
+    decks[0].currentTime = 3;
+    ctrl.stop();
+    expect(last.currentAyah).toBeNull();
+    expect(last.isPlaying).toBe(false);
+    expect(decks.every((d) => d.paused)).toBe(true);
+    expect(decks[0].currentTime).toBe(0);
+  });
+
+  it("silences a standby deck that starts playing on its own", async () => {
+    const decks: any[] = [];
+    const make = () => {
+      const d: any = {
+        src: "",
+        playbackRate: 1,
+        paused: true,
+        onended: null,
+        onplay: null,
+        play: vi.fn(async function (this: any) { this.paused = false; this.onplay?.(); }),
+        pause: vi.fn(function (this: any) { this.paused = true; }),
+      };
+      decks.push(d);
+      return d;
+    };
+    const ctrl = createAudioController({
+      surahs: MINI_SURAHS,
+      reciterId: "Alafasy_128kbps",
+      getAudioBlobUrl: async (_r, s, a) => ({ url: `blob:${s}:${a}`, fromCache: true }),
+      createElement: make,
+    });
+    await ctrl.playAyah(2, 5);
+    const [active, standby] = decks;
+    expect(active.paused).toBe(false);
+    // iOS resumes the other element from the lock screen.
+    await standby.play();
+    expect(standby.paused).toBe(true);
+    expect(active.paused).toBe(false);
+  });
 });

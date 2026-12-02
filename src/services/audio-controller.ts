@@ -58,6 +58,7 @@ export interface AudioElementLike {
   onplaying?: ((...args: never[]) => unknown) | null;
   onpause?: ((...args: never[]) => unknown) | null;
   onloadedmetadata?: ((...args: never[]) => unknown) | null;
+  onplay?: ((...args: never[]) => unknown) | null;
   load?: () => void;
   play(): Promise<void>;
   pause(): void;
@@ -102,6 +103,11 @@ export interface AudioController {
   playAyah(surah: number, ayah: number, withBismillah?: boolean): Promise<void>;
   togglePlay(): void;
   pause(): void;
+  /**
+   * Ends listening: stops both decks, forgets the loaded ayah and clears `currentAyah`, so the
+   * system media controls go away and the next play starts the ayah from its beginning.
+   */
+  stop(): void;
   next(): Promise<void>;
   prev(): Promise<void>;
   setReciter(id: string): void;
@@ -171,6 +177,17 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
   let standby: AudioElementLike | null = secondAudio !== audio ? secondAudio : null;
   const listeners = new Set<(s: AudioState) => void>();
 
+  /**
+   * Only the active deck may start playing. A deck that starts on its own (iOS resuming the
+   * element it last saw playing from the lock screen or notification) is silenced at once, so two
+   * ayahs never sound together.
+   */
+  const guardDeck = (deck: AudioElementLike): void => {
+    deck.onplay = () => {
+      if (deck !== audio && !disposed) deck.pause();
+    };
+  };
+
   let state: AudioState = {
     currentAyah: null,
     isPlaying: false,
@@ -201,6 +218,8 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
   let talaqqiTimer: ReturnType<typeof setTimeout> | null = null;
   let endTimer: ReturnType<typeof setTimeout> | null = null;
   let disposed = false;
+  guardDeck(audio);
+  if (standby) guardDeck(standby);
   const bounds = new Map<string, SilenceBounds>();
   const handoverLead = deps.handoverLeadS ?? defaultHandoverLead();
 
@@ -671,6 +690,33 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     }
   }
 
+  function stop(): void {
+    if (disposed) return;
+    requestSeq += 1;
+    clearTalaqqiTimer();
+    clearEndTimer();
+    abortInFlight();
+    clearStandby();
+    audio.pause();
+    loadedKey = null;
+    remainingRepeats = 0;
+    try {
+      if (typeof audio.currentTime === "number") audio.currentTime = 0;
+    } catch {
+      // Not seekable yet.
+    }
+    state = {
+      ...state,
+      currentAyah: null,
+      isPlaying: false,
+      isLoading: false,
+      isBismillah: false,
+      isTalaqqiPause: false,
+      error: null,
+    };
+    emit();
+  }
+
   function togglePlay(): void {
     if (disposed) return;
     if (state.isPlaying || state.isLoading) {
@@ -682,6 +728,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     const expectedKey = `${state.reciterId}:${state.currentAyah}`;
     if (audio.src && loadedKey === expectedKey) {
       const seq = requestSeq;
+      if (standby && !standby.paused) standby.pause();
       audio.playbackRate = state.speed;
       const playPromise = audio.play();
       state = { ...state, isPlaying: true, error: null };
@@ -797,6 +844,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     playAyah,
     togglePlay,
     pause,
+    stop,
     next,
     prev,
     setReciter,
