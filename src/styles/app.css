@@ -1661,19 +1661,21 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
-.core-modes--bar {
+/* One joined pill with a hairline between the two, in the top bar and in the phone player alike. */
+.core-modes--bar,
+.core-modes--dock {
   border-radius: var(--radius-pill);
   box-shadow: var(--glass-accent-shadow);
   backdrop-filter: blur(10px) saturate(180%);
   -webkit-backdrop-filter: blur(10px) saturate(180%);
 }
 
-.core-modes--bar .core-modes__btn:first-child {
+:is(.core-modes--bar, .core-modes--dock) .core-modes__btn:first-child {
   border-radius: var(--radius-pill) 0 0 var(--radius-pill);
   padding-right: 12px;
 }
 
-.core-modes--bar .core-modes__btn:last-child {
+:is(.core-modes--bar, .core-modes--dock) .core-modes__btn:last-child {
   border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
   padding-left: 12px;
   box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.28);
@@ -1683,28 +1685,27 @@ textarea:focus-visible {
   display: none;
 }
 
-/* In the player row: two compact pills, labels kept, the same height as the round buttons. */
+/* In the player row: the same joined pill, labels kept, the same height as the round buttons. */
 @media (max-width: 900px) {
   .core-modes--dock {
     display: inline-flex;
-    gap: 6px;
   }
 
-  .core-modes--dock .core-modes__btn {
+  .core-modes--dock .core-modes__btn,
+  .core-modes--dock .core-modes__btn:is(:first-child, :last-child) {
     gap: 5px;
     height: var(--control-h);
-    padding: 0 11px 0 10px;
-    border-radius: var(--radius-pill);
+    padding: 0 10px;
     font-size: 13px;
     font-weight: 600;
-    box-shadow: var(--glass-accent-shadow);
   }
 }
 
 @media (max-width: 380px) {
-  .core-modes--dock .core-modes__btn {
+  .core-modes--dock .core-modes__btn,
+  .core-modes--dock .core-modes__btn:is(:first-child, :last-child) {
     gap: 4px;
-    padding: 0 9px 0 8px;
+    padding: 0 8px;
     font-size: 12.5px;
   }
 }
