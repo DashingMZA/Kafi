@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CoreModes } from "./CoreModes";
 import { useBackClose } from "../state/useBackClose";
 import type { AyahKey, ReciterInfo, SurahInfo } from "../data/types";
 import type { AudioState, PlaybackScope, RepeatCount } from "../services/audio-controller";
@@ -29,6 +30,7 @@ export interface AudioDockProps {
   onDownloadSurah: () => void;
   onOpenStudy: () => void;
   onOpenTasmi: () => void;
+  onStartTilawah: () => void;
   /** Told when the playback or reciter menu opens or closes, so other popups can step aside. */
   onPopupChange?: (open: boolean) => void;
 }
@@ -61,6 +63,7 @@ export function AudioDock({
   onDownloadSurah,
   onOpenStudy,
   onOpenTasmi,
+  onStartTilawah,
   onPopupChange,
 }: AudioDockProps) {
   const { lang, tr } = useI18n();
@@ -87,6 +90,9 @@ export function AudioDock({
 
   return (
     <div className="audio-dock-zone">
+      {!hidden && (
+        <CoreModes variant="dock" onStartTilawah={onStartTilawah} onOpenTasmi={onOpenTasmi} />
+      )}
       <section
         className={`audio-dock ${hidden ? "audio-dock--hidden" : ""}`}
         aria-label={tr("Pemutar Murottal", "Audio Player")}
@@ -249,19 +255,6 @@ export function AudioDock({
               : isSurahDownloaded
                 ? tr("Tersimpan offline", "Saved offline")
                 : tr("Unduh Surah", "Download Surah")}
-          </button>
-
-          <button
-            type="button"
-            className="audio-dock__tasmi-btn"
-            onClick={onOpenTasmi}
-            aria-label={tr("Mulai Tasmi'", "Start Tasmi'")}
-            title={tr("Mulai Tasmi' (setoran hafalan)", "Start Tasmi' (memorization recitation)")}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" />
-            </svg>
-            <span className="audio-dock__tasmi-label">Tasmi&apos;</span>
           </button>
         </div>
       </section>

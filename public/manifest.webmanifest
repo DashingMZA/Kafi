@@ -1,7 +1,7 @@
 {
   "name": "Kafi — Mushaf Madinah & Tasmi'",
   "short_name": "Kafi",
-  "description": "Mushaf Madinah 15-baris dan Tasmi' hafalan Al-Qur'an offline.",
+  "description": "Mushaf Madinah 15-baris dengan Tilawah dan Tasmi' hafalan Al-Qur'an, offline.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

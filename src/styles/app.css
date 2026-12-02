@@ -1509,6 +1509,100 @@ textarea:focus-visible {
   visibility: hidden;
 }
 
+/*
+ * Tilawah and Tasmi', the two things Kafi does with your voice. Wide screens show them as one joined
+ * pill in the top bar; phones give them their own row above the murottal player, which is why every
+ * bottom offset on phones adds --core-modes-row.
+ */
+:root {
+  --core-modes-row: 0px;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --core-modes-row: 48px;
+  }
+}
+
+.audio-dock-zone {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.core-modes {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+}
+
+.core-modes__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: none;
+  background: var(--glass-accent-bg);
+  color: #ffffff;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 140ms ease, transform 180ms var(--glass-spring);
+}
+
+.core-modes__btn:hover {
+  background: var(--glass-accent-bg-hover);
+}
+
+.core-modes__btn:active {
+  transform: scale(0.97);
+}
+
+.core-modes__btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.core-modes--bar {
+  border-radius: var(--radius-pill);
+  box-shadow: var(--glass-accent-shadow);
+  backdrop-filter: blur(10px) saturate(180%);
+  -webkit-backdrop-filter: blur(10px) saturate(180%);
+}
+
+.core-modes--bar .core-modes__btn:first-child {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+  padding-right: 12px;
+}
+
+.core-modes--bar .core-modes__btn:last-child {
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  padding-left: 12px;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.28);
+}
+
+.core-modes--dock {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .core-modes--dock {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    max-width: 980px;
+  }
+
+  .core-modes--dock .core-modes__btn {
+    flex: 1 1 0;
+    border-radius: var(--radius-pill);
+    box-shadow: var(--glass-accent-shadow);
+    backdrop-filter: blur(10px) saturate(180%);
+    -webkit-backdrop-filter: blur(10px) saturate(180%);
+  }
+}
+
 .audio-dock__info {
   display: flex;
   flex-direction: column;
@@ -1739,35 +1833,6 @@ textarea:focus-visible {
   font-size: 12px;
   color: var(--text-primary);
   cursor: pointer;
-}
-
-.audio-dock__tasmi-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--glass-accent-bg);
-  color: #ffffff;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: var(--glass-accent-shadow);
-  backdrop-filter: blur(10px) saturate(180%);
-  -webkit-backdrop-filter: blur(10px) saturate(180%);
-  transition: background 140ms ease, transform 180ms var(--glass-spring), box-shadow 180ms ease;
-}
-
-.audio-dock__tasmi-btn:hover {
-  background: var(--glass-accent-bg-hover);
-  transform: translateY(-1px);
-}
-
-.audio-dock__tasmi-btn:active {
-  transform: scale(0.95);
 }
 
 /* Study Drawer (Right Slide-over / Mobile Bottom Sheet) */
@@ -2094,7 +2159,7 @@ textarea:focus-visible {
 /* Status Toast */
 .reader-toast {
   position: fixed;
-  bottom: 84px;
+  bottom: calc(84px + var(--core-modes-row));
   left: 50%;
   transform: translateX(-50%);
   z-index: 45;
@@ -2560,6 +2625,40 @@ textarea:focus-visible {
 
 .tasmi-sheet__free-box p {
   margin: 0;
+}
+
+.tasmi-sheet__tilawah-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tasmi-sheet__tilawah-link strong {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.tasmi-sheet__tilawah-link:hover:not(:disabled) strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tasmi-sheet__tilawah-link:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .tasmi-sheet__progress {
@@ -3189,7 +3288,7 @@ textarea:focus-visible {
 
   .reader-stage {
     padding: calc(58px + env(safe-area-inset-top, 0px)) 8px
-      calc(66px + env(safe-area-inset-bottom, 0px));
+      calc(66px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
   }
 
   .app-shell--focus .reader-stage {
@@ -3255,14 +3354,6 @@ textarea:focus-visible {
     gap: 0;
   }
 
-  .audio-dock__tasmi-btn {
-    height: 34px;
-    padding: 0 11px;
-    gap: 5px;
-    font-size: 12.5px;
-    justify-content: center;
-  }
-
   .study-drawer__backdrop {
     display: block;
     position: fixed;
@@ -3275,7 +3366,7 @@ textarea:focus-visible {
     top: auto;
     left: 8px;
     right: 8px;
-    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(60px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
     width: auto;
     height: min(56dvh, 460px);
   }
@@ -3660,45 +3751,9 @@ textarea:focus-visible {
 
 
 /* The bar keeps only what is used all the time; the rest lives in the ☰ menu */
-.topbar__tasmi {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 14px;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: var(--glass-accent-bg);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  flex: 0 0 auto;
-  cursor: pointer;
-  box-shadow: var(--glass-accent-shadow);
-  backdrop-filter: blur(10px) saturate(180%);
-  -webkit-backdrop-filter: blur(10px) saturate(180%);
-  transition: background 140ms ease, transform 180ms var(--glass-spring), box-shadow 180ms ease;
-}
-
-.topbar__tasmi:hover {
-  background: var(--glass-accent-bg-hover);
-}
-
-.topbar__tasmi:active {
-  transform: scale(0.96);
-}
-
 @media (max-width: 900px) {
   .topbar__desk {
     display: none !important;
-  }
-}
-
-/* On desktop, TopBar already shows "Mulai Tasmi'"; keep the dock focused on murottal controls. */
-@media (min-width: 901px) {
-  .audio-dock__tasmi-btn {
-    display: none;
   }
 }
 
@@ -4347,7 +4402,7 @@ textarea:focus-visible {
   position: fixed;
   z-index: 33;
   right: max(12px, calc(50vw - 490px));
-  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(74px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
   width: min(300px, calc(100vw - 24px));
   padding: 16px;
   border-radius: var(--radius-lg);
@@ -4356,10 +4411,35 @@ textarea:focus-visible {
   box-shadow: var(--panel-shadow);
 }
 
+/* Wide screens keep Tilawah and Tasmi' in the top bar, so the card hangs below it. */
 @media (min-width: 901px) {
   .tasmi-hint {
-    bottom: 90px;
+    top: calc(68px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    width: 320px;
   }
+}
+
+.tasmi-hint__modes {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 0;
+}
+
+.tasmi-hint__mode dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.tasmi-hint__mode dd {
+  margin: 2px 0 0 21px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
 }
 
 .tasmi-hint__title {
@@ -4369,8 +4449,8 @@ textarea:focus-visible {
 }
 
 .tasmi-hint__text {
-  margin: 6px 0 12px;
-  font-size: 13px;
+  margin: 12px 0 14px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--text-secondary);
 }
@@ -4424,10 +4504,9 @@ textarea:focus-visible {
 
 .topbar__location-pill,
 .topbar__btn,
-.topbar__tasmi,
+.core-modes__btn,
 .audio-dock__pill-btn,
 .audio-dock__select,
-.audio-dock__tasmi-btn,
 .tasmi-hint__primary,
 .tasmi-hint__later {
   box-sizing: border-box;
@@ -4436,8 +4515,7 @@ textarea:focus-visible {
   font-size: var(--control-font);
 }
 
-.topbar__tasmi,
-.audio-dock__tasmi-btn,
+.core-modes__btn,
 .tasmi-hint__primary {
   font-weight: 600;
 }
@@ -4611,13 +4689,6 @@ textarea:focus-visible {
   background: var(--accent-hover);
 }
 
-.topbar__tasmi,
-.audio-dock__tasmi-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
 /* A button never gets narrower than it is tall, so icon-only pills stay round */
 .audio-dock__pill-btn {
   min-width: var(--control-h);
@@ -4645,7 +4716,7 @@ textarea:focus-visible {
 @media (max-width: 900px) {
   .reader-stage {
     padding-top: calc(66px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(80px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
   }
 
   /* Taller than the visible control, so a thumb never misses */
@@ -4683,7 +4754,7 @@ textarea:focus-visible {
   .playback-menu {
     left: 12px;
     right: 12px;
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(74px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
     width: auto;
     max-width: 380px;
     margin: 0 auto;
@@ -5146,7 +5217,7 @@ textarea:focus-visible {
     -webkit-overflow-scrolling: touch;
     padding: calc(52px + env(safe-area-inset-top, 0px))
       max(12px, env(safe-area-inset-right, 0px))
-      calc(62px + env(safe-area-inset-bottom, 0px))
+      calc(62px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px))
       max(12px, env(safe-area-inset-left, 0px));
   }
 
@@ -5187,7 +5258,7 @@ textarea:focus-visible {
   .reader-stage {
     align-items: flex-start;
     padding-top: calc(56px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(66px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
     padding-left: 0;
     padding-right: 0;
   }
@@ -5195,7 +5266,7 @@ textarea:focus-visible {
   /* Focus only hides the bars: the pages stay exactly where they are, in every reading mode. */
   .app-shell--focus .reader-stage {
     padding-top: calc(56px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(66px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
     padding-left: 0;
     padding-right: 0;
   }
@@ -5242,7 +5313,7 @@ textarea:focus-visible {
     aspect-ratio: auto;
     height: clamp(
       calc(100vw * 1020 / 699),
-      calc(100dvh - 122px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
+      calc(100dvh - 122px - var(--core-modes-row) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
       calc(100vw * 1.75)
     );
   }
@@ -5621,7 +5692,7 @@ textarea:focus-visible {
   .reader-stage:not(.reader-scroll),
   .app-shell--focus .reader-stage:not(.reader-scroll) {
     padding-top: calc(56px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(66px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
   }
 
   .reader-stage:not(.reader-scroll) .mushaf-spread {
@@ -5632,7 +5703,7 @@ textarea:focus-visible {
     aspect-ratio: auto;
     height: clamp(
       calc(100vw * 1020 / 699),
-      calc(100dvh - 122px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
+      calc(100dvh - 122px - var(--core-modes-row) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
       calc(100vw * 1.75)
     );
   }
@@ -5661,16 +5732,6 @@ textarea:focus-visible {
 
   .app-shell--swipe.app-shell--focus:not(.app-shell--tasmi) .page-chrome {
     opacity: 1;
-  }
-
-  .audio-dock__tasmi-btn {
-    padding: 0 12px;
-  }
-}
-
-@media (max-width: 360px) {
-  .audio-dock .audio-dock__tasmi-label {
-    display: none;
   }
 }
 
@@ -5892,7 +5953,7 @@ textarea:focus-visible {
   .topbar__btn,
   .audio-dock__pill-btn,
   .audio-dock__play-btn,
-  .audio-dock__tasmi-btn {
+  .core-modes__btn {
     transition: none;
   }
 }
@@ -6090,7 +6151,7 @@ textarea:focus-visible {
   overflow-x: hidden;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  padding: calc(114px + env(safe-area-inset-top, 0px)) 16px calc(108px + env(safe-area-inset-bottom, 0px));
+  padding: calc(114px + env(safe-area-inset-top, 0px)) 16px calc(108px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
   transition: padding 220ms ease;
 }
 
@@ -7143,7 +7204,7 @@ textarea:focus-visible {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(74px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
   z-index: 55;
   max-width: 440px;
   margin: 0 auto;

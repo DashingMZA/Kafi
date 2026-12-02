@@ -1,16 +1,17 @@
 import { useEffect, useRef } from "react";
 import { useI18n } from "../i18n";
+import { TasmiIcon, TilawahIcon } from "./CoreModes";
 
 export interface TasmiLauncherProps {
   /** False while something else owns the screen (focus mode, an open Tasmi' session, a drawer). */
   visible: boolean;
-  /** Show the one-time introduction to Tasmi'. */
+  /** Show the one-time introduction to Tilawah and Tasmi'. */
   showHint: boolean;
   onDismissHint: () => void;
   onOpenGuide: () => void;
 }
 
-/** A one-time card above the dock's Tasmi' button that says what Tasmi' does. */
+/** A one-time card beside the Tilawah and Tasmi' buttons that says what each one does. */
 export function TasmiLauncher({
   visible,
   showHint,
@@ -46,15 +47,41 @@ export function TasmiLauncher({
           ref={hintRef}
           className="tasmi-hint"
           role="dialog"
-          aria-label={tr("Kenalan dengan Tasmi'", "Meet Tasmi'")}
+          aria-label={tr("Kenalan dengan Tilawah dan Tasmi'", "Meet Tilawah and Tasmi'")}
         >
           <strong className="tasmi-hint__title">
-            {tr("Tasmi': setor hafalan", "Tasmi': memorization check")}
+            {tr("Kafi menyimak bacaanmu", "Kafi listens as you recite")}
           </strong>
+          <dl className="tasmi-hint__modes">
+            <div className="tasmi-hint__mode">
+              <dt>
+                <TilawahIcon size={15} />
+                Tilawah
+              </dt>
+              <dd>
+                {tr(
+                  "Baca dari ayat mana saja. Halaman ikut berpindah mengikuti suaramu.",
+                  "Recite from any ayah. The page turns as your voice moves on.",
+                )}
+              </dd>
+            </div>
+            <div className="tasmi-hint__mode">
+              <dt>
+                <TasmiIcon size={15} />
+                Tasmi&apos;
+              </dt>
+              <dd>
+                {tr(
+                  "Setor hafalan. Kafi menandai kata yang salah atau terlewat.",
+                  "Recite from memory. Kafi flags missed or wrong words.",
+                )}
+              </dd>
+            </div>
+          </dl>
           <p className="tasmi-hint__text">
             {tr(
-              "Bacakan ayat dengan suaramu. Aplikasi menyimak bacaanmu, lalu menandai ayat yang salah atau terlewat.",
-              "Recite ayahs aloud. The app listens on-device and flags any missed or incorrect words.",
+              "Suaramu diproses di perangkat dan tidak dikirim ke mana pun.",
+              "Your voice is processed on-device and never sent anywhere.",
             )}
           </p>
           <div className="tasmi-hint__actions">

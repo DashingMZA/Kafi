@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CoreModes } from "./CoreModes";
 import { useBackClose } from "../state/useBackClose";
 import { SOURCE_CODE_URL } from "../data/acknowledgements";
 import type { AppLanguage, HifzBlurLevel, LetterStyle, PageNavMode, ReadingMode, SpreadMode, ThemeMode } from "../data/types";
@@ -73,6 +74,7 @@ export interface TopBarProps {
   onToggleTajweed: () => void;
   onChangeTheme: (theme: ThemeMode) => void;
   onOpenTasmi: () => void;
+  onStartTilawah: () => void;
   onOpenTajweedGuide: () => void;
   onOpenAbout: () => void;
   onOpenDownloads: () => void;
@@ -135,6 +137,7 @@ export function TopBar({
   onToggleTajweed,
   onChangeTheme,
   onOpenTasmi,
+  onStartTilawah,
   onOpenTajweedGuide,
   onOpenAbout,
   onOpenDownloads,
@@ -308,17 +311,12 @@ export function TopBar({
             </button>
           )}
 
-          <button
-            type="button"
-            className="topbar__tasmi topbar__desk"
-            onClick={onOpenTasmi}
-            title={tr("Tasmi': bacakan hafalanmu, aplikasi menyimak dan menandai kesalahan", "Tasmi': recite from memory and detect mistakes on-device")}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" />
-            </svg>
-            <span>{tr("Mulai Tasmi'", "Start Tasmi'")}</span>
-          </button>
+          <CoreModes
+            variant="bar"
+            className="topbar__desk"
+            onStartTilawah={onStartTilawah}
+            onOpenTasmi={onOpenTasmi}
+          />
         </div>
       </header>
 

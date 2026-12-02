@@ -180,7 +180,7 @@ describe("TasmiSheet and TasmiSummaryModal fixes", () => {
         error={null}
         onClose={() => {}}
         onCancelLoad={() => {}}
-        onStartFree={() => {}}
+        onStartTilawah={() => {}}
         onStartMemorization={onStartMemorization}
         onOpenHistory={() => {}}
         onOpenGuide={() => {}}
@@ -214,7 +214,7 @@ describe("TasmiSheet and TasmiSummaryModal fixes", () => {
         error={null}
         onClose={() => {}}
         onCancelLoad={() => {}}
-        onStartFree={() => {}}
+        onStartTilawah={() => {}}
         onStartMemorization={() => {}}
         onStartRandom={onStartRandom}
         onOpenHistory={() => {}}
@@ -1039,7 +1039,7 @@ describe("Gradual blur and recent pages in search", () => {
           error={null}
           onClose={() => {}}
           onCancelLoad={() => {}}
-          onStartFree={() => {}}
+          onStartTilawah={() => {}}
           onStartMemorization={() => {}}
           onOpenHistory={() => {}}
           onOpenGuide={() => {}}
@@ -1078,7 +1078,7 @@ describe("Gradual blur and recent pages in search", () => {
         />
       </LanguageProvider>,
     );
-    expect(rrEl.textContent).toContain("Free Recite · Locked");
+    expect(rrEl.textContent).toContain("Tilawah · Locked");
     expect(rrEl.textContent).toContain("1 note");
     expect(rrEl.textContent).toContain("Done");
 
