@@ -11,10 +11,13 @@ const REQUIRED_PERMISSIONS = [
   "android.permission.MODIFY_AUDIO_SETTINGS",
   "android.permission.REQUEST_INSTALL_PACKAGES",
   "android.permission.POST_NOTIFICATIONS",
+  "android.permission.FOREGROUND_SERVICE",
+  "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+  "android.permission.WAKE_LOCK",
 ];
 
 const MARKER = "KafiAndroid";
-const PATCH_VERSION_MARKER = "scheduleUpdateWorker";
+const PATCH_VERSION_MARKER = "setPlaybackActive";
 const WORK_RUNTIME_DEP = 'implementation("androidx.work:work-runtime:2.10.0")';
 const PROGUARD_MARKER = "# Kafi WorkManager, Room, and WebView JS bridge keep rules";
 const PROGUARD_RULES = `
@@ -25,6 +28,7 @@ ${PROGUARD_MARKER}
 -keep class * extends androidx.work.ListenableWorker { *; }
 -keep class * extends androidx.room.RoomDatabase { *; }
 -keep class com.zuddin.kafi.UpdateCheckWorker { *; }
+-keep class com.zuddin.kafi.PlaybackService { *; }
 -keepclassmembers class com.zuddin.kafi.MainActivity$KafiBridge {
     @android.webkit.JavascriptInterface <methods>;
 }
@@ -41,6 +45,12 @@ const FILE_PROVIDER_XML = `        <provider
                 android:resource="@xml/file_paths" />
         </provider>`;
 
+const PLAYBACK_SERVICE_MARKER = ".PlaybackService";
+const PLAYBACK_SERVICE_XML = `        <service
+            android:name=".PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />`;
+
 const FILE_PATHS_XML = `<?xml version="1.0" encoding="utf-8"?>
 <paths>
     <cache-path name="apk_updates" path="." />
@@ -50,7 +60,11 @@ const FILE_PATHS_XML = `<?xml version="1.0" encoding="utf-8"?>
 /**
  * Rewrites the generated MainActivity to:
  * 1. Apply system-bar and cutout insets so scrolled content never bleeds behind the notification bar.
- * 2. Expose window.KafiAndroid (setKeepAwake, setBackIntercept, downloadAndInstallApk, installCachedApk).
+ * 2. Expose window.KafiAndroid (setKeepAwake, setBackIntercept, setPlaybackActive,
+ *    downloadAndInstallApk, installCachedApk).
+ * 3. Keep the WebView's JavaScript running in the background while murottal plays: wry calls
+ *    WebView.onPause() when the activity pauses, which freezes the page, so the next ayah would
+ *    only start once the app is reopened. A mediaPlayback foreground service keeps the process alive.
  * Keeps the generated package line; idempotent.
  */
 export function patchMainActivity(kotlin) {
@@ -78,6 +92,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -91,6 +106,7 @@ import java.util.concurrent.TimeUnit
 
 class MainActivity : TauriActivity() {
   private var webViewRef: WebView? = null
+  @Volatile private var playbackActive = false
   private val backCallback = object : OnBackPressedCallback(false) {
     override fun handleOnBackPressed() {
       webViewRef?.evaluateJavascript("window.__kafiHandleBack?.()", null)
@@ -148,6 +164,47 @@ class MainActivity : TauriActivity() {
     )
   }
 
+  override fun onPause() {
+    super.onPause()
+    // wry pauses the WebView here, which freezes JavaScript; murottal moves from ayah to ayah in
+    // JavaScript, so undo it while playback is on.
+    if (playbackActive) webViewRef?.onResume()
+  }
+
+  override fun onDestroy() {
+    if (playbackActive) {
+      playbackActive = false
+      stopService(Intent(this, PlaybackService::class.java))
+    }
+    super.onDestroy()
+  }
+
+  private fun applyPlayback(on: Boolean, title: String) {
+    val wasActive = playbackActive
+    playbackActive = on
+    if (on) {
+      if (PlaybackService.isRunning) {
+        PlaybackService.updateTitle(this, title)
+      } else {
+        try {
+          val intent = Intent(this, PlaybackService::class.java).putExtra(PlaybackService.EXTRA_TITLE, title)
+          ContextCompat.startForegroundService(this, intent)
+        } catch (_: Throwable) {
+          // Starting a foreground service from the background is refused on Android 12+;
+          // the WebView still keeps running while the activity is alive.
+        }
+      }
+    } else {
+      if (wasActive || PlaybackService.isRunning) {
+        stopService(Intent(this, PlaybackService::class.java))
+      }
+      // Playback stopped while in the background: let the WebView pause as wry intended.
+      if (wasActive && !lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+        webViewRef?.onPause()
+      }
+    }
+  }
+
   override fun onWebViewCreate(webView: WebView) {
     webViewRef = webView
     webView.addJavascriptInterface(KafiBridge(), "${MARKER}")
@@ -198,6 +255,11 @@ class MainActivity : TauriActivity() {
         if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
       }
+    }
+
+    @JavascriptInterface
+    fun setPlaybackActive(on: Boolean, title: String) {
+      runOnUiThread { applyPlayback(on, title) }
     }
 
     @JavascriptInterface
@@ -296,7 +358,7 @@ function findMainActivity(dir) {
   return null;
 }
 
-/** Idempotently ensures permissions and FileProvider exist in the generated AndroidManifest.xml. */
+/** Idempotently ensures permissions, FileProvider and the playback service exist in AndroidManifest.xml. */
 export function patchAndroidManifest(xml) {
   let next = xml;
   const missing = REQUIRED_PERMISSIONS.filter((perm) => !next.includes(perm));
@@ -315,7 +377,118 @@ export function patchAndroidManifest(xml) {
     }
     next = `${next.slice(0, closeIdx)}${FILE_PROVIDER_XML}\n    ${next.slice(closeIdx)}`;
   }
+  if (!next.includes(PLAYBACK_SERVICE_MARKER)) {
+    const closeIdx = next.lastIndexOf("</application>");
+    next = `${next.slice(0, closeIdx)}${PLAYBACK_SERVICE_XML}\n    ${next.slice(closeIdx)}`;
+  }
   return next;
+}
+
+/**
+ * Renders PlaybackService.kt: a mediaPlayback foreground service, with an ongoing notification
+ * and a partial wake lock, that runs while murottal plays so Android neither freezes nor kills
+ * the app once it is in the background.
+ */
+export function renderPlaybackService(packageLine) {
+  return `${packageLine}
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+
+class PlaybackService : Service() {
+  private var wakeLock: PowerManager.WakeLock? = null
+
+  override fun onBind(intent: Intent?): IBinder? = null
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    val title = intent?.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() } ?: DEFAULT_TITLE
+    val notification = build(this, title)
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+      } else {
+        startForeground(NOTIFICATION_ID, notification)
+      }
+    } catch (_: Throwable) {
+      stopSelf()
+      return START_NOT_STICKY
+    }
+    isRunning = true
+    if (wakeLock == null) {
+      val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kafi:murottal").apply {
+        setReferenceCounted(false)
+        acquire(6 * 60 * 60 * 1000L)
+      }
+    }
+    return START_NOT_STICKY
+  }
+
+  override fun onTaskRemoved(rootIntent: Intent?) {
+    stopSelf()
+    super.onTaskRemoved(rootIntent)
+  }
+
+  override fun onDestroy() {
+    isRunning = false
+    wakeLock?.let { if (it.isHeld) it.release() }
+    wakeLock = null
+    super.onDestroy()
+  }
+
+  companion object {
+    const val EXTRA_TITLE = "title"
+    private const val CHANNEL_ID = "kafi_playback"
+    private const val NOTIFICATION_ID = 7101
+    private const val DEFAULT_TITLE = "Murottal"
+
+    @Volatile var isRunning = false
+      private set
+
+    fun updateTitle(context: Context, title: String) {
+      val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      manager.notify(NOTIFICATION_ID, build(context, title.ifBlank { DEFAULT_TITLE }))
+    }
+
+    private fun build(context: Context, title: String): Notification {
+      val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL_ID) == null) {
+        val channel = NotificationChannel(CHANNEL_ID, "Murottal", NotificationManager.IMPORTANCE_LOW)
+        channel.description = "Menjaga murottal tetap berjalan saat Kafi di latar belakang"
+        channel.setShowBadge(false)
+        manager.createNotificationChannel(channel)
+      }
+      val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+      val contentIntent = launch?.let {
+        PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+      }
+      return NotificationCompat.Builder(context, CHANNEL_ID)
+        .setSmallIcon(context.applicationInfo.icon)
+        .setContentTitle(title)
+        .setContentText("Kafi · murottal")
+        .setContentIntent(contentIntent)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setSilent(true)
+        .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        .build()
+    }
+  }
+}
+`;
 }
 
 /** Renders UpdateCheckWorker.kt (WorkManager periodic check + local Android notification). */
@@ -570,5 +743,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const workerPath = path.join(path.dirname(activityPath), "UpdateCheckWorker.kt");
     fs.writeFileSync(workerPath, renderUpdateCheckWorker(pkg[0]), "utf8");
     console.log(`Wrote UpdateCheckWorker in ${workerPath}`);
+    const servicePath = path.join(path.dirname(activityPath), "PlaybackService.kt");
+    fs.writeFileSync(servicePath, renderPlaybackService(pkg[0]), "utf8");
+    console.log(`Wrote PlaybackService in ${servicePath}`);
   }
 }

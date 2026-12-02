@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBackClose } from "./state/useBackClose";
 import { useKeepAwake } from "./state/useKeepAwake";
+import { useBackgroundPlayback } from "./state/useBackgroundPlayback";
 import { ReadAlongContext, createReadAlong } from "./state/read-along";
 import type { EngineEvent, LoadProgress } from "@tilawa/core";
 import catalogJson from "./data/catalog.json";
@@ -2200,6 +2201,25 @@ export function App({
       errorDrill !== null ||
       randomPrompt !== null,
   );
+
+  const mediaTitle = useMemo(() => {
+    if (!audioState.currentAyah) return "";
+    const { surah, ayah } = parseAyahKey(audioState.currentAyah);
+    const name = catalog.surahs.find((s) => s.number === surah)?.name ?? `Surah ${surah}`;
+    return audioState.isBismillah ? `${name} · Basmalah` : `${name} · Ayat ${ayah}`;
+  }, [audioState.currentAyah, audioState.isBismillah]);
+  useBackgroundPlayback({
+    active: audioState.isPlaying || audioState.isLoading || audioState.isTalaqqiPause,
+    playing: audioState.isPlaying,
+    title: mediaTitle,
+    artist: reciterById.get(audioState.reciterId)?.name ?? "",
+    onPlay: () => {
+      if (!audioState.isPlaying) audioController.togglePlay();
+    },
+    onPause: () => audioController.pause(),
+    onNext: () => void audioController.next(),
+    onPrev: () => void audioController.prev(),
+  });
 
   const hideAudioDock = focusMode;
 
