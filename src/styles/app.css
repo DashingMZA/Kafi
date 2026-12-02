@@ -67,7 +67,7 @@ textarea:focus-visible {
 
 .focus-exit-btn {
   position: fixed;
-  top: calc(12px + env(safe-area-inset-top, 0px));
+  top: calc(12px + var(--safe-top));
   right: 16px;
   z-index: 35;
   pointer-events: auto;
@@ -961,7 +961,7 @@ textarea:focus-visible {
   position: fixed;
   z-index: 40;
   width: min(352px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 24px - var(--safe-top) - var(--safe-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 14px;
@@ -3365,7 +3365,7 @@ textarea:focus-visible {
 /* Responsive */
 @media (max-width: 900px) {
   .topbar-zone {
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 0;
+    padding: calc(8px + var(--safe-top)) 8px 0;
   }
 
   .topbar {
@@ -3422,13 +3422,13 @@ textarea:focus-visible {
   }
 
   .reader-stage {
-    padding: calc(58px + env(safe-area-inset-top, 0px)) 8px
-      calc(66px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
+    padding: calc(58px + var(--safe-top)) 8px
+      calc(66px + var(--core-modes-row) + var(--safe-bottom));
   }
 
   .app-shell--focus .reader-stage {
-    padding: calc(8px + env(safe-area-inset-top, 0px)) 8px
-      calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: calc(8px + var(--safe-top)) 8px
+      calc(8px + var(--safe-bottom));
   }
 
   .app-shell--drawer-open .reader-stage {
@@ -3436,7 +3436,7 @@ textarea:focus-visible {
   }
 
   .audio-dock-zone {
-    padding: 0 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: 0 8px calc(8px + var(--safe-bottom));
   }
 
   .audio-dock {
@@ -3501,7 +3501,7 @@ textarea:focus-visible {
     top: auto;
     left: 8px;
     right: 8px;
-    bottom: calc(60px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(60px + var(--core-modes-row) + var(--safe-bottom));
     width: auto;
     height: min(56dvh, 460px);
   }
@@ -3907,10 +3907,10 @@ textarea:focus-visible {
 .app-menu {
   position: fixed;
   z-index: 45;
-  top: calc(64px + env(safe-area-inset-top, 0px));
+  top: calc(64px + var(--safe-top));
   right: max(8px, calc(50vw - 552px));
   width: min(356px, calc(100vw - 16px));
-  max-height: calc(100dvh - 84px - env(safe-area-inset-top, 0px));
+  max-height: calc(100dvh - 84px - var(--safe-top));
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -4548,7 +4548,7 @@ textarea:focus-visible {
   position: fixed;
   z-index: 33;
   right: max(12px, calc(50vw - 490px));
-  bottom: calc(74px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(74px + var(--core-modes-row) + var(--safe-bottom));
   width: min(300px, calc(100vw - 24px));
   padding: 16px;
   border-radius: var(--radius-lg);
@@ -4560,7 +4560,7 @@ textarea:focus-visible {
 /* Wide screens keep Tilawah and Tasmi' in the top bar, so the card hangs below it. */
 @media (min-width: 901px) {
   .tasmi-hint {
-    top: calc(68px + env(safe-area-inset-top, 0px));
+    top: calc(68px + var(--safe-top));
     bottom: auto;
     width: 320px;
   }
@@ -4863,8 +4863,8 @@ textarea:focus-visible {
 
 @media (max-width: 900px) {
   .reader-stage {
-    padding-top: calc(66px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(80px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
+    padding-top: calc(66px + var(--safe-top));
+    padding-bottom: calc(80px + var(--core-modes-row) + var(--safe-bottom));
   }
 
   /* Taller than the visible control, so a thumb never misses */
@@ -4902,14 +4902,14 @@ textarea:focus-visible {
   .playback-menu {
     left: 12px;
     right: 12px;
-    bottom: calc(74px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
+    bottom: calc(74px + var(--core-modes-row) + var(--safe-bottom));
     width: auto;
     max-width: 380px;
     margin: 0 auto;
   }
 
   .recitation-ribbon-zone {
-    padding: 0 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: 0 8px calc(8px + var(--safe-bottom));
   }
 
   .recitation-ribbon {
@@ -5347,11 +5347,11 @@ textarea:focus-visible {
 
 @media (max-width: 900px) {
   .dl-backdrop {
-    padding: calc(12px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: calc(12px + var(--safe-top)) 8px calc(8px + var(--safe-bottom));
   }
 
   .dl-panel {
-    height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    height: calc(100dvh - 20px - var(--safe-top) - var(--safe-bottom));
     max-width: none;
   }
 }
@@ -5363,16 +5363,16 @@ textarea:focus-visible {
     align-items: flex-start;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: calc(52px + env(safe-area-inset-top, 0px))
+    padding: calc(52px + var(--safe-top))
       max(12px, env(safe-area-inset-right, 0px))
-      calc(62px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px))
+      calc(62px + var(--core-modes-row) + var(--safe-bottom))
       max(12px, env(safe-area-inset-left, 0px));
   }
 
   .app-shell--focus .reader-stage {
-    padding: calc(8px + env(safe-area-inset-top, 0px))
+    padding: calc(8px + var(--safe-top))
       max(12px, env(safe-area-inset-right, 0px))
-      calc(8px + env(safe-area-inset-bottom, 0px))
+      calc(8px + var(--safe-bottom))
       max(12px, env(safe-area-inset-left, 0px));
   }
 
@@ -5405,16 +5405,16 @@ textarea:focus-visible {
 @media (max-width: 640px) and (orientation: portrait) {
   .reader-stage {
     align-items: flex-start;
-    padding-top: calc(56px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(66px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
+    padding-top: calc(56px + var(--safe-top));
+    padding-bottom: calc(66px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
 
   /* Focus only hides the bars: the pages stay exactly where they are, in every reading mode. */
   .app-shell--focus .reader-stage {
-    padding-top: calc(56px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(66px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
+    padding-top: calc(56px + var(--safe-top));
+    padding-bottom: calc(66px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
@@ -5461,7 +5461,7 @@ textarea:focus-visible {
     aspect-ratio: auto;
     height: clamp(
       calc(100vw * 1020 / 699),
-      calc(100dvh - 122px - var(--core-modes-row) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
+      calc(100dvh - 122px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
       calc(100vw * 1.75)
     );
   }
@@ -5549,8 +5549,8 @@ textarea:focus-visible {
   flex-direction: column;
   background: var(--bg-canvas);
   color: var(--text-primary);
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
 }
 
 .reader__bar {
@@ -5839,8 +5839,8 @@ textarea:focus-visible {
      the fifteen lines get room between them. Focus only hides the bars; the page does not move. */
   .reader-stage:not(.reader-scroll),
   .app-shell--focus .reader-stage:not(.reader-scroll) {
-    padding-top: calc(56px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(66px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
+    padding-top: calc(56px + var(--safe-top));
+    padding-bottom: calc(66px + var(--core-modes-row) + var(--safe-bottom));
   }
 
   .reader-stage:not(.reader-scroll) .mushaf-spread {
@@ -5851,7 +5851,7 @@ textarea:focus-visible {
     aspect-ratio: auto;
     height: clamp(
       calc(100vw * 1020 / 699),
-      calc(100dvh - 122px - var(--core-modes-row) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)),
+      calc(100dvh - 122px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
       calc(100vw * 1.75)
     );
   }
@@ -5869,7 +5869,7 @@ textarea:focus-visible {
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 0;
+    padding: calc(20px + var(--safe-top)) 20px 0;
     color: var(--text-secondary);
     font-size: 13px;
     font-variant-numeric: tabular-nums;
@@ -6132,7 +6132,7 @@ textarea:focus-visible {
 
 .flow-mode-bar-wrap {
   position: fixed;
-  top: calc(58px + env(safe-area-inset-top, 0px));
+  top: calc(58px + var(--safe-top));
   left: 0;
   right: 0;
   z-index: 20;
@@ -6299,13 +6299,13 @@ textarea:focus-visible {
   overflow-x: hidden;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  padding: calc(114px + env(safe-area-inset-top, 0px)) 16px calc(108px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
+  padding: calc(114px + var(--safe-top)) 16px calc(108px + var(--core-modes-row) + var(--safe-bottom));
   transition: padding 220ms ease;
 }
 
 .app-shell--focus .flow-stage {
-  padding-top: calc(28px + env(safe-area-inset-top, 0px));
-  padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  padding-top: calc(28px + var(--safe-top));
+  padding-bottom: calc(36px + var(--safe-bottom));
 }
 
 .flow-column {
@@ -7349,7 +7349,7 @@ textarea:focus-visible {
   position: fixed;
   left: 12px;
   right: 12px;
-  bottom: calc(74px + var(--core-modes-row) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(74px + var(--core-modes-row) + var(--safe-bottom));
   z-index: 55;
   max-width: 440px;
   margin: 0 auto;
@@ -8095,7 +8095,7 @@ textarea:focus-visible {
   flex: 1 1 auto;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 12px 12px calc(18px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 12px calc(18px + var(--safe-bottom));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -8297,7 +8297,7 @@ textarea:focus-visible {
   }
 
   .settings-sheet__header {
-    padding-top: calc(14px + env(safe-area-inset-top, 0px));
+    padding-top: calc(14px + var(--safe-top));
   }
 
   .settings-control-row {

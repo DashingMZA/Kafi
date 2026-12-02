@@ -1,3 +1,13 @@
+/*
+ * Room the system bars take at the top and bottom of the screen. Browsers report it through env();
+ * the Android app draws the page behind its bars too and sets these from the real bar heights
+ * (useSafeArea), since its WebView does not fill env() in reliably.
+ */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 :root,
 [data-theme="light"] {
   color-scheme: light;
