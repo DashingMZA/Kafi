@@ -14,7 +14,7 @@ describe("PWA manifest and SW routing", () => {
     expect(classifyRequest("https://kafi.app/ort/ort-wasm-simd-threaded.jsep.wasm", ORIGIN)).toBe("cache-first-static");
     expect(classifyRequest("https://kafi.app/assets/index-abc123.js", ORIGIN)).toBe("cache-first-static");
     expect(classifyRequest("https://kafi.app/icons/icon.svg", ORIGIN)).toBe("cache-first-static");
-    expect(classifyRequest("https://kafi.app/manifest.webmanifest", ORIGIN)).toBe("cache-first-static");
+    expect(classifyRequest("https://kafi.app/manifest.webmanifest", ORIGIN)).toBe("network-first-shell");
     expect(classifyRequest("https://kafi.app/", ORIGIN)).toBe("network-first-shell");
     expect(classifyRequest("https://kafi.app/index.html", ORIGIN)).toBe("network-first-shell");
   });
@@ -80,7 +80,7 @@ describe("PWA manifest and SW routing", () => {
 
   it("ships public/sw.js aligned with routing rules and never intercepting tilawa.dev or API hosts", () => {
     const swSource = fs.readFileSync("public/sw.js", "utf8");
-    expect(swSource).toContain("kafi-shell-v1");
+    expect(swSource).toContain("kafi-shell-v2");
     expect(swSource).toContain("kafi-media-v1");
     expect(swSource).toContain("tilawa.dev");
     expect(swSource).toContain("mushafBase");
