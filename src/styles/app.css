@@ -1969,6 +1969,23 @@ textarea:focus-visible {
   min-width: 0;
 }
 
+/* Computers: play sits at the exact centre of the bar, whatever the two sides hold. */
+@media (min-width: 901px) {
+  .audio-dock {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .audio-dock__info {
+    justify-self: start;
+    max-width: 100%;
+  }
+
+  .audio-dock__controls {
+    justify-self: end;
+  }
+}
+
 .audio-dock__pill-btn {
   display: inline-flex;
   align-items: center;
@@ -4986,7 +5003,12 @@ textarea:focus-visible {
     order: 1;
   }
 
+  /* The settings and stop buttons join the row directly, so stop can lead it. */
   .audio-dock__controls {
+    display: contents;
+  }
+
+  .audio-dock__scope-btn {
     order: 2;
   }
 
