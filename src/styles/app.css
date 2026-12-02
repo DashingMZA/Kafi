@@ -964,14 +964,14 @@ textarea:focus-visible {
   max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 10px 12px;
+  padding: 14px;
   border-radius: var(--radius-md);
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   box-shadow: var(--panel-shadow);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
 .ayah-popover__mistakes {
@@ -1035,26 +1035,37 @@ textarea:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-bottom: -2px;
 }
 
 .ayah-popover__title {
-  font-size: 13px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 650;
   color: var(--text-primary);
 }
 
+.ayah-popover__title-ayah {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
 .ayah-popover__close {
-  width: 24px;
-  height: 24px;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
   border: none;
   border-radius: 50%;
-  background: transparent;
-  color: var(--text-muted);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
 }
 
 .ayah-popover__close:hover {
@@ -1062,20 +1073,17 @@ textarea:focus-visible {
   color: var(--text-primary);
 }
 
+/* The meaning reads as the card's content, not as a field inside it. */
 .ayah-popover__translation {
   max-height: 168px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-subtle);
 }
 
 .ayah-popover__translation-text {
   margin: 0;
-  font-size: 13.5px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.55;
   color: var(--text-primary);
 }
 
@@ -1085,25 +1093,119 @@ textarea:focus-visible {
 }
 
 .ayah-popover__translation-muted {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--text-secondary);
 }
 
-.ayah-popover__actions {
+.ayah-popover__more {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: -4px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.ayah-popover__more:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Everyday actions: equal tiles, icon over label. */
+.ayah-popover__quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ayah-popover__tile {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 58px;
+  padding: 8px 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 180ms var(--glass-spring);
+}
+
+.ayah-popover__tile:hover {
+  background: var(--bg-hover);
+}
+
+.ayah-popover__tile:active {
+  transform: scale(0.96);
+}
+
+.ayah-popover__tile--primary {
+  background: var(--glass-accent-bg);
+  color: #ffffff;
+  box-shadow: var(--glass-accent-shadow);
+}
+
+.ayah-popover__tile--primary:hover {
+  background: var(--glass-accent-bg-hover);
+}
+
+.ayah-popover__tile--on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ayah-popover__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+}
+
+.ayah-popover__row-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Memorization tools sit apart, under a hairline. */
+.ayah-popover__hifz {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ayah-popover__hifz-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: 6px;
 }
 
 .ayah-popover__action {
-  flex: 1 1 auto;
-  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  font-size: 12.5px;
-  font-weight: 500;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--text-primary);
   cursor: pointer;
   white-space: nowrap;
@@ -1115,25 +1217,9 @@ textarea:focus-visible {
   border-color: var(--border-strong);
 }
 
-.ayah-popover__action--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
-}
-
-.ayah-popover__action--primary:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
-
-.ayah-popover__meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--border-subtle);
+.ayah-popover__action svg {
+  flex-shrink: 0;
+  color: var(--accent);
 }
 
 .ayah-popover__hide {
@@ -1141,43 +1227,61 @@ textarea:focus-visible {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 46px;
-  padding: 0 12px;
-  border: 1px solid var(--border-subtle);
+  min-height: 44px;
+  padding: 0 4px 0 2px;
+  border: none;
   border-radius: var(--radius-sm);
-  background: var(--bg-subtle);
-  font-size: 14px;
+  background: transparent;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-primary);
   text-align: left;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
-}
-
-.ayah-popover__hide:hover {
-  border-color: var(--border-strong);
-}
-
-.ayah-popover__hide--on {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
 }
 
 .ayah-popover__hide-icon {
   flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.ayah-popover__hide--on .ayah-popover__hide-icon {
+  color: var(--accent);
 }
 
 .ayah-popover__hide-label {
   flex: 1;
 }
 
-.ayah-popover__pills {
+.hl-swatches {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
+.hl-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  color: #ffffff;
+  transition: transform 160ms var(--glass-spring), box-shadow 140ms ease;
+}
+
+.hl-swatch--amber { background: #f59e0b; }
+.hl-swatch--emerald { background: #10b981; }
+.hl-swatch--sky { background: #0ea5e9; }
+.hl-swatch--rose { background: #f43f5e; }
+
+.hl-swatch--active {
+  box-shadow: 0 0 0 2px var(--panel-bg), 0 0 0 4px var(--text-primary);
+}
+
+/* Also used by the study drawer's bookmark and highlight row. */
 .ayah-popover__bookmark-btn {
   height: 28px;
   padding: 0 8px;
@@ -1196,38 +1300,10 @@ textarea:focus-visible {
   color: var(--accent);
 }
 
-.hl-swatches {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.hl-swatch {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1.5px solid transparent;
-  cursor: pointer;
-  padding: 0;
-}
-
-.hl-swatch--amber { background: #f59e0b; }
-.hl-swatch--emerald { background: #10b981; }
-.hl-swatch--sky { background: #0ea5e9; }
-.hl-swatch--rose { background: #f43f5e; }
-
-.hl-swatch--active {
-  border-color: var(--text-primary);
-  transform: scale(1.12);
-}
-
 .hl-swatch--clear {
   background: var(--bg-subtle);
   color: var(--text-secondary);
   font-size: 11px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 /* NavPalette Modal */
@@ -6796,7 +6872,6 @@ textarea:focus-visible {
 
 /* Unified Liquid Glass button and input overrides */
 .install-guide__close,
-.ayah-popover__action--primary,
 .palette__submit,
 .mushaf-page__retry-btn,
 .study-drawer__retry-btn,
@@ -6822,7 +6897,6 @@ textarea:focus-visible {
 }
 
 .install-guide__close:hover:not(:disabled),
-.ayah-popover__action--primary:hover:not(:disabled),
 .palette__submit:hover:not(:disabled),
 .mushaf-page__retry-btn:hover:not(:disabled),
 .study-drawer__retry-btn:hover:not(:disabled),
@@ -6836,7 +6910,6 @@ textarea:focus-visible {
 }
 
 .install-guide__close:active:not(:disabled),
-.ayah-popover__action--primary:active:not(:disabled),
 .palette__submit:active:not(:disabled),
 .tasmi-hint__primary:active:not(:disabled),
 .dl-btn:not(.dl-btn--ghost):not(.dl-btn--danger):active:not(:disabled),

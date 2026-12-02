@@ -146,6 +146,9 @@ describe("android-updater", () => {
     expect(activity).toContain("PeriodicWorkRequestBuilder<UpdateCheckWorker>(12, TimeUnit.HOURS)");
     expect(activity).toContain("fun setPlaybackActive(on: Boolean, title: String)");
     expect(activity).toContain("if (playbackActive) webViewRef?.onResume()");
+    expect(activity).toContain("fun setSystemBars(color: String, lightBackground: Boolean)");
+    expect(activity).toContain("bars.hide(WindowInsetsCompat.Type.systemBars())");
+    expect(patchMainActivity(activity)).toBe(activity);
     expect(xml).toContain("android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK");
     expect(xml).toContain('android:foregroundServiceType="mediaPlayback"');
     expect(patchAndroidManifest(xml)).toBe(xml);

@@ -340,7 +340,7 @@ describe("Full ayah translation inside AyahPopover", () => {
       "Dengan nama Allah Yang Maha Pengasih",
     );
     expect(el.querySelector(".ayah-popover__word")).toBeNull();
-    expect(el.textContent).toContain("Putar dari sini");
+    expect(el.querySelector('[aria-label="Putar murottal dari ayat ini"]')?.textContent).toBe("Putar");
     expect(el.textContent).toContain("Tafsir");
     expect(el.textContent).not.toContain("Tafsir & Terjemahan");
     expect(el.textContent).toContain("Tasmi' dari sini");

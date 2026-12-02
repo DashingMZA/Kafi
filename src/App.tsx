@@ -92,6 +92,7 @@ import { AudioDownloadsPanel, type DownloadsTab } from "./components/AudioDownlo
 import { TasmiLauncher } from "./components/TasmiLauncher";
 import { TilawahHistoryModal } from "./components/TilawahHistoryModal";
 import { useFocusFullscreen } from "./state/useFocusFullscreen";
+import { useSystemBars } from "./state/useSystemBars";
 import { AyahPopover } from "./components/AyahPopover";
 import { MushafSpread } from "./components/MushafSpread";
 import { MushafScroll } from "./components/MushafScroll";
@@ -573,11 +574,6 @@ export function App({
     root.dataset.theme = theme === "black" ? "dark" : theme;
     if (theme === "black") root.dataset.amoled = "";
     else delete root.dataset.amoled;
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (meta) {
-      meta.dataset.base ??= meta.content;
-      meta.content = theme === "black" ? "#000000" : meta.dataset.base;
-    }
   }, [userData.settings.theme]);
 
   // Track viewport width for responsive Auto spread
@@ -1922,6 +1918,7 @@ export function App({
   }, [locatedAyah, selected, tasmiActive]);
 
   useFocusFullscreen(focusMode, setFocusMode);
+  useSystemBars(userData.settings.theme, focusMode);
 
   // Dismiss ayah/word popover when entering focus mode
   useEffect(() => {
