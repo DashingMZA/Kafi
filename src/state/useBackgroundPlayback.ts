@@ -18,6 +18,7 @@ export interface BackgroundPlaybackOptions {
   reciter: string;
   onPlay: () => void;
   onPause: () => void;
+  onStop: () => void;
   onNext: () => void;
   onPrev: () => void;
 }
@@ -109,7 +110,7 @@ export function useBackgroundPlayback(opts: BackgroundPlaybackOptions): void {
     };
     set("play", () => handlers.current.onPlay());
     set("pause", () => handlers.current.onPause());
-    set("stop", () => handlers.current.onPause());
+    set("stop", () => handlers.current.onStop());
     set("nexttrack", () => handlers.current.onNext());
     set("previoustrack", () => handlers.current.onPrev());
     // Each file is one ayah, so a seek bar would only span that ayah; leave seeking out.

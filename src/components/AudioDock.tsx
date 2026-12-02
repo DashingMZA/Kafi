@@ -20,6 +20,8 @@ export interface AudioDockProps {
   onTogglePlay: () => void;
   /** Pauses without toggling (the stop button and the sleep timer). */
   onPause?: () => void;
+  /** Ends listening altogether (the × button): playback stops instead of pausing. */
+  onStop?: () => void;
   onPrev?: () => void;
   onNext?: () => void;
   onSetRepeat: (count: RepeatCount) => void;
@@ -55,6 +57,7 @@ export function AudioDock({
   isSurahDownloaded,
   onTogglePlay,
   onPause,
+  onStop,
   onPrev,
   onNext,
   onSetRepeat,
@@ -144,7 +147,8 @@ export function AudioDock({
   }, [sleepMinutes, onPause]);
 
   const stop = () => {
-    if (busy) onPause?.();
+    if (onStop) onStop();
+    else if (busy) onPause?.();
     setDismissed(true);
     setMenuOpen(false);
   };

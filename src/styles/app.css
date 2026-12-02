@@ -464,6 +464,22 @@ textarea:focus-visible {
   line-height: 1;
   /* No --mushaf-filter here: it exists for the scanned images, and on text that already follows the theme
      colors it turned the dark theme's light letters dark. */
+  /* A touch-and-hold opens the ayah menu; without this iOS also starts a text selection that runs
+     across the whole page and shows its copy menu. Copying goes through the ayah menu's Salin. */
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Phones: the Arabic in the flowing readers opens the same ayah menu on a hold, so keep the
+   system's selection out of the way there too. */
+@media (pointer: coarse) {
+  .flow-reading-paragraph,
+  .flow-ayah-card__arabic {
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 .glyph-page[data-lines="8"] {

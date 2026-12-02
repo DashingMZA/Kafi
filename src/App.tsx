@@ -864,7 +864,10 @@ export function App({
         return;
       }
       const { surah, ayah: ayahNum } = parseAyahKey(ayah);
-      void audioController.playAyah(surah, ayahNum);
+      // Starting a surah from its first ayah recites the bismillah first, as playback does when it
+      // moves on into a new surah. Al-Fatihah counts it as its first ayah; At-Tawbah has none.
+      const withBismillah = ayahNum === 1 && surah !== 1 && surah !== 9;
+      void audioController.playAyah(surah, ayahNum, withBismillah);
     },
     [onPlayAyah, audioController],
   );
@@ -2265,6 +2268,7 @@ export function App({
       if (!audioState.isPlaying) audioController.togglePlay();
     },
     onPause: () => audioController.pause(),
+    onStop: () => audioController.stop(),
     onNext: () => void audioController.next(),
     onPrev: () => void audioController.prev(),
   });
@@ -2726,6 +2730,7 @@ export function App({
         onSetRepeat={audioController.setRepeat}
         onSetSpeed={audioController.setSpeed}
         onPause={audioController.pause}
+        onStop={audioController.stop}
         onPrev={() => void audioController.prev()}
         onNext={() => void audioController.next()}
         onChangeScope={handleChangeScope}
