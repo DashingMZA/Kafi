@@ -37,7 +37,8 @@ export interface TasmiSheetProps {
   onChangeHifzBlurLevel?: (level: HifzBlurLevel) => void;
   onClose: () => void;
   onCancelLoad: () => void;
-  onStartFree: () => void;
+  /** Close the sheet and start Tilawah, the follow-along reading mode. */
+  onStartTilawah: () => void;
   onStartMemorization: (
     passage: DeclaredPassage,
     enableBlur: boolean,
@@ -81,7 +82,7 @@ export function TasmiSheet({
   onChangeHifzBlurLevel,
   onClose,
   onCancelLoad,
-  onStartFree,
+  onStartTilawah,
   onStartMemorization,
   onStartRandom,
   onOpenHistory,
@@ -104,7 +105,7 @@ export function TasmiSheet({
   const dueMurajaah = useMemo(() => getDueMurajaahCards(murajaahCards), [murajaahCards]);
   const nextMurajaah = useMemo(() => getNextMurajaahTarget(murajaahCards), [murajaahCards]);
 
-  const [mode, setMode] = useState<"memorization" | "random" | "free">("memorization");
+  const [mode, setMode] = useState<"memorization" | "random">("memorization");
   const [selectedSurah, setSelectedSurah] = useState<number>(1);
   const [fromAyah, setFromAyah] = useState<number>(1);
   const [toAyah, setToAyah] = useState<number>(7);
@@ -272,18 +273,6 @@ export function TasmiSheet({
             onClick={() => setMode("random")}
           >
             {tr("Uji Acak", "Random Test")}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "free"}
-            className={`tasmi-sheet__mode-btn ${
-              mode === "free" ? "tasmi-sheet__mode-btn--active" : ""
-            }`}
-            disabled={isBusy}
-            onClick={() => setMode("free")}
-          >
-            {tr("Baca Bebas", "Free Recite")}
           </button>
         </div>
 
@@ -473,7 +462,7 @@ export function TasmiSheet({
                 </div>
               </div>
             </>
-          ) : mode === "random" ? (
+          ) : (
             <>
               <div className="tasmi-sheet__free-box">
                 <p>
@@ -662,15 +651,6 @@ export function TasmiSheet({
                 </div>
               )}
             </>
-          ) : (
-            <div className="tasmi-sheet__free-box">
-              <p>
-                {tr(
-                  "Mulai membaca dari ayat mana saja. Mushaf akan melacak posisi bacaan dan membalik halaman secara otomatis.",
-                  "Start reciting from any ayah. The mushaf tracks your recitation and turns pages automatically.",
-                )}
-              </p>
-            </div>
           )}
 
           {loadingProgress && (
@@ -714,6 +694,18 @@ export function TasmiSheet({
               "Checks memorization and word accuracy; does not evaluate tajweed or makhraj yet.",
             )}
           </p>
+
+          <button
+            type="button"
+            className="tasmi-sheet__tilawah-link"
+            disabled={isBusy}
+            onClick={onStartTilawah}
+          >
+            <span>
+              {tr("Hanya ingin membaca, tanpa setor?", "Just reading, not reciting from memory?")}
+            </span>
+            <strong>{tr("Mulai Tilawah", "Start Tilawah")}</strong>
+          </button>
         </div>
 
         <div className="tasmi-sheet__footer">
@@ -722,9 +714,7 @@ export function TasmiSheet({
             className="tasmi-sheet__start-btn"
             disabled={isBusy}
             onClick={() => {
-              if (mode === "free") {
-                onStartFree();
-              } else if (mode === "random" && onStartRandom) {
+              if (mode === "random" && onStartRandom) {
                 const pool: RandomPool =
                   randomScopeKind === "juz"
                     ? { kind: "juz", fromJuz: randomFromJuz, toJuz: randomToJuz }
@@ -749,11 +739,9 @@ export function TasmiSheet({
           >
             {isBusy
               ? tr("Menyiapkan...", "Preparing...")
-              : mode === "free"
-                ? tr("Mulai Baca Bebas", "Start Free Recite")
-                : mode === "random"
-                  ? tr("Mulai Uji Acak", "Start Random Test")
-                  : tr("Mulai Tasmi'", "Start Tasmi'")}
+              : mode === "random"
+                ? tr("Mulai Uji Acak", "Start Random Test")
+                : tr("Mulai Tasmi'", "Start Tasmi'")}
           </button>
         </div>
       </div>

@@ -15,17 +15,24 @@ interface Step {
 
 const STEPS_ID: Step[] = [
   {
-    title: "Pilih ayat yang mau disetor",
-    body: "Ketuk tombol Tasmi'. Surah dan ayat di halaman yang sedang terbuka sudah terpilih, tinggal atur rentangnya.",
+    title: "Tilawah atau Tasmi'",
+    body: "Kafi menyimak bacaanmu dengan dua cara. Tombolnya ada di atas pemutar murottal, atau di kanan atas pada layar lebar.",
     points: [
-      "Hafalan: setor hafalan dari ayat ke ayat",
-      "Uji Acak: aplikasi memutar potongan ayat, kamu melanjutkan",
-      "Baca Bebas: baca dari mana saja, aplikasi mengikuti",
+      "Tilawah: mushaf terbuka, baca dari ayat mana saja. Halaman ikut berpindah mengikuti suaramu",
+      "Tasmi': setor hafalan, lalu lihat kata yang salah atau terlewat",
+    ],
+  },
+  {
+    title: "Pilih ayat yang mau disetor",
+    body: "Ketuk Tasmi'. Surah dan ayat di halaman yang sedang terbuka sudah terpilih, tinggal atur rentangnya.",
+    points: [
+      "Hafalan: setor dari ayat ke ayat",
+      "Uji Acak: Kafi membacakan potongan ayat, kamu melanjutkan",
     ],
   },
   {
     title: "Izinkan mikrofon, sekali saja",
-    body: "Saat pertama kali, aplikasi mengunduh model suara lalu meminta izin mikrofon. Setelah itu Tasmi' jalan tanpa internet, dan suaramu tidak pernah dikirim ke mana pun.",
+    body: "Saat pertama kali, Kafi mengunduh model suara lalu meminta izin mikrofon. Setelah itu Tilawah dan Tasmi' jalan tanpa internet, dan suaramu tidak pernah dikirim ke mana pun.",
   },
   {
     title: "Bacakan dengan tartil",
@@ -43,17 +50,24 @@ const STEPS_ID: Step[] = [
 
 const STEPS_EN: Step[] = [
   {
+    title: "Tilawah or Tasmi'",
+    body: "Kafi listens to your recitation in two ways. The buttons sit above the murottal player, or at the top right on wide screens.",
+    points: [
+      "Tilawah: the mushaf stays open, recite from any ayah, and the page follows your voice",
+      "Tasmi': recite from memory, then see which words were missed or wrong",
+    ],
+  },
+  {
     title: "Choose the ayahs to recite",
-    body: "Tap the Tasmi' button. The surah and ayahs on your open page are already selected, just adjust the range.",
+    body: "Tap Tasmi'. The surah and ayahs on your open page are already selected, just adjust the range.",
     points: [
       "Memorization: recite your passage ayah by ayah",
-      "Random Test: the app plays a prompt ayah, and you continue",
-      "Free Recite: start anywhere and the mushaf follows along",
+      "Random Test: Kafi plays a prompt ayah, and you continue",
     ],
   },
   {
     title: "Allow microphone access once",
-    body: "On first use, the app downloads the speech model and requests microphone access. After that, Tasmi' runs completely offline and your voice never leaves your device.",
+    body: "On first use, the app downloads the speech model and requests microphone access. After that, Tilawah and Tasmi' run completely offline and your voice never leaves your device.",
   },
   {
     title: "Recite steadily",
@@ -89,13 +103,13 @@ export function TasmiGuide({ onClose, onStart }: TasmiGuideProps) {
       className="palette-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={tr("Panduan Tasmi'", "Tasmi' Guide")}
+      aria-label={tr("Panduan Tilawah & Tasmi'", "Tilawah & Tasmi' Guide")}
       onClick={onClose}
     >
       <div className="tasmi-guide" onClick={(e) => e.stopPropagation()}>
         <div className="tasmi-guide__header">
           <span className="tasmi-guide__eyebrow">
-            {tr("Panduan Tasmi'", "Tasmi' Guide")} · {index + 1}/{steps.length}
+            {tr("Panduan Tilawah & Tasmi'", "Tilawah & Tasmi' Guide")} · {index + 1}/{steps.length}
           </span>
           <button type="button" className="ayah-popover__close" aria-label={tr("Tutup", "Close")} onClick={onClose}>
             ×

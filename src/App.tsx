@@ -131,7 +131,8 @@ import {
 
 const catalog = catalogJson as unknown as Catalog;
 const mushafMap = mushafMapJson as unknown as MushafMap;
-const TASMI_HINT_KEY = "kafi:hint:tasmi";
+// Bumped when Baca Bebas became Tilawah, so everyone meets both core modes once.
+const TASMI_HINT_KEY = "kafi:hint:tilawah-tasmi";
 
 type WordLookupFn = (surah: number, ayah: number) => string[];
 const EMPTY_WORD_LOOKUP: WordLookupFn = () => [];
@@ -685,7 +686,7 @@ export function App({
     navigateToPage,
   ]);
 
-  // Auto-turn mushaf page when active Tasmi' / Baca Bebas ayah moves outside visible spread
+  // Auto-turn mushaf page when active Tasmi' / Tilawah ayah moves outside visible spread
   useEffect(() => {
     const tasmiAyah = tasmiActive ? tasmiState?.activeAyah ?? null : null;
     if (!tasmiAyah) {
@@ -1122,7 +1123,7 @@ export function App({
     [onOpenStudy],
   );
 
-  // Tasmi' is the app's signature feature: introduce it once, a moment after the first launch.
+  // Tilawah and Tasmi' are the app's core features: introduce them once, a moment after launch.
   useEffect(() => {
     let cancelled = false;
     let timer: number | undefined;
@@ -1323,8 +1324,13 @@ export function App({
         setTasmiState(null);
         if (abort.signal.aborted) return;
         const message = err instanceof Error ? err.message : trApp("Gagal memulai Tasmi'.", "Failed to start Tasmi'.");
-        setTasmiError(message);
-        setTasmiSheetOpen(true);
+        if (mode === "free") {
+          // Tilawah starts without the sheet, so its errors surface where the user is looking.
+          showToast(message);
+        } else {
+          setTasmiError(message);
+          setTasmiSheetOpen(true);
+        }
       } finally {
         tasmiStartingRef.current = false;
         if (mountedRef.current) setTasmiStarting(false);
@@ -1340,8 +1346,15 @@ export function App({
       leftPage,
       navigateToPage,
       trApp,
+      showToast,
     ],
   );
+
+  // Tilawah needs no setup: the mic follows wherever the user starts reading.
+  const handleStartTilawah = useCallback(() => {
+    clearModalReturn();
+    void startTasmiSession("free", null, false);
+  }, [clearModalReturn, startTasmiSession]);
 
   const startRandomChallenge = useCallback(
     async (challenge: RandomChallenge, pool: RandomPool, enableBlur: boolean) => {
@@ -1709,7 +1722,12 @@ export function App({
       clearModalReturn();
       setSummaryModal({ open: true, tab: "progress", summaryOnly: true, record });
     } else if (finalState) {
-      showToast(trApp("Sesi Baca Bebas selesai", "Free Recite session finished"));
+      const ayahs = countRecitedAyahs(finalState);
+      showToast(
+        ayahs > 0
+          ? trApp(`Tilawah selesai · ${ayahs} ayat`, `Tilawah finished · ${ayahs} ${ayahs === 1 ? "ayah" : "ayahs"}`)
+          : trApp("Tilawah selesai", "Tilawah finished"),
+      );
     }
   }, [stopPromptAudio, errorDrill, tilawaController, userStore, persistUser, showToast, trApp, clearModalReturn]);
 
@@ -1974,7 +1992,7 @@ export function App({
     };
   }, [visiblePages, glyphLoader]);
 
-  // Baca Bebas under Sembunyikan Ayat: an ayah opens only once it was recited whole and right.
+  // Tilawah under Sembunyikan Ayat: an ayah opens only once it was recited whole and right.
   const freeRecitedAyahs = useMemo(() => {
     if (tasmiState?.mode !== "free" || !userData.settings.hifzBlur) return null;
     return cleanlyRecitedAyahs(tasmiState, wordLookup);
@@ -2416,6 +2434,7 @@ export function App({
         }
         onChangeTheme={handleChangeTheme}
         onOpenTasmi={() => handleOpenTasmi(null)}
+        onStartTilawah={handleStartTilawah}
         onOpenDownloads={() => {
           clearModalReturn();
           openDownloads("audio");
@@ -2690,6 +2709,7 @@ export function App({
         onDownloadSurah={handleDockDownload}
         onOpenStudy={() => handleOpenStudy(activeAyah)}
         onOpenTasmi={() => handleOpenTasmi(null)}
+        onStartTilawah={handleStartTilawah}
       />
 
       <StudyDrawer
@@ -2842,10 +2862,7 @@ export function App({
         onChangeHifzBlurLevel={handleChangeHifzBlurLevel}
         onClose={() => setTasmiSheetOpen(false)}
         onCancelLoad={handleCancelModelLoad}
-        onStartFree={() => {
-          clearModalReturn();
-          void startTasmiSession("free", null, false);
-        }}
+        onStartTilawah={handleStartTilawah}
         onStartMemorization={(passage, enableBlur, kind) => {
           clearModalReturn();
           void startTasmiSession("memorization", passage, enableBlur, kind);

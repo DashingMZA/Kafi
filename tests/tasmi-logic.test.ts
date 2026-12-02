@@ -451,7 +451,7 @@ describe("short opening ayahs", () => {
   });
 });
 
-describe("Baca Bebas under Sembunyikan Ayat", () => {
+describe("Tilawah under Sembunyikan Ayat", () => {
   const words = (_s: number, a: number) => (({ 1: ["a", "b"], 2: ["c", "d", "e"], 3: ["f", "g"] }) as Record<number, string[]>)[a] ?? [];
   const locked = (ayah: number, word: number, fromAyah = ayah, fromWord = 1) =>
     ({
