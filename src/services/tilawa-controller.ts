@@ -3,8 +3,9 @@ import type {
   EngineEvent,
   LoadProgress,
   Microphone,
-  ReferenceAsset,
+  ReferenceAssetV3,
   Tilawa,
+  ModelStorage,
   TilawaSession,
 } from "@tilawa/core";
 import type { PlatformAdapter } from "../platform/types";
@@ -50,6 +51,16 @@ export function resolveOrtWasmPaths(
   return isDesktop ? "/ort/" : undefined;
 }
 
+/** Cache keys from the Tilawa 1.0 models (`spliced-clean*`), superseded by the v2 models in @tilawa/core 2.x. */
+export function isStaleModelKey(key: string): boolean {
+  return key.startsWith("spliced-clean");
+}
+
+async function purgeStaleModels(storage: ModelStorage): Promise<void> {
+  const keys = await storage.keys();
+  await Promise.all(keys.filter(isStaleModelKey).map((k) => storage.delete(k)));
+}
+
 export function createTilawaController(platform: PlatformAdapter): TilawaController {
   let tilawa: Tilawa | null = null;
   let initPromise: Promise<Tilawa> | null = null;
@@ -85,9 +96,9 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
       initPromise = (async () => {
         const [{ createTilawa }, refMod] = await Promise.all([
           import("@tilawa/core/web"),
-          import("@tilawa/core/assets/ref-v2.json"),
+          import("@tilawa/core/assets/ref-v3.json"),
         ]);
-        const reference = (refMod.default ?? refMod) as unknown as ReferenceAsset;
+        const reference = (refMod.default ?? refMod) as unknown as ReferenceAssetV3;
         let wasmPaths = resolveOrtWasmPaths(platform.isDesktop);
         if (!platform.isDesktop && !wasmPaths) {
           // Web: use the gzipped same-origin WASM; falls back to the tilawa.dev CDN if unavailable.
@@ -98,11 +109,11 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
             wasmPaths = "/ort/";
           }
         }
+        const storage = platform.createTilawaStorage();
         const instance = await createTilawa({
           ...(wasmPaths ? { wasmPaths } : {}),
-          // Skip WebGPU: onnxruntime-web 1.30.0 fails on /Expand_6 (Failed to run JSEP kernel).
           providers: ["wasm"],
-          storage: platform.createTilawaStorage(),
+          storage,
           reference,
           onProgress: emitProgress,
           signal,
@@ -111,6 +122,7 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
         lastProgress = null;
         // Ask the browser not to evict the downloaded model when storage runs low.
         void navigator.storage?.persist?.().catch(() => undefined);
+        void purgeStaleModels(storage).catch(() => undefined);
         return instance;
       })().catch((err) => {
         initPromise = null;
@@ -224,7 +236,8 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
       if (tilawa || initPromise) return;
       try {
         const keys = await platform.createTilawaStorage().keys();
-        if (keys.length === 0) return;
+        // Only v2 models count: warming up with just a stale v1 cache would start a silent download.
+        if (!keys.some((k) => !isStaleModelKey(k))) return;
         await ensureTilawa();
       } catch {
         // Background warmup is best-effort; errors surface if the user starts Tasmi'.

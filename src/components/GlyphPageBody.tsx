@@ -8,6 +8,7 @@ import {
 } from "../services/word-translations";
 import { useLongPress } from "../state/useLongPress";
 import { useI18n } from "../i18n";
+import { useReadAlong } from "../state/read-along";
 import { SurahBanner } from "./SurahBanner";
 
 const wordLoader = createWordTranslationLoader();
@@ -60,6 +61,7 @@ export function GlyphPageBody({
   onPeekAyah,
 }: GlyphPageBodyProps) {
   const { tr, lang } = useI18n();
+  const readAlong = useReadAlong();
   const [hoveredAyah, setHoveredAyah] = useState<AyahKey | null>(null);
   /** Word under the pointer / last tapped, as "line-index"; used when translation mode highlights single words. */
   const [hoveredWord, setHoveredWord] = useState<string | null>(null);
@@ -337,7 +339,11 @@ export function GlyphPageBody({
               const blurred = Boolean(
                 !isLeadingSplit(ayah) && blurSet?.has(ayah) && !revealedSet?.has(ayah),
               );
-              const wordBlurred = blurred && !(blurLevel === "first-word" && isFirst);
+              const hasIndex = typeof word.wordIndex === "number";
+              const isRecitedWord = Boolean(readAlong && hasIndex && readAlong.isRecited(ayah, word.wordIndex!));
+              const isReadingWord = Boolean(readAlong && hasIndex && readAlong.isCurrent(ayah, word.wordIndex!));
+              const wordBlurred =
+                blurred && !isRecitedWord && !isReadingWord && !(blurLevel === "first-word" && isFirst);
               const mistake = mistakeAyahs?.get(ayah);
               const isPlayingWord = Boolean(
                 playingAyah === ayah &&
@@ -363,7 +369,9 @@ export function GlyphPageBody({
                   : "",
                 locatedAyah === ayah ? "glyph-word--located" : "",
                 playingAyah === ayah ? "glyph-word--playing" : "",
-                isPlayingWord ? "glyph-word--playing-word" : "",
+                isPlayingWord || isReadingWord ? "glyph-word--playing-word" : "",
+                isReadingWord ? "glyph-word--reading" : "",
+                blurred && isRecitedWord && !wordBlurred ? "glyph-word--read-reveal" : "",
                 mistake ? "glyph-word--mistake" : "",
                 wordBlurred ? "glyph-word--blurred" : "",
               ]

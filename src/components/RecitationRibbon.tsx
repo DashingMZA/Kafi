@@ -37,6 +37,9 @@ export interface RecitationRibbonProps {
   onDrillRepeat?: () => void;
   onDrillNext?: () => void;
   onStop: () => void;
+  /** Read-along: mark the recited word on the page and reveal blurred words as they are read. */
+  readAlong?: boolean;
+  onToggleReadAlong?: (enabled: boolean) => void;
 }
 
 interface QcfGlyph {
@@ -75,6 +78,8 @@ export function RecitationRibbon({
   onDrillRepeat,
   onDrillNext,
   onStop,
+  readAlong,
+  onToggleReadAlong,
 }: RecitationRibbonProps) {
   const { isEn, tr } = useI18n();
   const trackerLabels = isEn ? TRACKER_LABELS_EN : TRACKER_LABELS_ID;
@@ -278,6 +283,22 @@ export function RecitationRibbon({
                 onClick={onNextRandom}
               >
                 {tr("Acak lagi", "Next random")}
+              </button>
+            )}
+            {onToggleReadAlong && !startingStatus && (
+              <button
+                type="button"
+                className={`recitation-ribbon__toggle-btn recitation-ribbon__read-along ${
+                  readAlong ? "recitation-ribbon__read-along--on" : ""
+                }`}
+                aria-pressed={Boolean(readAlong)}
+                title={tr(
+                  "Tandai kata yang sedang dibaca dan munculkan kata tersembunyi satu per satu",
+                  "Mark the word being read and reveal hidden words one by one",
+                )}
+                onClick={() => onToggleReadAlong(!readAlong)}
+              >
+                {tr("Ikuti bacaan", "Read along")}
               </button>
             )}
             <button

@@ -37,7 +37,7 @@ vi.mock("@tilawa/core/web", () => ({
   })),
 }));
 
-vi.mock("@tilawa/core/assets/ref-v2.json", () => ({
+vi.mock("@tilawa/core/assets/ref-v3.json", () => ({
   default: { ayahs: [] },
 }));
 
@@ -146,12 +146,24 @@ describe("tilawa-controller concurrency", () => {
     expect(mockCreate).not.toHaveBeenCalled();
     emptyController.dispose();
 
+    const staleOnly = createDesktopMockPlatform();
+    staleOnly.createTilawaStorage = () => ({
+      get: async () => null,
+      put: async () => {},
+      delete: async () => {},
+      keys: async () => ["spliced-clean@1-int8/model.onnx"],
+    });
+    const staleController = createTilawaController(staleOnly);
+    await staleController.warmupIfCached();
+    expect(mockCreate).not.toHaveBeenCalled();
+    staleController.dispose();
+
     const cachedPlatform = createDesktopMockPlatform();
     cachedPlatform.createTilawaStorage = () => ({
       get: async () => null,
       put: async () => {},
       delete: async () => {},
-      keys: async () => ["spliced-clean/1-int8"],
+      keys: async () => ["tilawa-v2-lite-c16-l128-int8@1/model.onnx"],
     });
     const cachedController = createTilawaController(cachedPlatform);
     await cachedController.warmupIfCached();
