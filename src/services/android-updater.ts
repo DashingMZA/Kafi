@@ -26,6 +26,7 @@ type KafiUpdaterWindow = Window & {
 };
 
 declare const __APP_BUILD_TIME__: string | undefined;
+declare const __APP_RELEASE_TAG__: string | undefined;
 
 const RELEASES_API_URL = "https://api.github.com/repos/jafoam/Kafi/releases?per_page=1";
 /** Ignore assets uploaded within 5 minutes of this build's own timestamp. */
@@ -33,6 +34,11 @@ const BUILD_GRACE_MS = 5 * 60 * 1000;
 
 export function getAppBuildTime(): string {
   return typeof __APP_BUILD_TIME__ === "string" ? __APP_BUILD_TIME__ : new Date().toISOString();
+}
+
+/** GitHub release tag this build was made for (KAFI_RELEASE_TAG at build time), or "" for dev/unknown builds. */
+export function getAppReleaseTag(): string {
+  return typeof __APP_RELEASE_TAG__ === "string" ? __APP_RELEASE_TAG__.trim() : "";
 }
 
 export function isAndroidUpdaterAvailable(): boolean {
@@ -94,6 +100,7 @@ export async function checkForAppUpdate(
   buildTimeIso: string = getAppBuildTime(),
   fetchImpl: typeof fetch = fetch,
   platform: UpdatePlatform | null = detectUpdaterPlatform(),
+  releaseTag: string = getAppReleaseTag(),
 ): Promise<AndroidUpdateInfo | null> {
   if (!platform) return null;
   const res = await fetchImpl(RELEASES_API_URL, {
@@ -107,10 +114,15 @@ export async function checkForAppUpdate(
   const asset = pickAssetForPlatform(latest?.assets, platform);
   if (!latest || !asset || !asset.browser_download_url || !asset.updated_at) return null;
 
-  const assetMs = Date.parse(asset.updated_at);
-  const buildMs = Date.parse(buildTimeIso);
-  if (!Number.isFinite(assetMs) || !Number.isFinite(buildMs)) return null;
-  if (assetMs <= buildMs + BUILD_GRACE_MS) return null;
+  if (releaseTag) {
+    // A tagged build is current exactly when the newest release is its own tag; upload times don't matter.
+    if ((latest.tag_name ?? "").trim() === releaseTag) return null;
+  } else {
+    const assetMs = Date.parse(asset.updated_at);
+    const buildMs = Date.parse(buildTimeIso);
+    if (!Number.isFinite(assetMs) || !Number.isFinite(buildMs)) return null;
+    if (assetMs <= buildMs + BUILD_GRACE_MS) return null;
+  }
 
   return {
     tag: latest.tag_name ?? "",
@@ -125,8 +137,9 @@ export async function checkForAppUpdate(
 export async function checkForAndroidUpdate(
   buildTimeIso: string = getAppBuildTime(),
   fetchImpl: typeof fetch = fetch,
+  releaseTag: string = getAppReleaseTag(),
 ): Promise<AndroidUpdateInfo | null> {
-  return checkForAppUpdate(buildTimeIso, fetchImpl, "android");
+  return checkForAppUpdate(buildTimeIso, fetchImpl, "android", releaseTag);
 }
 
 export function startAndroidUpdate(
