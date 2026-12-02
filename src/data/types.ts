@@ -79,7 +79,8 @@ export type HighlightColor = "amber" | "emerald" | "sky" | "rose";
 
 export type SpreadMode = "auto" | "single" | "double";
 
-export type ThemeMode = "light" | "sepia" | "dark";
+/** "black" is dark mode with a true-black page, for AMOLED screens. */
+export type ThemeMode = "light" | "sepia" | "dark" | "black";
 
 export type AppLanguage = "id" | "en";
 

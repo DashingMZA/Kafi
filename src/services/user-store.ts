@@ -62,7 +62,7 @@ export const DEFAULT_USER_DATA: UserData = {
 };
 
 const VALID_LANGUAGES = new Set<AppLanguage>(["id", "en"]);
-const VALID_THEMES = new Set<ThemeMode>(["light", "sepia", "dark"]);
+const VALID_THEMES = new Set<ThemeMode>(["light", "sepia", "dark", "black"]);
 const VALID_SPREADS = new Set<SpreadMode>(["auto", "single", "double"]);
 const VALID_HIGHLIGHTS = new Set<HighlightColor>(["amber", "emerald", "sky", "rose"]);
 const VALID_BLUR_LEVELS = new Set<HifzBlurLevel>(["full", "first-word"]);

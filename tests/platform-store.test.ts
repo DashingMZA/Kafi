@@ -60,6 +60,13 @@ describe("platform & user-store", () => {
     expect((await saved({ letterStyle: "bogus" })).settings.letterStyle).toBe("1441");
   });
 
+  it("keeps the black (AMOLED) theme", async () => {
+    const data = await createUserStore(
+      createMemoryPlatform({ "kafi:user": JSON.stringify({ settings: { theme: "black" } }) }),
+    ).load();
+    expect(data.settings.theme).toBe("black");
+  });
+
   it("starts new users on the 1441 letters and Abu Bakr Al-Shatri", async () => {
     const data = await createUserStore(createMemoryPlatform()).load();
     expect(data.settings.letterStyle).toBe("1441");

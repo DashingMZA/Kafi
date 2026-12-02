@@ -332,3 +332,28 @@
     --word-tip-bg: #1b2126;
   }
 }
+
+/*
+ * Black (AMOLED): dark mode with the reading floor at #000 so the pixels switch off and the page
+ * meets the bezel. Panels stay a step above black with a visible edge, so layers still read as layers
+ * where shadows can no longer show. Declared last so it wins over the dark fallbacks above.
+ */
+[data-theme="dark"][data-amoled] {
+  --bg-canvas: #000000;
+  --bg-surface: #000000;
+  --bg-elevated: #121619;
+  --panel-bg: #121619;
+  --settings-bg: #000000;
+  --glass-surface: #121619;
+  --panel-border: rgba(255, 255, 255, 0.14);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --pill-bg: rgba(18, 22, 25, 0.72);
+  --pill-border: rgba(255, 255, 255, 0.14);
+  --word-tip-bg: rgba(18, 22, 25, 0.82);
+  --bg-subtle: #0d1012;
+  --banner-window: #0b1210;
+  --mushaf-filter: invert(1) hue-rotate(180deg) brightness(0.91);
+  --mushaf-blur-bg: rgba(0, 0, 0, 0.92);
+  --mushaf-shadow: none;
+  --backdrop: rgba(0, 0, 0, 0.7);
+}

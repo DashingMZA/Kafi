@@ -395,11 +395,15 @@ export function createGlyphPageLoader(
  * (data/tajweed-rules.ts) and the ayah numbers in plain ink: 10, 11 ayah-number rings; 12 ayah-number
  * fill, which must be the page color (the theme's --bg-surface) because a solid ink shape sits under it.
  */
-function tajweedOverrides(theme: "light" | "sepia" | "dark"): Record<number, string> {
-  const ring = { light: "#555555", sepia: "#5a5248", dark: "#b5b5b5" }[theme];
-  const page = { light: "#ffffff", sepia: "#f7f0e2", dark: "#14181b" }[theme];
+type PaletteTheme = "light" | "sepia" | "dark" | "black";
+
+function tajweedOverrides(theme: PaletteTheme): Record<number, string> {
+  // Black shares dark's inks; only the page, and so the ayah-number fill, is true black.
+  const ink = theme === "black" ? "dark" : theme;
+  const ring = { light: "#555555", sepia: "#5a5248", dark: "#b5b5b5" }[ink];
+  const page = { light: "#ffffff", sepia: "#f7f0e2", dark: "#14181b", black: "#000000" }[theme];
   const colors: Record<number, string> = { 10: ring, 11: ring, 12: page };
-  for (const rule of TAJWEED_RULES) for (const index of rule.cpal) colors[index] = rule.colors[theme];
+  for (const rule of TAJWEED_RULES) for (const index of rule.cpal) colors[index] = rule.colors[ink];
   return colors;
 }
 
@@ -407,13 +411,14 @@ const TAJWEED_PALETTE_OVERRIDES = {
   light: tajweedOverrides("light"),
   sepia: tajweedOverrides("sepia"),
   dark: tajweedOverrides("dark"),
+  black: tajweedOverrides("black"),
 } as const;
 
-const PLAYING_WORD_INK = { light: "#b45309", sepia: "#a16207", dark: "#facc15" } as const;
+const PLAYING_WORD_INK = { light: "#b45309", sepia: "#a16207", dark: "#facc15", black: "#facc15" } as const;
 
 /** The 1441 letters without tajweed: every rule color, and the ink itself, in a single uniform color. */
-function plainOverrides(theme: "light" | "sepia" | "dark", inkOverride?: string): Record<number, string> {
-  const ink = inkOverride ?? { light: "#1a2220", sepia: "#2b2318", dark: "#e8ecea" }[theme];
+function plainOverrides(theme: PaletteTheme, inkOverride?: string): Record<number, string> {
+  const ink = inkOverride ?? { light: "#1a2220", sepia: "#2b2318", dark: "#e8ecea", black: "#e8ecea" }[theme];
   const colors = tajweedOverrides(theme);
   for (const index of [0, 13, 14]) colors[index] = ink;
   for (const rule of TAJWEED_RULES) for (const index of rule.cpal) colors[index] = ink;
@@ -424,12 +429,14 @@ const PLAIN_PALETTE_OVERRIDES = {
   light: plainOverrides("light"),
   sepia: plainOverrides("sepia"),
   dark: plainOverrides("dark"),
+  black: plainOverrides("black"),
 } as const;
 
 const PLAIN_PLAYING_PALETTE_OVERRIDES = {
   light: plainOverrides("light", PLAYING_WORD_INK.light),
   sepia: plainOverrides("sepia", PLAYING_WORD_INK.sepia),
   dark: plainOverrides("dark", PLAYING_WORD_INK.dark),
+  black: plainOverrides("black", PLAYING_WORD_INK.black),
 } as const;
 
 /** `font-palette` values for the tajweed fonts in each theme. */
@@ -437,6 +444,7 @@ export const TAJWEED_PALETTES = {
   light: "--kafi-tajweed-light",
   sepia: "--kafi-tajweed-sepia",
   dark: "--kafi-tajweed-dark",
+  black: "--kafi-tajweed-black",
 } as const;
 
 /** `font-palette` values for the 1441 letters drawn without tajweed colors. */
@@ -444,6 +452,7 @@ export const PLAIN_PALETTES = {
   light: "--kafi-plain-light",
   sepia: "--kafi-plain-sepia",
   dark: "--kafi-plain-dark",
+  black: "--kafi-plain-black",
 } as const;
 
 /** `font-palette` values for the currently spoken word on 1441 plain letters (matches 1405 tint). */
@@ -451,6 +460,7 @@ export const PLAIN_PLAYING_PALETTES = {
   light: "--kafi-plain-playing-light",
   sepia: "--kafi-plain-playing-sepia",
   dark: "--kafi-plain-playing-dark",
+  black: "--kafi-plain-playing-black",
 } as const;
 const tajweedFamilies = new Set<string>();
 let paletteStyle: HTMLStyleElement | null = null;
@@ -472,11 +482,14 @@ function registerTajweedPalette(family: string): void {
     paletteRule(TAJWEED_PALETTES.light, families, 0, TAJWEED_PALETTE_OVERRIDES.light),
     paletteRule(TAJWEED_PALETTES.sepia, families, 0, TAJWEED_PALETTE_OVERRIDES.sepia),
     paletteRule(TAJWEED_PALETTES.dark, families, 1, TAJWEED_PALETTE_OVERRIDES.dark),
+    paletteRule(TAJWEED_PALETTES.black, families, 1, TAJWEED_PALETTE_OVERRIDES.black),
     paletteRule(PLAIN_PALETTES.light, families, 0, PLAIN_PALETTE_OVERRIDES.light),
     paletteRule(PLAIN_PALETTES.sepia, families, 0, PLAIN_PALETTE_OVERRIDES.sepia),
     paletteRule(PLAIN_PALETTES.dark, families, 1, PLAIN_PALETTE_OVERRIDES.dark),
+    paletteRule(PLAIN_PALETTES.black, families, 1, PLAIN_PALETTE_OVERRIDES.black),
     paletteRule(PLAIN_PLAYING_PALETTES.light, families, 0, PLAIN_PLAYING_PALETTE_OVERRIDES.light),
     paletteRule(PLAIN_PLAYING_PALETTES.sepia, families, 0, PLAIN_PLAYING_PALETTE_OVERRIDES.sepia),
     paletteRule(PLAIN_PLAYING_PALETTES.dark, families, 1, PLAIN_PLAYING_PALETTE_OVERRIDES.dark),
+    paletteRule(PLAIN_PLAYING_PALETTES.black, families, 1, PLAIN_PLAYING_PALETTE_OVERRIDES.black),
   ].join("\n");
 }

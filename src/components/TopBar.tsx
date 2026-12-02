@@ -107,6 +107,7 @@ const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: "light", label: "Tema Kertas Terang" },
   { value: "sepia", label: "Tema Sepia Hangat" },
   { value: "dark", label: "Tema Malam Gelap" },
+  { value: "black", label: "Tema Hitam AMOLED" },
 ];
 
 export function TopBar({
@@ -866,18 +867,18 @@ function AppMenu({
           <span className="app-menu__label">{tr("Tema", "Theme")}</span>
           <div className="app-menu__swatches" role="group" aria-label={tr("Tema warna", "Color theme")}>
             {THEME_OPTIONS.map((option) => {
-              const shortName =
-                option.value === "light"
-                  ? tr("Terang", "Light")
-                  : option.value === "dark"
-                    ? tr("Gelap", "Dark")
-                    : "Sepia";
-              const ariaLabel =
-                option.value === "light"
-                  ? tr("Tema Kertas Terang", "Light Paper Theme")
-                  : option.value === "dark"
-                    ? tr("Tema Malam Gelap", "Dark Night Theme")
-                    : tr("Tema Sepia Hangat", "Warm Sepia Theme");
+              const shortName = {
+                light: tr("Terang", "Light"),
+                sepia: "Sepia",
+                dark: tr("Gelap", "Dark"),
+                black: tr("Hitam", "Black"),
+              }[option.value];
+              const ariaLabel = {
+                light: tr("Tema Kertas Terang", "Light Paper Theme"),
+                sepia: tr("Tema Sepia Hangat", "Warm Sepia Theme"),
+                dark: tr("Tema Malam Gelap", "Dark Night Theme"),
+                black: tr("Tema Hitam untuk layar AMOLED", "True Black Theme for AMOLED screens"),
+              }[option.value];
               return (
                 <button
                   key={option.value}

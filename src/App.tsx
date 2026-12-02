@@ -567,7 +567,17 @@ export function App({
 
   // Sync theme attribute on <html>
   useEffect(() => {
-    document.documentElement.dataset.theme = userData.settings.theme;
+    // Black is dark mode with a true-black page: every dark style applies, data-amoled lowers the floor.
+    const theme = userData.settings.theme;
+    const root = document.documentElement;
+    root.dataset.theme = theme === "black" ? "dark" : theme;
+    if (theme === "black") root.dataset.amoled = "";
+    else delete root.dataset.amoled;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (meta) {
+      meta.dataset.base ??= meta.content;
+      meta.content = theme === "black" ? "#000000" : meta.dataset.base;
+    }
   }, [userData.settings.theme]);
 
   // Track viewport width for responsive Auto spread
