@@ -275,8 +275,12 @@ textarea:focus-visible {
   padding: 20px 52px 20px;
 }
 
-.app-shell--drawer-open .reader-stage {
-  padding-right: 416px;
+/* Only wide screens dock the study drawer beside the page; narrower ones lay it over the page,
+   which must not move or shrink underneath. */
+@media (min-width: 901px) {
+  .app-shell--drawer-open .reader-stage {
+    padding-right: 416px;
+  }
 }
 
 /* Scroll mode: the pages as one vertical column */
@@ -3445,10 +3449,6 @@ textarea:focus-visible {
   .app-shell--focus .reader-stage {
     padding: calc(8px + var(--safe-top)) 8px
       calc(8px + var(--safe-bottom));
-  }
-
-  .app-shell--drawer-open .reader-stage {
-    padding-right: 8px;
   }
 
   .audio-dock-zone {
