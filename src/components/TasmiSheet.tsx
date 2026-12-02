@@ -606,50 +606,44 @@ export function TasmiSheet({
                 )}
               </div>
 
-              <button
-                type="button"
-                role="switch"
-                aria-checked={enableBlur}
-                disabled={isBusy}
-                className="tasmi-sheet__toggle"
-                onClick={() => setEnableBlur(!enableBlur)}
-              >
-                <span className="tasmi-sheet__toggle-text">
-                  <strong>{tr("Sembunyikan ayat lanjutan (Hifz Blur)", "Hide following ayahs (Hifz Blur)")}</strong>
-                  <small>
-                    {tr(
-                      "Ayat setelah pemicu disamarkan dan terbuka saat dibaca.",
-                      "Ayahs after the prompt stay hidden and reveal as you recite.",
-                    )}
-                  </small>
-                </span>
-                <span className={`app-menu__switch ${enableBlur ? "app-menu__switch--on" : ""}`} aria-hidden="true" />
-              </button>
-
-              {enableBlur && onChangeHifzBlurLevel && (
+              <div className="tasmi-sheet__inline">
+                <span className="tasmi-sheet__label">{tr("Sembunyikan ayat", "Hide ayahs")}</span>
                 <div
-                  className="tasmi-sheet__blur-level"
-                  role="group"
-                  aria-label={tr("Tingkat sembunyi", "Hide level")}
+                  className="app-menu__segmented"
+                  role="radiogroup"
+                  aria-label={tr("Sembunyikan ayat", "Hide ayahs")}
                 >
-                  <button
-                    type="button"
-                    className={`app-menu__choice ${hifzBlurLevel === "full" ? "app-menu__choice--active" : ""}`}
-                    aria-pressed={hifzBlurLevel === "full"}
-                    onClick={() => onChangeHifzBlurLevel("full")}
-                  >
-                    {tr("Sembunyi Penuh", "Hide Fully")}
-                  </button>
-                  <button
-                    type="button"
-                    className={`app-menu__choice ${hifzBlurLevel === "first-word" ? "app-menu__choice--active" : ""}`}
-                    aria-pressed={hifzBlurLevel === "first-word"}
-                    onClick={() => onChangeHifzBlurLevel("first-word")}
-                  >
-                    {tr("Tampilkan Kata Pertama", "Show First Word")}
-                  </button>
+                  {(
+                    [
+                      ["off", tr("Tidak", "Off")],
+                      ["full", tr("Penuh", "Full")],
+                      ["first-word", tr("Kata awal", "First word")],
+                    ] as const
+                  ).map(([value, label]) => {
+                    const active = value === "off" ? !enableBlur : enableBlur && hifzBlurLevel === value;
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        disabled={isBusy}
+                        aria-checked={active}
+                        className={`app-menu__seg ${active ? "app-menu__seg--active" : ""}`}
+                        onClick={() => {
+                          if (value === "off") {
+                            setEnableBlur(false);
+                            return;
+                          }
+                          setEnableBlur(true);
+                          onChangeHifzBlurLevel?.(value);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
+              </div>
             </>
           )}
 
