@@ -387,9 +387,15 @@ class UpdateCheckWorker(
       }
       if (apkUpdatedAt.isNullOrBlank()) return Result.success()
 
-      val assetMs = parseIsoUtcMillis(apkUpdatedAt) ?: return Result.success()
-      if (assetMs <= BuildConfig.APP_BUILD_TIME_MS + 5 * 60 * 1000L) {
-        return Result.success()
+      val releaseTag = BuildConfig.APP_RELEASE_TAG.trim()
+      if (releaseTag.isNotEmpty()) {
+        // A tagged build is current exactly when the newest release is its own tag.
+        if (latest.optString("tag_name", "").trim() == releaseTag) return Result.success()
+      } else {
+        val assetMs = parseIsoUtcMillis(apkUpdatedAt) ?: return Result.success()
+        if (assetMs <= BuildConfig.APP_BUILD_TIME_MS + 5 * 60 * 1000L) {
+          return Result.success()
+        }
       }
 
       val prefs = applicationContext.getSharedPreferences("kafi_updater", Context.MODE_PRIVATE)
@@ -471,7 +477,11 @@ class UpdateCheckWorker(
 }
 
 /** Idempotently adds WorkManager dependency and APP_BUILD_TIME_MS BuildConfig field to app/build.gradle.kts. */
-export function patchAppBuildGradle(gradle, buildTimeMs = Date.now()) {
+export function patchAppBuildGradle(
+  gradle,
+  buildTimeMs = Date.now(),
+  releaseTag = process.env.KAFI_RELEASE_TAG ?? "",
+) {
   let next = gradle;
   if (!next.includes("androidx.work:work-runtime")) {
     const depIdx = next.indexOf("dependencies {");
@@ -487,6 +497,16 @@ export function patchAppBuildGradle(gradle, buildTimeMs = Date.now()) {
     if (cfgIdx === -1) throw new Error("Invalid build.gradle.kts: missing defaultConfig block");
     const insertAt = cfgIdx + "defaultConfig {".length;
     next = `${next.slice(0, insertAt)}\n        ${fieldLine}${next.slice(insertAt)}`;
+  }
+  const safeTag = String(releaseTag).replace(/[^A-Za-z0-9._-]/g, "");
+  const tagLine = `buildConfigField("String", "APP_RELEASE_TAG", "\\"${safeTag}\\"")`;
+  if (next.includes("APP_RELEASE_TAG")) {
+    next = next.replace(/buildConfigField\("String",\s*"APP_RELEASE_TAG",\s*"[^\n]*"\)/, tagLine);
+  } else {
+    const cfgIdx = next.indexOf("defaultConfig {");
+    if (cfgIdx === -1) throw new Error("Invalid build.gradle.kts: missing defaultConfig block");
+    const insertAt = cfgIdx + "defaultConfig {".length;
+    next = `${next.slice(0, insertAt)}\n        ${tagLine}${next.slice(insertAt)}`;
   }
   return next;
 }

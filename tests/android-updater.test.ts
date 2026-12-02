@@ -156,3 +156,43 @@ describe("android-updater", () => {
     expect(patchProguardRules(proguard)).toBe(proguard);
   });
 });
+
+describe("tagged builds compare release tags, not upload times", () => {
+  const releases = (tag: string, updatedAt: string) =>
+    vi.fn(async () => ({
+      ok: true,
+      json: async () => [
+        {
+          tag_name: tag,
+          name: tag,
+          draft: false,
+          assets: [
+            {
+              name: `kafi-${tag}-android-arm64.apk`,
+              browser_download_url: "https://example.com/kafi.apk",
+              updated_at: updatedAt,
+              size: 14_000_000,
+            },
+          ],
+        },
+      ],
+    })) as unknown as typeof fetch;
+
+  it("stays quiet when its own release's APK was uploaded long after the build", async () => {
+    const info = await checkForAndroidUpdate(
+      "2026-12-02T05:58:00.000Z",
+      releases("v0.1.0-alpha.8", "2026-12-02T06:06:28.000Z"),
+      "v0.1.0-alpha.8",
+    );
+    expect(info).toBeNull();
+  });
+
+  it("offers a newer tag even if its APK predates this build", async () => {
+    const info = await checkForAndroidUpdate(
+      "2026-12-02T08:00:00.000Z",
+      releases("v0.1.0-alpha.9", "2026-12-02T07:00:00.000Z"),
+      "v0.1.0-alpha.8",
+    );
+    expect(info?.tag).toBe("v0.1.0-alpha.9");
+  });
+});

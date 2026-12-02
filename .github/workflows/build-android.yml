@@ -72,9 +72,12 @@ jobs:
       - run: npm test
 
       - name: Initialize Tauri Android project
+        env:
+          # Baked into the app so the updater compares release tags instead of upload times.
+          KAFI_RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           npx tauri android init --ci
-          npx tauri icon public/icons/icon-512.png --ios-color "#136f5a"
+          npm run icons
           node scripts/patch-android-manifest.mjs
 
       - name: Restore laptop debug keystore
@@ -90,6 +93,7 @@ jobs:
         env:
           # Baked into the app so users never have to type a sync server address.
           VITE_SYNC_URL: ${{ vars.VITE_SYNC_URL }}
+          KAFI_RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           ARGS="--apk"
           if [ "${{ inputs.build_type || 'release' }}" = "debug" ]; then

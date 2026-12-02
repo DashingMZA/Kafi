@@ -157,6 +157,7 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig({
   define: {
     __APP_BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __APP_RELEASE_TAG__: JSON.stringify(process.env.KAFI_RELEASE_TAG ?? ""),
   },
   plugins: [react(), copyOrtAssetsPlugin(), localHalaqahDevPlugin()],
   resolve: {

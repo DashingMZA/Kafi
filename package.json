@@ -25,7 +25,7 @@
     "fetch:words": "node scripts/fetch-word-translations.mjs",
     "fetch:fonts": "node scripts/fetch-qcf-fonts.mjs",
     "prepare:desktop": "node scripts/prepare-desktop.mjs",
-    "icons": "tauri icon public/icons/icon-512.png --ios-color \"#136f5a\"",
+    "icons": "tauri icon public/icons/app-icon.json",
     "android:init": "tauri android init && npm run icons && node scripts/patch-android-manifest.mjs",
     "android:dev": "tauri android dev",
     "android:build": "npm run icons && tauri android build --apk",
