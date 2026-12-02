@@ -215,15 +215,6 @@ textarea:focus-visible {
   border-color: rgba(19, 111, 90, 0.22);
 }
 
-.topbar__kbd {
-  font-size: 11px;
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: var(--bg-subtle);
-  color: var(--text-muted);
-  border: 1px solid var(--border-subtle);
-}
-
 
 
 
@@ -3257,7 +3248,6 @@ textarea:focus-visible {
   }
 
   .topbar__brand,
-  .topbar__kbd,
   .topbar__label {
     display: none;
   }
@@ -4567,8 +4557,11 @@ textarea:focus-visible {
   gap: var(--control-gap);
 }
 
+/* Icon buttons stay perfect circles; when the bar runs short, the location pill gives way instead. */
 .topbar__btn--icon {
+  flex: 0 0 var(--control-h);
   width: var(--control-h);
+  aspect-ratio: 1;
   padding: 0;
   justify-content: center;
 }
@@ -4727,8 +4720,7 @@ textarea:focus-visible {
 
 /* Below 1180px the bar has no room for text labels: the buttons become icons, the Tasmi' button keeps its words */
 @media (max-width: 1179px) {
-  .topbar__label,
-  .topbar__kbd {
+  .topbar__label {
     display: none;
   }
 
@@ -4831,11 +4823,11 @@ textarea:focus-visible {
   width: 160px;
   padding: 6px 10px;
   border-radius: var(--radius-md);
-  background: var(--word-tip-bg);
+  /* Solid: the glyphs under a translucent tip made the meaning hard to read. */
+  background: var(--panel-bg);
   border: 1px solid var(--pill-border);
   box-shadow: var(--popover-shadow);
-  backdrop-filter: var(--glass-blur-pill);
-  -webkit-backdrop-filter: var(--glass-blur-pill);
+  color: var(--text-primary);
   font-family: system-ui, sans-serif;
   text-align: center;
   pointer-events: none;

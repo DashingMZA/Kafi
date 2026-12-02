@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { AyahKey, HifzBlurLevel, HighlightColor, MistakeBadge, PageEntry } from "../data/types";
 import type { GlyphPageData } from "../services/glyph-pages";
@@ -427,25 +428,29 @@ export function GlyphPageBody({
           </div>
         );
       })}
-      {tip && tipInfo && (
-        <div
-          className="word-tip"
-          role="tooltip"
-          style={{
-            left: Math.max(8, Math.min(window.innerWidth - 168, tip.rect.left + tip.rect.width / 2 - 80)),
-            top: tip.rect.top > 90 ? tip.rect.top - 8 : tip.rect.bottom + 8,
-            transform: tip.rect.top > 90 ? "translateY(-100%)" : undefined,
-          }}
-        >
-          <span className="word-tip__tr">{tipInfo.transliteration}</span>
-          <span className="word-tip__id">{tipInfo.translation}</span>
-          {tip.touch && (
-            <span className="word-tip__hint">
-              {tr("Tahan kata untuk menu ayat", "Hold word for ayah menu")}
-            </span>
-          )}
-        </div>
-      )}
+      {tip &&
+        tipInfo &&
+        // On the body, so the next page of a spread can never paint over a tip that crosses the spine.
+        createPortal(
+          <div
+            className="word-tip"
+            role="tooltip"
+            style={{
+              left: Math.max(8, Math.min(window.innerWidth - 168, tip.rect.left + tip.rect.width / 2 - 80)),
+              top: tip.rect.top > 90 ? tip.rect.top - 8 : tip.rect.bottom + 8,
+              transform: tip.rect.top > 90 ? "translateY(-100%)" : undefined,
+            }}
+          >
+            <span className="word-tip__tr">{tipInfo.transliteration}</span>
+            <span className="word-tip__id">{tipInfo.translation}</span>
+            {tip.touch && (
+              <span className="word-tip__hint">
+                {tr("Tahan kata untuk menu ayat", "Hold word for ayah menu")}
+              </span>
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

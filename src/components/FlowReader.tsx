@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type {
   AyahKey,
@@ -1065,7 +1066,10 @@ export function FlowReader({
           })}
         </div>
 
-        {tip && tipInfo && (
+        {tip &&
+        tipInfo &&
+        // On the body, so the next page of a spread can never paint over a tip that crosses the spine.
+        createPortal(
           <div
             className="word-tip"
             role="tooltip"
@@ -1082,7 +1086,8 @@ export function FlowReader({
                 {tr("Tahan kata untuk menu ayat", "Hold word for ayah menu")}
               </span>
             )}
-          </div>
+          </div>,
+          document.body,
         )}
       </main>
     </div>

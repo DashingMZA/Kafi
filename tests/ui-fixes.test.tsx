@@ -580,7 +580,8 @@ describe("Gradual blur and recent pages in search", () => {
         Object.defineProperty(over, "pointerType", { value: "mouse" });
         word.dispatchEvent(over);
       });
-      return el.querySelector(".word-tip");
+      // The tip is portaled to the body so the facing page cannot paint over it.
+      return document.body.querySelector(".word-tip");
     };
 
     expect(await hover(render())).not.toBeNull();
