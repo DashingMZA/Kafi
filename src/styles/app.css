@@ -250,8 +250,14 @@ textarea:focus-visible {
   background: #e9dec7;
 }
 
+/* Lighter than the dark canvas itself, so it reads apart from the true-black dot beside it. */
 .theme-dot--dark {
-  background: #171b1f;
+  background: #333b42;
+}
+
+.theme-dot--black {
+  background: #000000;
+  border-color: rgba(255, 255, 255, 0.28);
 }
 
 .theme-dot--active {
@@ -746,6 +752,19 @@ textarea:focus-visible {
 
 :root[data-theme="dark"] .app-shell.app-shell--plain-1441 .glyph-word--playing-word {
   font-palette: --kafi-plain-playing-dark;
+}
+
+/* Black theme: same inks as dark, but the ayah-number fill must match the true-black page. */
+:root[data-theme="dark"][data-amoled] .app-shell {
+  font-palette: --kafi-tajweed-black;
+}
+
+:root[data-theme="dark"][data-amoled] .app-shell.app-shell--plain-1441 {
+  font-palette: --kafi-plain-black;
+}
+
+:root[data-theme="dark"][data-amoled] .app-shell.app-shell--plain-1441 .glyph-word--playing-word {
+  font-palette: --kafi-plain-playing-black;
 }
 
 .mushaf-page__img {
@@ -3924,6 +3943,17 @@ textarea:focus-visible {
   font-size: 12.5px;
   color: var(--text-secondary);
   cursor: pointer;
+}
+
+/* Four themes don't fit with every name on a phone: only the chosen one keeps its name there. */
+@media (max-width: 480px) {
+  .app-menu__swatch:not(.app-menu__swatch--active) .app-menu__swatch-name {
+    display: none;
+  }
+
+  .app-menu__swatch:not(.app-menu__swatch--active) {
+    padding: 0 7px;
+  }
 }
 
 .app-menu__swatch--active {

@@ -181,6 +181,7 @@ export function SettingsModal({
     { value: "light", label: tr("Terang", "Light"), ariaLabel: tr("Tema Kertas Terang", "Light Paper Theme") },
     { value: "sepia", label: "Sepia", ariaLabel: tr("Tema Sepia Hangat", "Warm Sepia Theme") },
     { value: "dark", label: tr("Gelap", "Dark"), ariaLabel: tr("Tema Malam Gelap", "Dark Night Theme") },
+    { value: "black", label: tr("Hitam", "Black"), ariaLabel: tr("Tema Hitam untuk layar AMOLED", "True Black Theme for AMOLED screens") },
   ];
 
   return (
