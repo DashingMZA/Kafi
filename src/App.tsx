@@ -789,8 +789,9 @@ export function App({
   );
 
   // With read-along on, the recited glyphs carry the highlight, so the whole ayah is not tinted.
-  const tasmiAyahHighlight =
-    tasmiActive && !userData.settings.tasmiReadAlong ? (tasmiState?.activeAyah ?? null) : null;
+  // Free recitation always reads along; declared Tasmi' follows the ribbon toggle.
+  const readAlongOn = tasmiState?.mode === "free" || userData.settings.tasmiReadAlong;
+  const tasmiAyahHighlight = tasmiActive && !readAlongOn ? (tasmiState?.activeAyah ?? null) : null;
   const effectivePlayingAyah =
     playingAyah ??
     (tasmiActive
@@ -1883,13 +1884,12 @@ export function App({
     (tasmiActive || tasmiStarting) && tasmiState?.mode === "memorization" && tasmiBlurEnabled,
   );
 
-  const tasmiReadAlong = userData.settings.tasmiReadAlong;
   const readAlong = useMemo(
     () =>
-      tasmiActive && tasmiReadAlong && tasmiState
+      tasmiActive && readAlongOn && tasmiState
         ? createReadAlong(tasmiState.recitedWords, tasmiState.activeWord, (s, a) => wordLookup(s, a).length)
         : null,
-    [tasmiActive, tasmiReadAlong, tasmiState?.recitedWords, tasmiState?.activeWord, wordLookup],
+    [tasmiActive, readAlongOn, tasmiState?.recitedWords, tasmiState?.activeWord, wordLookup],
   );
 
   useBackClose(paletteOpen, () => setPaletteOpen(false));
@@ -2738,12 +2738,7 @@ export function App({
         <RecitationRibbon
           state={tasmiState}
           surahs={localizedSurahs}
-          blurActive={isTasmiBlurActive}
-          isPeeking={peekedAyah !== null}
           startingStatus={tasmiStartingStatus}
-          getAyahWords={wordLookup}
-          glyphLoader={glyphLoader}
-          ayahToPage={mushafMap.ayahToPage}
           randomPrompt={randomPrompt}
           errorDrill={errorDrill}
           onReplayPrompt={
@@ -2784,8 +2779,12 @@ export function App({
               : undefined
           }
           onDrillNext={errorDrill ? handleDrillNext : undefined}
-          readAlong={tasmiReadAlong}
-          onToggleReadAlong={(enabled) => persistUser(userStore.updateSettings({ tasmiReadAlong: enabled }))}
+          readAlong={readAlongOn}
+          onToggleReadAlong={
+            tasmiState.mode === "memorization"
+              ? (enabled) => persistUser(userStore.updateSettings({ tasmiReadAlong: enabled }))
+              : undefined
+          }
           onStop={() => {
             if (tasmiStarting) {
               tilawaAbortRef.current?.abort();
