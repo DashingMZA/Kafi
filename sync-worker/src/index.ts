@@ -1,6 +1,19 @@
 interface Env {
   KAFI_SYNC_KV: KVNamespace;
+  /** The OAuth client the app signs in with (a plain var in wrangler.jsonc). */
+  GOOGLE_CLIENT_ID?: string;
+  /** Set with `wrangler secret put GOOGLE_CLIENT_SECRET`; never in the repository. */
+  GOOGLE_CLIENT_SECRET?: string;
 }
+
+/** Where Google may send the sign-in back to; must match the OAuth client's redirect URIs. */
+const GOOGLE_REDIRECT_URIS = new Set([
+  "https://kafi.zudd.in/auth/callback",
+  "https://kafi-1ia.pages.dev/auth/callback",
+  "http://localhost:5173/auth/callback",
+]);
+const CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const SYNC_CODE_RE = /^KAFI(-[A-Z0-9]{1,4}){2,}$/;
 
 const VAULT_ID_RE = /^[a-f0-9]{64}$/;
 const MEMBER_ID_RE = /^[a-f0-9]{16,64}$/;
@@ -9,7 +22,7 @@ const MAX_HALAQAH_MEMBERS = 60;
 
 const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, PUT, POST, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, X-Halaqah-Secret",
   "Access-Control-Max-Age": "86400",
 };
@@ -23,6 +36,96 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 function isEncryptedEnvelope(parsed: Record<string, unknown>): boolean {
   return parsed.v === 1 && typeof parsed.iv === "string" && typeof parsed.ct === "string";
+}
+
+function generateSyncCode(): string {
+  const random = new Uint8Array(12);
+  crypto.getRandomValues(random);
+  const chars = Array.from(random, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+  return `KAFI-${chars.slice(0, 4)}-${chars.slice(4, 8)}-${chars.slice(8, 12)}`;
+}
+
+function decodeJwtPayload(jwt: string): Record<string, unknown> | null {
+  const part = jwt.split(".")[1];
+  if (!part) return null;
+  try {
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=");
+    return JSON.parse(atob(b64)) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * POST /v1/auth/google: finishes "Sign in with Google". Exchanges the authorization code (with the
+ * app's PKCE verifier) for an ID token, then hands back the sync code tied to that Google account,
+ * creating it on first sign-in. On first sign-in the device's current sync code, if it has one, is
+ * adopted, so data already synced under it carries over.
+ *
+ * The ID token comes straight from Google's token endpoint over TLS, so its claims are trusted
+ * without checking the signature (as Google's OpenID Connect guide allows for this flow).
+ */
+async function handleGoogleAuth(request: Request, env: Env): Promise<Response> {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) {
+    return jsonResponse({ error: "Google sign-in is not configured" }, 503);
+  }
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return jsonResponse({ error: "Invalid JSON" }, 400);
+  }
+  const { code, codeVerifier, redirectUri, currentCode } = body;
+  if (
+    typeof code !== "string" ||
+    typeof codeVerifier !== "string" ||
+    typeof redirectUri !== "string" ||
+    !GOOGLE_REDIRECT_URIS.has(redirectUri)
+  ) {
+    return jsonResponse({ error: "Invalid sign-in request" }, 400);
+  }
+
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      code_verifier: codeVerifier,
+      client_id: env.GOOGLE_CLIENT_ID,
+      client_secret: env.GOOGLE_CLIENT_SECRET,
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code",
+    }),
+  });
+  if (!tokenRes.ok) {
+    return jsonResponse({ error: "Google rejected the sign-in" }, 401);
+  }
+  const tokens = (await tokenRes.json()) as { id_token?: string };
+  const claims = tokens.id_token ? decodeJwtPayload(tokens.id_token) : null;
+  const iss = claims?.iss;
+  if (
+    !claims ||
+    claims.aud !== env.GOOGLE_CLIENT_ID ||
+    (iss !== "https://accounts.google.com" && iss !== "accounts.google.com") ||
+    typeof claims.sub !== "string" ||
+    typeof claims.exp !== "number" ||
+    claims.exp * 1000 < Date.now()
+  ) {
+    return jsonResponse({ error: "Invalid Google ID token" }, 401);
+  }
+
+  const accountKey = `google:${claims.sub}`;
+  const stored = await env.KAFI_SYNC_KV.get(accountKey);
+  let syncCode: string;
+  if (stored) {
+    syncCode = (JSON.parse(stored) as { code: string }).code;
+  } else {
+    syncCode =
+      typeof currentCode === "string" && SYNC_CODE_RE.test(currentCode) ? currentCode : generateSyncCode();
+    await env.KAFI_SYNC_KV.put(accountKey, JSON.stringify({ code: syncCode, createdAt: new Date().toISOString() }));
+  }
+  const email = typeof claims.email === "string" ? claims.email : "";
+  return jsonResponse({ syncCode, email });
 }
 
 async function handleHalaqah(request: Request, env: Env, url: URL): Promise<Response | null> {
@@ -164,6 +267,9 @@ export default {
     }
 
     const url = new URL(request.url);
+    if (url.pathname === "/v1/auth/google" && request.method === "POST") {
+      return handleGoogleAuth(request, env);
+    }
     if (url.pathname.startsWith("/v1/halaqah/")) {
       const res = await handleHalaqah(request, env, url);
       if (res) return res;

@@ -3,6 +3,9 @@
   "name": "kafi-sync",
   "main": "src/index.ts",
   "compatibility_date": "2026-01-01",
+  "vars": {
+    "GOOGLE_CLIENT_ID": "653828749438-c3d6ljuntkkmd06bhaadpt8tuso6dua0.apps.googleusercontent.com"
+  },
   "kv_namespaces": [
     {
       "binding": "KAFI_SYNC_KV",
