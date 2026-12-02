@@ -10,7 +10,6 @@ import { NavPalette } from "../src/components/NavPalette";
 import { RecitationRibbon } from "../src/components/RecitationRibbon";
 import { isCrossOriginHttpUrl, MushafPage } from "../src/components/MushafPage";
 import { DEFAULT_SCOPE } from "../src/services/audio-controller";
-import type { GlyphPageLoader } from "../src/services/glyph-pages";
 import { MushafSpread } from "../src/components/MushafSpread";
 import { TasmiSheet } from "../src/components/TasmiSheet";
 import { TasmiSummaryModal } from "../src/components/TasmiSummaryModal";
@@ -481,29 +480,8 @@ describe("AudioDock reciter display and switcher", () => {
   });
 });
 
-describe("RecitationRibbon QCF mushaf font", () => {
-  it("renders words using the mushaf page QCFv1 glyph font when available", async () => {
-    const loader: GlyphPageLoader = {
-      load: async () => ({
-        page: 1,
-        fontFamily: "QCFv1-p1",
-        lines: [
-          {
-            line: 1,
-            words: [
-              { code: "\uFB51", ayah: "1:1" },
-              { code: "\uFB52", ayah: "1:1" },
-              { code: "\uFB53", ayah: "1:1" },
-              { code: "\uFB54", ayah: "1:1" },
-              { code: "\uFB55", ayah: "1:1" }, // trailing ayah ornament
-            ],
-          },
-        ],
-        rows: [],
-      }),
-      prefetch: () => {},
-    };
-
+describe("RecitationRibbon word strip", () => {
+  it("no longer shows the recited words under the page", () => {
     const el = mount(
       <RecitationRibbon
         state={{
@@ -512,28 +490,20 @@ describe("RecitationRibbon QCF mushaf font", () => {
           trackerState: "locked",
           activeAyah: "1:1",
           activeWord: { surah: 1, ayah: 1, word: 2 },
+          expectedWord: null,
           revealedAyahs: new Set(["1:1"]),
+          recitedWords: new Set(),
+          mistakesById: new Map(),
           confirmedMistakes: [],
+          lastErrorAt: null,
         }}
         surahs={catalog.surahs}
-        blurActive={false}
-        isPeeking={false}
-        getAyahWords={() => ["بِسْمِ", "ٱللَّهِ", "ٱلرَّحْمَـٰنِ", "ٱلرَّحِيمِ"]}
-        glyphLoader={loader}
-        ayahToPage={mushafMap.ayahToPage}
         onStop={() => {}}
       />,
     );
-
-    await act(async () => {
-      await Promise.resolve();
-    });
-
-    const wordEls = el.querySelectorAll<HTMLSpanElement>(".recitation-ribbon__word--qcf");
-    expect(wordEls).toHaveLength(4);
-    expect(wordEls[0].style.fontFamily).toContain("QCFv1-p1");
-    expect(wordEls[0].textContent).toBe("\uFB51");
-    expect(wordEls[1].classList.contains("recitation-ribbon__word--current")).toBe(true);
+    expect(el.querySelector(".recitation-ribbon__words")).toBeNull();
+    // Free recitation always reads along, so the toggle is only offered for declared Tasmi'.
+    expect(el.querySelector(".recitation-ribbon__read-along")).toBeNull();
   });
 });
 
@@ -1104,9 +1074,6 @@ describe("Gradual blur and recent pages in search", () => {
             lastErrorAt: null,
           }}
           surahs={catalog.surahs}
-          blurActive={false}
-          isPeeking={false}
-          getAyahWords={() => ["بِسْمِ"]}
           onStop={() => {}}
         />
       </LanguageProvider>,

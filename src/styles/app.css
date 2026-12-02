@@ -665,13 +665,23 @@ textarea:focus-visible {
 
 /* Read-along (Tasmi'): the recited word carries the spoken-word color plus a soft box, and words hidden by the
    Hifz blur clear one at a time as they are read. */
+/* The read trail is one flat band: no rounded run edges between ayahs, no underline on the current word. */
+.glyph-word.glyph-word--recited,
+.glyph-word.glyph-word--reading,
+.flow-word.glyph-word--recited,
+.flow-word.glyph-word--reading {
+  border-radius: 0;
+  box-shadow: none;
+}
 .glyph-word--recited {
   background: var(--playing-bg);
 }
 .glyph-word--reading {
-  background: var(--playing-bg);
-  border-radius: 4px;
-  box-shadow: inset 0 -0.09em 0 var(--playing-word-color);
+  background: color-mix(in srgb, var(--playing-word-color) 26%, var(--playing-bg));
+}
+/* Outranks the tajweed spoken-word underline further down. */
+.glyph-word--reading.glyph-word--playing-word {
+  box-shadow: none !important;
 }
 .glyph-word--read-reveal {
   animation: read-along-reveal 320ms ease-out;
@@ -2785,51 +2795,6 @@ textarea:focus-visible {
 }
 
 /* The current ayah's words float in their own card just above the pill. */
-.recitation-ribbon__words {
-  pointer-events: auto;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 760px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: var(--radius-lg);
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
-  box-shadow: var(--panel-shadow);
-  font-family: var(--font-arabic);
-  font-size: 20px;
-  line-height: 1.65;
-}
-
-.recitation-ribbon__word {
-  padding: 0 4px;
-  border-radius: 5px;
-  color: var(--text-muted);
-  transition: background-color 120ms ease, color 120ms ease;
-}
-
-.recitation-ribbon__word--qcf {
-  font-size: 24px;
-  line-height: 1.45;
-  padding: 0 2px;
-}
-
-.recitation-ribbon__word--passed {
-  color: var(--text-primary);
-}
-
-.recitation-ribbon__word--current {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.recitation-ribbon__word--mistake {
-  background: var(--mistake-bg);
-  color: var(--mistake-badge);
-}
-
 /* Tasmi' Summary & History */
 .tasmi-summary__hero {
   display: flex;
