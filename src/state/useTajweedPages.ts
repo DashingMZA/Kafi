@@ -2,14 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PlatformAdapter } from "../platform/types";
 import { TAJWEED_PAGE_COUNT, countTajweedPages, downloadTajweedPages } from "../services/tajweed-download";
 import type { OfflinePages } from "./useOfflinePages";
+import { useAfterStartup } from "./useAfterStartup";
 
 /** Download-all state for the colored tajweed pages; works on every platform (the fonts are never bundled). */
 export function useTajweedPages(platform: PlatformAdapter): OfflinePages {
   const [status, setStatus] = useState<OfflinePages["status"]>("idle");
   const [done, setDone] = useState(0);
   const abort = useRef<AbortController | null>(null);
+  const afterStartup = useAfterStartup();
 
   useEffect(() => {
+    if (!afterStartup) return;
     let cancelled = false;
     countTajweedPages(platform)
       .then((count) => {
@@ -21,7 +24,7 @@ export function useTajweedPages(platform: PlatformAdapter): OfflinePages {
     return () => {
       cancelled = true;
     };
-  }, [platform]);
+  }, [afterStartup, platform]);
 
   useEffect(() => () => abort.current?.abort(), []);
 

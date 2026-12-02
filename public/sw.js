@@ -111,18 +111,39 @@ async function cacheFirst(request, cacheName) {
   return response;
 }
 
-async function networkFirstShell(request) {
+/**
+ * How long a launch waits for the network before showing the cached shell. Without a limit, an
+ * installed iPhone web app on a weak signal sat on a blank screen until the request gave up.
+ */
+const SHELL_NETWORK_TIMEOUT_MS = 2500;
+
+async function networkFirstShell(event) {
+  const { request } = event;
   const cache = await caches.open(SHELL_CACHE);
-  try {
-    const response = await fetch(request);
+  const network = fetch(request).then(async (response) => {
     if (isCacheableResponse(response)) {
       await cache.put(request, response.clone());
     }
     return response;
+  });
+  // Keep the worker alive so a late response still refreshes the cache for the next launch.
+  event.waitUntil(network.catch(() => undefined));
+
+  const cachedShell = async () => (await cache.match(request)) || (await cache.match("/"));
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(resolve, SHELL_NETWORK_TIMEOUT_MS, null);
+  });
+  try {
+    const first = await Promise.race([network, timeout]);
+    if (first) return first;
+    return (await cachedShell()) || (await network);
   } catch (err) {
-    const cached = (await cache.match(request)) || (await cache.match("/"));
+    const cached = await cachedShell();
     if (cached) return cached;
     throw err;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -169,6 +190,6 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (strategy === "network-first-shell") {
-    event.respondWith(networkFirstShell(event.request));
+    event.respondWith(networkFirstShell(event));
   }
 });

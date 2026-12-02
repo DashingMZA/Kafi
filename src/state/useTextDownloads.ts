@@ -9,6 +9,7 @@ import {
   type TextResourceKind,
   type TextResourceStatus,
 } from "../services/text-downloads";
+import { useAfterStartup } from "./useAfterStartup";
 
 export interface TextDownloadJob {
   phase: "running" | "error";
@@ -70,9 +71,10 @@ export function useTextDownloads({ platform, api, translations, tafsirs }: Optio
       .catch(() => undefined);
   }, [platform, translationIds, tafsirIds]);
 
+  const afterStartup = useAfterStartup();
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    if (afterStartup) refresh();
+  }, [afterStartup, refresh]);
 
   useEffect(() => {
     const map = controllersRef.current;

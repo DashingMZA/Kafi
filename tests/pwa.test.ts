@@ -92,6 +92,7 @@ describe("PWA manifest and SW routing", () => {
     expect(swSource).not.toContain("equran.id");
     expect(swSource).toContain("navigate");
     expect(swSource).toContain('startsWith("kafi-")');
+    expect(swSource).toContain("SHELL_NETWORK_TIMEOUT_MS");
   });
 });
 

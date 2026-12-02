@@ -9,6 +9,7 @@ import {
   type DownloadState,
 } from "../services/audio-downloads";
 import type { QuranApi } from "../services/quran-api";
+import { useAfterStartup } from "./useAfterStartup";
 
 const WIFI_ONLY_KEY = "kafi:audio:wifi-only";
 
@@ -87,9 +88,10 @@ export function useAudioDownloads({ platform, api, surahs, reciterId, folder }: 
     };
   }, [manager]);
 
+  const afterStartup = useAfterStartup();
   useEffect(() => {
-    refresh();
-  }, [refresh, folder]);
+    if (afterStartup) refresh();
+  }, [afterStartup, refresh, folder]);
 
   useEffect(() => {
     let cancelled = false;

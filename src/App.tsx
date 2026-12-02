@@ -1191,14 +1191,8 @@ export function App({
     void platform.kvSet(TASMI_HINT_KEY, "1").catch(() => undefined);
   }, [platform]);
 
-  // Pre-warm the Tasmi' WASM engine in the background if the model is already cached on device
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      void tilawaController.warmupIfCached();
-    }, 2500);
-    return () => window.clearTimeout(timer);
-  }, [tilawaController]);
-
+  // Warm the Tasmi' engine only when its sheet opens: loading the 8.5 MB reference, the ORT WASM and
+  // the model right after launch froze the iPhone web app while the first page was still drawing.
   useEffect(() => {
     if (tasmiSheetOpen) {
       void tilawaController.warmupIfCached();
