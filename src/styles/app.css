@@ -1914,10 +1914,6 @@ textarea:focus-visible {
 }
 
 /* A play triangle looks off-centre unless nudged toward its point. */
-.audio-dock__play-icon--play {
-  margin-left: 2px;
-}
-
 .audio-dock__paused-tag {
   flex-shrink: 0;
   padding: 1px 6px;
