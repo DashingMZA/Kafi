@@ -153,6 +153,8 @@ describe("android-updater", () => {
     const service = renderPlaybackService("package com.zuddin.kafi");
     expect(service).toContain("class PlaybackService : Service()");
     expect(service).toContain("FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK");
+    expect(service).toContain('.addAction(0, "Jeda", pauseIntent)');
+    expect(activity).toContain("window.__kafiMediaAction?.('$action')");
 
     const worker = renderUpdateCheckWorker("package com.zuddin.kafi");
     expect(worker).toContain("class UpdateCheckWorker");
