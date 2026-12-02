@@ -138,8 +138,12 @@ export function AudioDock({
             onClick={onOpenStudy}
             title={tr("Buka Terjemahan, Tafsir & Catatan", "Open Translation, Tafsir & Notes")}
           >
+            {/* Which ayah is playing (or plays next). Narrow phones drop the surah, which the top bar names. */}
             <span className="audio-dock__ayah-title">
-              {surahName} : {ayahNum}
+              <span className="audio-dock__title-full">
+                {surahName} : {ayahNum}
+              </span>
+              <span className="audio-dock__title-short">{tr(`Ayat ${ayahNum}`, `Ayah ${ayahNum}`)}</span>
             </span>
             {resumable && <span className="audio-dock__paused-tag">{tr("Dijeda", "Paused")}</span>}
           </button>

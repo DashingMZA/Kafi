@@ -6,12 +6,12 @@ import { isTauriDesktop } from "../platform";
  * tabs), native fullscreen in the desktop app (no menu bar or Dock). Leaving fullscreen from outside
  * (Esc, the green button) turns focus mode off, so the two never disagree.
  *
- * Android in the browser or as an installed web app goes fullscreen too, hiding the status and
- * gesture bars; the Android app hides its bars natively instead (useSystemBars). iPhones and iPads
- * are left alone: Safari only lets video go fullscreen.
+ * Phones and tablets are left alone: in the browser or installed web app, fullscreen hides the
+ * status bar with a jolt and Chrome's mandatory "swipe to exit" toast, which feels jarring while
+ * reading. The Android app hides its bars natively instead (useSystemBars).
  */
 export function useFocusFullscreen(focusMode: boolean, setFocusMode: (on: boolean) => void): void {
-  const enabled = useRef(isComputer() || isAndroidWeb());
+  const enabled = useRef(isComputer());
   const focusRef = useRef(focusMode);
   focusRef.current = focusMode;
   // True while fullscreen was entered by focus mode, so leaving it is ours to undo.
@@ -72,12 +72,6 @@ export function useFocusFullscreen(focusMode: boolean, setFocusMode: (on: boolea
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, [setFocusMode]);
-}
-
-function isAndroidWeb(): boolean {
-  if (typeof window === "undefined" || !/Android/i.test(navigator.userAgent)) return false;
-  const win = window as unknown as { KafiAndroid?: unknown; __TAURI_INTERNALS__?: unknown };
-  return !win.KafiAndroid && !win.__TAURI_INTERNALS__;
 }
 
 function isComputer(): boolean {

@@ -379,7 +379,7 @@ describe("Full ayah translation inside AyahPopover", () => {
       />,
     );
     const row = el.querySelector('[role="switch"]') as HTMLButtonElement;
-    expect(row.textContent).toContain("Sembunyikan ayat ini");
+    expect(row.textContent).toContain("Sembunyikan");
     expect(row.getAttribute("aria-checked")).toBe("false");
     act(() => row.click());
     expect(onToggleHidden).toHaveBeenCalledWith("1:2");

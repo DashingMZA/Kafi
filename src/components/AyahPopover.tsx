@@ -181,6 +181,22 @@ export function AyahPopover({
             {surahName}
             <span className="ayah-popover__title-ayah">{tr(`Ayat ${ayahNum}`, `Ayah ${ayahNum}`)}</span>
           </span>
+          <button type="button" className="ayah-popover__more" onClick={() => onOpenStudy?.(ayah)}>
+            {tr("Tafsir & catatan", "Tafsir & notes")}
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
           <button type="button" className="ayah-popover__close" aria-label={tr("Tutup", "Close")} onClick={onClose}>
             <svg
               width="14"
@@ -241,22 +257,6 @@ export function AyahPopover({
             />
           )}
         </div>
-        <button type="button" className="ayah-popover__more" onClick={() => onOpenStudy?.(ayah)}>
-          {tr("Tafsir & catatan", "Tafsir & notes")}
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m9 6 6 6-6 6" />
-          </svg>
-        </button>
 
         {/* The everyday actions, one tap each, the same size and place every time. */}
         <div className="ayah-popover__quick">
@@ -336,7 +336,7 @@ export function AyahPopover({
         </div>
 
         <div className="ayah-popover__row">
-          <span className="ayah-popover__row-label" id={`hl-label-${ayah}`}>
+          <span className="sr-only" id={`hl-label-${ayah}`}>
             {tr("Warna sorotan", "Highlight")}
           </span>
           <div className="hl-swatches" role="group" aria-labelledby={`hl-label-${ayah}`}>
@@ -375,6 +375,43 @@ export function AyahPopover({
               );
             })}
           </div>
+          {onToggleHidden && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isHidden}
+              className={`ayah-popover__hide${isHidden ? " ayah-popover__hide--on" : ""}`}
+              onClick={() => onToggleHidden(ayah)}
+              title={tr("Sembunyikan ayat ini untuk menguji hafalan", "Hide this ayah to test your memory")}
+            >
+              <svg
+                className="ayah-popover__hide-icon"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {isHidden ? (
+                  <>
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+                    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+                  </>
+                ) : (
+                  <>
+                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </>
+                )}
+              </svg>
+              <span className="ayah-popover__hide-label">{tr("Sembunyikan", "Hide")}</span>
+            </button>
+          )}
         </div>
 
         {/* Memorization tools, together and below the everyday ones. */}
@@ -413,43 +450,6 @@ export function AyahPopover({
             )}
           </div>
 
-          {onToggleHidden && (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={isHidden}
-              className={`ayah-popover__hide${isHidden ? " ayah-popover__hide--on" : ""}`}
-              onClick={() => onToggleHidden(ayah)}
-            >
-              <svg
-                className="ayah-popover__hide-icon"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                {isHidden ? (
-                  <>
-                    <path d="M3 3l18 18" />
-                    <path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6A17.4 17.4 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
-                    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-                  </>
-                ) : (
-                  <>
-                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </>
-                )}
-              </svg>
-              <span className="ayah-popover__hide-label">{tr("Sembunyikan ayat ini", "Hide this ayah")}</span>
-              <span className={`app-menu__switch ${isHidden ? "app-menu__switch--on" : ""}`} aria-hidden="true" />
-            </button>
-          )}
         </div>
       </div>
     </>
