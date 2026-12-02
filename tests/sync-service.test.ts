@@ -217,3 +217,28 @@ describe("hidden ayahs across sync", () => {
     expect(merged.hiddenAyahs?.["112:1"]?.on).toBe(true);
   });
 });
+
+describe("mergeUserData Tilawah history", () => {
+  it("unions sessions newest first and honours deletions from either side", () => {
+    const rec = (id: string, startedAt: string) => ({
+      id,
+      startedAt,
+      durationSec: 60,
+      recitedAyahs: 3,
+      firstAyah: "1:1",
+      lastAyah: "1:3",
+    });
+    const local: UserData = {
+      ...DEFAULT_USER_DATA,
+      tilawahHistory: [rec("a", "2026-12-01T08:00:00Z"), rec("gone", "2026-11-30T08:00:00Z")],
+    };
+    const remote: UserData = {
+      ...DEFAULT_USER_DATA,
+      tilawahHistory: [rec("b", "2026-12-02T08:00:00Z")],
+      deletedTilawahIds: ["gone"],
+    };
+    const merged = mergeUserData(local, remote);
+    expect(merged.tilawahHistory?.map((r) => r.id)).toEqual(["b", "a"]);
+    expect(merged.deletedTilawahIds).toEqual(["gone"]);
+  });
+});

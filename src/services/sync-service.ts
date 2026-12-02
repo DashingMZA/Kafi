@@ -5,6 +5,7 @@ import type {
   MurajaahCard,
   SyncConfig,
   TasmiSessionRecord,
+  TilawahSessionRecord,
   UserData,
 } from "../data/types";
 
@@ -236,6 +237,19 @@ export function mergeUserData(local: UserData, remote: UserData): UserData {
     (a, b) => (Date.parse(b.startedAt) || 0) - (Date.parse(a.startedAt) || 0),
   );
 
+  const deletedTilawahIds = Array.from(
+    new Set([...(local.deletedTilawahIds ?? []), ...(remote.deletedTilawahIds ?? [])]),
+  );
+  const deletedTilawahSet = new Set(deletedTilawahIds);
+  const tilawahMap = new Map<string, TilawahSessionRecord>();
+  for (const item of [...(remote.tilawahHistory ?? []), ...(local.tilawahHistory ?? [])]) {
+    if (deletedTilawahSet.has(item.id) || tilawahMap.has(item.id)) continue;
+    tilawahMap.set(item.id, item);
+  }
+  const tilawahHistory = Array.from(tilawahMap.values()).sort(
+    (a, b) => (Date.parse(b.startedAt) || 0) - (Date.parse(a.startedAt) || 0),
+  );
+
   const deletedMurajaahIds = Array.from(
     new Set([...(local.deletedMurajaahIds ?? []), ...(remote.deletedMurajaahIds ?? [])]),
   );
@@ -295,6 +309,8 @@ export function mergeUserData(local: UserData, remote: UserData): UserData {
     tasmiHistory,
     ...(deletedTasmiIds.length > 0 ? { deletedTasmiIds } : {}),
     ...(Object.keys(archivedTasmi).length > 0 ? { archivedTasmi } : {}),
+    ...(tilawahHistory.length > 0 ? { tilawahHistory } : {}),
+    ...(deletedTilawahIds.length > 0 ? { deletedTilawahIds } : {}),
     murajaahCards: Array.from(cardMap.values()),
     ...(deletedMurajaahIds.length > 0 ? { deletedMurajaahIds } : {}),
     ...(Object.keys(archivedMurajaah).length > 0 ? { archivedMurajaah } : {}),

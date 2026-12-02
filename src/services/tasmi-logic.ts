@@ -243,6 +243,23 @@ export function cleanlyRecitedAyahs(
   return clean;
 }
 
+/** First and last ayah heard (in mushaf order) and how many unique ayahs, for the Tilawah history. */
+export function recitedAyahSpan(
+  state: TasmiLiveState,
+): { count: number; first: AyahKey; last: AyahKey } | null {
+  const seen = new Map<AyahKey, number>();
+  for (const wKey of state.recitedWords) {
+    const [sStr, aStr] = wKey.split(":");
+    const s = Number(sStr);
+    const a = Number(aStr);
+    if (!Number.isFinite(s) || !Number.isFinite(a)) continue;
+    seen.set(`${s}:${a}`, s * 1000 + a);
+  }
+  if (seen.size === 0) return null;
+  const ordered = [...seen.entries()].sort((x, y) => x[1] - y[1]);
+  return { count: ordered.length, first: ordered[0][0], last: ordered[ordered.length - 1][0] };
+}
+
 export function countRecitedAyahs(state: TasmiLiveState): number {
   const uniqueAyahs = new Set<AyahKey>();
   for (const wKey of state.recitedWords) {

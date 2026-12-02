@@ -168,6 +168,18 @@ export interface TasmiSessionRecord {
   kind?: TasmiSessionKind;
 }
 
+/** One Tilawah session: the user read aloud with the mushaf open and the app followed along. */
+export interface TilawahSessionRecord {
+  id: string;
+  startedAt: string;
+  durationSec: number;
+  /** Unique ayahs heard during the session. */
+  recitedAyahs: number;
+  /** First and last ayah heard, in mushaf order. */
+  firstAyah: AyahKey;
+  lastAyah: AyahKey;
+}
+
 export interface MurajaahCard {
   /** Stable key `${surah}:${fromAyah}-${toAyah}` (or custom id). */
   id: string;
@@ -225,6 +237,10 @@ export interface UserData {
   deletedTasmiIds?: string[];
   /** Tasmi' sessions archived or restored, with timestamp so state survives sync. */
   archivedTasmi?: Record<string, BookmarkEvent>;
+  /** Tilawah sessions, newest first. */
+  tilawahHistory?: TilawahSessionRecord[];
+  /** Deleted Tilawah session IDs so removals survive cross-device sync. */
+  deletedTilawahIds?: string[];
   murajaahCards?: MurajaahCard[];
   /** Deleted manual Muraja'ah schedule IDs so removals survive sync. */
   deletedMurajaahIds?: string[];
