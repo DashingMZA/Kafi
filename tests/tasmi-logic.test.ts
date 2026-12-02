@@ -4,6 +4,7 @@ import {
   buildPageTasmiCandidates,
   cleanlyRecitedAyahs,
   countRecitedAyahs,
+  recitedAyahSpan,
   createTasmiState,
   isPassageCompleted,
   recordPeekMistake,
@@ -569,5 +570,17 @@ describe("mistake badges mark only the mistaken word", () => {
     const badge = badges.get("88:8");
     expect(badge?.count).toBe(2);
     expect(isMistakeWord(badge, 4)).toBe(true);
+  });
+});
+
+describe("recitedAyahSpan", () => {
+  it("returns null before anything is heard", () => {
+    expect(recitedAyahSpan(createTasmiState("free", null))).toBeNull();
+  });
+
+  it("orders ayahs across surahs by mushaf position", () => {
+    const state = createTasmiState("free", null);
+    state.recitedWords = new Set(["2:3:1", "1:7:2", "2:3:2", "2:10:1", "1:6:1"]);
+    expect(recitedAyahSpan(state)).toEqual({ count: 4, first: "1:6", last: "2:10" });
   });
 });

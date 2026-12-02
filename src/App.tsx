@@ -20,6 +20,7 @@ import type {
   TasmiMistakeRecord,
   TasmiSessionKind,
   TasmiSessionRecord,
+  TilawahSessionRecord,
   ThemeMode,
   UserData,
 } from "./data/types";
@@ -48,6 +49,7 @@ import {
   cleanlyRecitedAyahs,
   computeBlurMask,
   countRecitedAyahs,
+  recitedAyahSpan,
   createTasmiState,
   isPassageCompleted,
   recordPeekMistake,
@@ -88,6 +90,7 @@ import {
 import { AudioDock } from "./components/AudioDock";
 import { AudioDownloadsPanel, type DownloadsTab } from "./components/AudioDownloadsPanel";
 import { TasmiLauncher } from "./components/TasmiLauncher";
+import { TilawahHistoryModal } from "./components/TilawahHistoryModal";
 import { AyahPopover } from "./components/AyahPopover";
 import { MushafSpread } from "./components/MushafSpread";
 import { MushafScroll } from "./components/MushafScroll";
@@ -278,6 +281,7 @@ export function App({
   const [tasmiGuideOpen, setTasmiGuideOpen] = useState(false);
   const [tajweedGuideOpen, setTajweedGuideOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [tilawahHistoryOpen, setTilawahHistoryOpen] = useState(false);
   const [topMenuOpen, setTopMenuOpen] = useState(false);
   const [dockPopupOpen, setDockPopupOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -1722,7 +1726,19 @@ export function App({
       clearModalReturn();
       setSummaryModal({ open: true, tab: "progress", summaryOnly: true, record });
     } else if (finalState) {
-      const ayahs = countRecitedAyahs(finalState);
+      const span = recitedAyahSpan(finalState);
+      if (span) {
+        const record: TilawahSessionRecord = {
+          id: `tilawah-${Date.now()}`,
+          startedAt: new Date(tasmiStartedAtRef.current || Date.now()).toISOString(),
+          durationSec,
+          recitedAyahs: span.count,
+          firstAyah: span.first,
+          lastAyah: span.last,
+        };
+        persistUser(userStore.addTilawahHistory(record));
+      }
+      const ayahs = span?.count ?? 0;
       showToast(
         ayahs > 0
           ? trApp(`Tilawah selesai · ${ayahs} ayat`, `Tilawah finished · ${ayahs} ${ayahs === 1 ? "ayah" : "ayahs"}`)
@@ -1925,6 +1941,7 @@ export function App({
   useBackClose(focusMode, () => setFocusMode(false));
   useBackClose(tajweedGuideOpen, () => closeChildModal(() => setTajweedGuideOpen(false)));
   useBackClose(aboutOpen, () => closeChildModal(() => setAboutOpen(false)));
+  useBackClose(tilawahHistoryOpen, () => closeChildModal(() => setTilawahHistoryOpen(false)));
   useBackClose(compareAyah !== null, () => setCompareAyah(null));
   useBackClose(quizOpen, () => closeChildModal(() => setQuizOpen(false)));
   useBackClose(halaqahOpen, () =>
@@ -1947,6 +1964,7 @@ export function App({
     tasmiGuideOpen ||
     tajweedGuideOpen ||
     aboutOpen ||
+    tilawahHistoryOpen ||
     compareAyah !== null ||
     quizOpen ||
     halaqahOpen ||
@@ -2448,6 +2466,10 @@ export function App({
           clearModalReturn();
           setReaderAyah(selected?.ayah ?? activeAyah);
         }}
+        onOpenTilawahHistory={() => {
+          clearModalReturn();
+          setTilawahHistoryOpen(true);
+        }}
         onOpenProgress={() => {
           clearModalReturn();
           void ensureWordLookup();
@@ -2892,6 +2914,23 @@ export function App({
         <TajweedGuide onClose={() => closeChildModal(() => setTajweedGuideOpen(false))} />
       )}
       {aboutOpen && <AboutSources onClose={() => closeChildModal(() => setAboutOpen(false))} />}
+      {tilawahHistoryOpen && (
+        <TilawahHistoryModal
+          history={userData.tilawahHistory ?? []}
+          surahs={localizedSurahs}
+          onClose={() => closeChildModal(() => setTilawahHistoryOpen(false))}
+          onContinue={(ayah) => {
+            clearModalReturn();
+            setTilawahHistoryOpen(false);
+            handleJumpToAyah(ayah);
+          }}
+          onDelete={(id) => persistUser(userStore.deleteTilawahHistory(id))}
+          onStartTilawah={() => {
+            setTilawahHistoryOpen(false);
+            handleStartTilawah();
+          }}
+        />
+      )}
 
       {tasmiGuideOpen && (
         <TasmiGuide
@@ -3170,6 +3209,7 @@ export function App({
             ),
           )
         }
+        onOpenTilawahHistory={() => openChildFrom("settings", () => setTilawahHistoryOpen(true))}
         onOpenProgress={() =>
           openChildFrom("settings", () => {
             void ensureWordLookup();

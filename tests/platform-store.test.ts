@@ -57,7 +57,34 @@ describe("platform & user-store", () => {
     expect((await saved({ tajweed: true })).settings.letterStyle).toBe("1441");
     expect((await saved({ tajweed: false })).settings.letterStyle).toBe("1405");
     expect((await saved({ tajweed: false, letterStyle: "1441" })).settings.letterStyle).toBe("1441");
-    expect((await saved({ letterStyle: "bogus" })).settings.letterStyle).toBe("1405");
+    expect((await saved({ letterStyle: "bogus" })).settings.letterStyle).toBe("1441");
+  });
+
+  it("starts new users on the 1441 letters and Abu Bakr Al-Shatri", async () => {
+    const data = await createUserStore(createMemoryPlatform()).load();
+    expect(data.settings.letterStyle).toBe("1441");
+    expect(data.settings.reciterId).toBe("Abu_Bakr_Ash-Shaatree_128kbps");
+  });
+
+  it("keeps Tilawah history newest first and remembers deletions", async () => {
+    const store = createUserStore(createMemoryPlatform());
+    await store.load();
+    const rec = (id: string, startedAt: string) => ({
+      id,
+      startedAt,
+      durationSec: 300,
+      recitedAyahs: 7,
+      firstAyah: "1:1",
+      lastAyah: "1:7",
+    });
+    await store.addTilawahHistory(rec("a", "2026-12-01T08:00:00Z"));
+    const added = await store.addTilawahHistory(rec("b", "2026-12-02T08:00:00Z"));
+    expect(added.tilawahHistory?.map((r) => r.id)).toEqual(["b", "a"]);
+    const after = await store.deleteTilawahHistory("b");
+    expect(after.tilawahHistory?.map((r) => r.id)).toEqual(["a"]);
+    expect(after.deletedTilawahIds).toEqual(["b"]);
+    const reread = normalizeUserData({ ...after, tilawahHistory: [rec("b", "x"), rec("a", "y")] });
+    expect(reread.tilawahHistory?.map((r) => r.id)).toEqual(["a"]);
   });
 
   it("persists bookmarks, highlights, notes, settings, lastPage, and tasmi history", async () => {

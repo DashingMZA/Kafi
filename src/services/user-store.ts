@@ -11,6 +11,7 @@ import type {
   SpreadMode,
   TasmiSessionKind,
   TasmiSessionRecord,
+  TilawahSessionRecord,
   ThemeMode,
   UserData,
 } from "../data/types";
@@ -42,7 +43,7 @@ export const DEFAULT_USER_DATA: UserData = {
     language: "id",
     theme: "light",
     spreadMode: "auto",
-    reciterId: "Alafasy_128kbps",
+    reciterId: "Abu_Bakr_Ash-Shaatree_128kbps",
     translationId: 33,
     tafsirId: "equran-id",
     hifzBlur: false,
@@ -51,7 +52,7 @@ export const DEFAULT_USER_DATA: UserData = {
     wordAudioHighlight: true,
     tasmiReadAlong: true,
     tajweed: false,
-    letterStyle: "1405",
+    letterStyle: "1441",
     mistakeSound: false,
     pageNav: "swipe",
     readingMode: "mushaf",
@@ -67,6 +68,8 @@ const VALID_HIGHLIGHTS = new Set<HighlightColor>(["amber", "emerald", "sky", "ro
 const VALID_BLUR_LEVELS = new Set<HifzBlurLevel>(["full", "first-word"]);
 const VALID_READING_MODES = new Set<ReadingMode>(["mushaf", "translation", "reading"]);
 const MAX_RECENT_PAGES = 5;
+/** Tilawah runs often, so only the most recent sessions are kept. */
+export const MAX_TILAWAH_HISTORY = 300;
 
 function clampPage(page: number): number {
   if (!Number.isFinite(page)) return 1;
@@ -137,12 +140,14 @@ export function normalizeUserData(raw: unknown): UserData {
     tasmiReadAlong:
       typeof rawSettings.tasmiReadAlong === "boolean" ? rawSettings.tasmiReadAlong : defaults.tasmiReadAlong,
     tajweed: typeof rawSettings.tajweed === "boolean" ? rawSettings.tajweed : defaults.tajweed,
-    // Saved before letter styles existed: tajweed on meant the 1441 letters.
+    // Saved before letter styles existed: tajweed on meant the 1441 letters, off meant 1405.
     letterStyle:
       rawSettings.letterStyle === "1405" || rawSettings.letterStyle === "1441"
         ? rawSettings.letterStyle
-        : rawSettings.tajweed === true
-          ? "1441"
+        : typeof rawSettings.tajweed === "boolean"
+          ? rawSettings.tajweed
+            ? "1441"
+            : "1405"
           : defaults.letterStyle,
     mistakeSound:
       typeof rawSettings.mistakeSound === "boolean" ? rawSettings.mistakeSound : defaults.mistakeSound,
@@ -236,6 +241,26 @@ export function normalizeUserData(raw: unknown): UserData {
       )
     : [];
 
+  const deletedTilawahIds = Array.isArray(raw.deletedTilawahIds)
+    ? Array.from(new Set(raw.deletedTilawahIds.filter((id): id is string => typeof id === "string" && id.length > 0)))
+    : [];
+  const deletedTilawahSet = new Set(deletedTilawahIds);
+  const tilawahHistory = Array.isArray(raw.tilawahHistory)
+    ? raw.tilawahHistory
+        .filter(
+          (item): item is TilawahSessionRecord =>
+            isPlainObject(item) &&
+            typeof item.id === "string" &&
+            !deletedTilawahSet.has(item.id) &&
+            typeof item.startedAt === "string" &&
+            typeof item.durationSec === "number" &&
+            typeof item.recitedAyahs === "number" &&
+            typeof item.firstAyah === "string" &&
+            typeof item.lastAyah === "string",
+        )
+        .slice(0, MAX_TILAWAH_HISTORY)
+    : [];
+
   const lastPage =
     typeof raw.lastPage === "number" ? clampPage(raw.lastPage) : DEFAULT_USER_DATA.lastPage;
   const recentPages = Array.isArray(raw.recentPages)
@@ -310,6 +335,8 @@ export function normalizeUserData(raw: unknown): UserData {
     tasmiHistory,
     ...(deletedTasmiIds.length > 0 ? { deletedTasmiIds } : {}),
     ...(Object.keys(archivedTasmi).length > 0 ? { archivedTasmi } : {}),
+    ...(tilawahHistory.length > 0 ? { tilawahHistory } : {}),
+    ...(deletedTilawahIds.length > 0 ? { deletedTilawahIds } : {}),
     murajaahCards,
     ...(deletedMurajaahIds.length > 0 ? { deletedMurajaahIds } : {}),
     ...(Object.keys(archivedMurajaah).length > 0 ? { archivedMurajaah } : {}),
@@ -339,6 +366,8 @@ export interface UserStore {
   updateSettings(patch: Partial<AppSettings>): Promise<UserData>;
   setLastPage(page: number): Promise<UserData>;
   addTasmiHistory(record: TasmiSessionRecord): Promise<UserData>;
+  addTilawahHistory(record: TilawahSessionRecord): Promise<UserData>;
+  deleteTilawahHistory(id: string): Promise<UserData>;
   deleteTasmiHistory(id: string): Promise<UserData>;
   setTasmiArchived(id: string, archived: boolean): Promise<UserData>;
   addMurajaahCard(input: NewMurajaahInput): Promise<UserData>;
@@ -471,6 +500,19 @@ export function createUserStore(platform: PlatformAdapter): UserStore {
       return mutate((current) => ({
         ...current,
         tasmiHistory: [record, ...current.tasmiHistory],
+      }));
+    },
+    addTilawahHistory(record: TilawahSessionRecord) {
+      return mutate((current) => ({
+        ...current,
+        tilawahHistory: [record, ...(current.tilawahHistory ?? [])].slice(0, MAX_TILAWAH_HISTORY),
+      }));
+    },
+    deleteTilawahHistory(id: string) {
+      return mutate((current) => ({
+        ...current,
+        tilawahHistory: (current.tilawahHistory ?? []).filter((item) => item.id !== id),
+        deletedTilawahIds: Array.from(new Set([...(current.deletedTilawahIds ?? []), id])),
       }));
     },
     deleteTasmiHistory(id: string) {

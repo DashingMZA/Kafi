@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { TilawahIcon } from "./CoreModes";
 import { SOURCE_CODE_URL } from "../data/acknowledgements";
 import type {
   AppLanguage,
@@ -42,6 +43,7 @@ export interface SettingsModalProps {
   onToggleWordTranslation: () => void;
   onToggleTajweed: () => void;
   onOpenProgress: () => void;
+  onOpenTilawahHistory: () => void;
   onOpenSchedule: () => void;
   onOpenQuiz: () => void;
   onOpenHalaqah: () => void;
@@ -123,6 +125,7 @@ export function SettingsModal({
   onToggleWordTranslation,
   onToggleTajweed,
   onOpenProgress,
+  onOpenTilawahHistory,
   onOpenSchedule,
   onOpenQuiz,
   onOpenHalaqah,
@@ -378,6 +381,19 @@ export function SettingsModal({
               {tr("Hafalan & Belajar", "Memorization & Study")}
             </h3>
             <div className="settings-card">
+              <button type="button" className="settings-row" onClick={openAndClose(onOpenTilawahHistory)}>
+                <span className="settings-row__icon" aria-hidden="true">
+                  <TilawahIcon size={18} />
+                </span>
+                <span className="settings-row__text">
+                  <span className="settings-row__title">{tr("Riwayat Tilawah", "Tilawah History")}</span>
+                  <span className="settings-row__sub">
+                    {tr("Sesi bacaan, jumlah ayat, dan lanjutkan dari ayat terakhir", "Reading sessions, ayah counts, and continue where you stopped")}
+                  </span>
+                </span>
+                <span className="settings-row__trail" aria-hidden="true">›</span>
+              </button>
+
               <button type="button" className="settings-row" onClick={openAndClose(onOpenProgress)}>
                 <span className="settings-row__icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">

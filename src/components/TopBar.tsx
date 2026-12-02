@@ -81,6 +81,7 @@ export interface TopBarProps {
   onOpenSync?: () => void;
   onOpenReader?: () => void;
   onOpenProgress?: () => void;
+  onOpenTilawahHistory?: () => void;
   onOpenSchedule?: () => void;
   onOpenQuiz?: () => void;
   onOpenHalaqah?: () => void;
@@ -144,6 +145,7 @@ export function TopBar({
   onOpenSync,
   onOpenReader,
   onOpenProgress,
+  onOpenTilawahHistory,
   onOpenSchedule,
   onOpenQuiz,
   onOpenHalaqah,
@@ -350,6 +352,7 @@ export function TopBar({
           onOpenSync={onOpenSync}
           onOpenReader={onOpenReader}
           onOpenProgress={onOpenProgress}
+          onOpenTilawahHistory={onOpenTilawahHistory}
           onOpenSchedule={onOpenSchedule}
           onOpenQuiz={onOpenQuiz}
           onOpenHalaqah={onOpenHalaqah}
@@ -557,6 +560,7 @@ interface AppMenuProps {
   onOpenSync?: () => void;
   onOpenReader?: () => void;
   onOpenProgress?: () => void;
+  onOpenTilawahHistory?: () => void;
   onOpenSchedule?: () => void;
   onOpenQuiz?: () => void;
   onOpenHalaqah?: () => void;
@@ -598,6 +602,7 @@ function AppMenu({
   onOpenSync,
   onOpenReader,
   onOpenProgress,
+  onOpenTilawahHistory,
   onOpenSchedule,
   onOpenQuiz,
   onOpenHalaqah,
@@ -960,6 +965,7 @@ function AppMenu({
               ›
             </span>
           </button>
+          {onOpenTilawahHistory && linkChip(tr("Riwayat Tilawah", "Tilawah History"), onOpenTilawahHistory)}
           {onOpenReader && linkChip(tr("Baca Tafsir", "Read Tafsir"), onOpenReader)}
           {linkChip(tr("Hukum Tajwid", "Tajweed Guide"), onOpenTajweedGuide)}
         </div>
