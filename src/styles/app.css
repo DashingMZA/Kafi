@@ -471,14 +471,23 @@ textarea:focus-visible {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Phones: the Arabic in the flowing readers opens the same ayah menu on a hold, so keep the
-   system's selection out of the way there too. */
+/* Touch screens: a hold anywhere in the app (a page margin, the gap between lines, the player)
+   must not start a text selection. iOS starts one from the nearest selectable ancestor and grows
+   it over the whole screen, so turning it off on the page text alone was not enough. Fields, and
+   the tafsir and notes drawer, stay selectable. */
 @media (pointer: coarse) {
-  .flow-reading-paragraph,
-  .flow-ayah-card__arabic {
+  .app-shell {
     user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  .app-shell input,
+  .app-shell textarea,
+  .app-shell [contenteditable="true"],
+  .app-shell .study-drawer {
+    user-select: text;
+    -webkit-touch-callout: default;
   }
 }
 
