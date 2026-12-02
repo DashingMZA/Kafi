@@ -8,10 +8,13 @@ import { useLayoutEffect } from "react";
  * The viewport height phones size the page from (--reader-vh) is frozen with it.
  *
  * Turning the device between portrait and landscape lets go, since the old size no longer fits.
+ *
+ * Phones and tablets only. On a computer focus mode is there to read larger, so the page grows to
+ * fill the screen instead.
  */
 export function useFrozenReader(focusMode: boolean, active: boolean): void {
   useLayoutEffect(() => {
-    if (!focusMode || !active) return;
+    if (!focusMode || !active || isComputer()) return;
     const stage = document.querySelector<HTMLElement>(".reader-stage:not(.reader-scroll)");
     if (!stage) return;
 
@@ -71,18 +74,16 @@ export function useFrozenReader(focusMode: boolean, active: boolean): void {
 }
 
 /**
- * Where the page's viewport starts on the physical screen. On computers the window's position and
- * its own chrome (tabs, URL bar, title bar) say it, and fullscreen takes them away. On phones the
- * status bar is the difference, which shows up as the top safe area once fullscreen draws behind it.
+ * Where the page's viewport starts on the physical screen: the status bar is the difference, which
+ * shows up as the top safe area once the app draws behind it.
  */
 function viewportOrigin(): { x: number; y: number } {
-  if (window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) {
-    return {
-      x: window.screenX + (window.outerWidth - window.innerWidth) / 2,
-      y: window.screenY + Math.max(0, window.outerHeight - window.innerHeight),
-    };
-  }
   return { x: 0, y: -safeTop() };
+}
+
+function isComputer(): boolean {
+  if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) return false;
+  return window.matchMedia?.("(hover: hover) and (pointer: fine)").matches ?? false;
 }
 
 function isPortrait(): boolean {
