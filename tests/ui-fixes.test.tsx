@@ -1022,10 +1022,11 @@ describe("Gradual blur and recent pages in search", () => {
         />
       </LanguageProvider>,
     );
-    expect(pmEl.textContent).toContain("Playback mode");
-    expect(pmEl.textContent).toContain("This surah");
-    expect(pmEl.textContent).toContain("Talaqqi Mode");
-    expect(pmEl.textContent).not.toContain("Mode putar");
+    expect(pmEl.textContent).toContain("Playback settings");
+    expect(pmEl.textContent).toContain("Continue");
+    expect(pmEl.textContent).toContain("Speed");
+    expect(pmEl.textContent).toContain("Talaqqi");
+    expect(pmEl.textContent).not.toContain("Pengaturan putar");
 
     const tsEl = mount(
       <LanguageProvider language="en">
