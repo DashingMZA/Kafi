@@ -412,6 +412,19 @@ export function reduceTilawaEvent(
       const nextWords = new Set(state.recitedWords);
       const nextRevealed = new Set(state.revealedAyahs);
       nextWords.add(`${top.word.surah}:${top.word.ayah}:${top.word.word}`);
+      // Fast reading can move the position several words at once; credit the words passed over in the same ayah.
+      const prevWord = state.activeWord;
+      if (
+        prevWord &&
+        prevWord.surah === top.word.surah &&
+        prevWord.ayah === top.word.ayah &&
+        top.word.word > prevWord.word &&
+        top.word.word - prevWord.word <= 4
+      ) {
+        for (let w = prevWord.word + 1; w < top.word.word; w += 1) {
+          nextWords.add(`${top.word.surah}:${top.word.ayah}:${w}`);
+        }
+      }
       nextWords.add(`${start.surah}:${start.ayah}:${start.word}`);
       nextWords.add(`${end.surah}:${end.ayah}:${end.word}`);
       if (start.surah === end.surah && start.ayah === end.ayah && end.word >= start.word) {

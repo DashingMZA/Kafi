@@ -517,3 +517,33 @@ describe("Baca Bebas under Sembunyikan Ayat", () => {
     expect(isPassageCompleted(st, words)).toBe(true);
   });
 });
+
+describe("reduceTilawaEvent read-along word fill", () => {
+  const words = (s: number, a: number) => (s === 2 && a === 2 ? ["a", "b", "c", "d", "e", "f"] : []);
+  const pos = (word: number) =>
+    ({
+      v: 1,
+      type: "position",
+      timeMs: word * 100,
+      referenceVersion: "ref-v3",
+      state: "locked",
+      expected: null,
+      observed: [
+        {
+          word: { surah: 2, ayah: 2, word },
+          span: { start: { surah: 2, ayah: 2, word }, end: { surah: 2, ayah: 2, word } },
+          confidence: 0.9,
+          cost: 0,
+          per: 0,
+        },
+      ],
+    }) as any;
+
+  it("credits words the position jumped over within the same ayah", () => {
+    let st = createTasmiState("free", null);
+    st = reduceTilawaEvent(st, pos(2), words);
+    st = reduceTilawaEvent(st, pos(5), words);
+    expect([3, 4, 5].every((w) => st.recitedWords.has(`2:2:${w}`))).toBe(true);
+    expect(st.recitedWords.has("2:2:6")).toBe(false);
+  });
+});
