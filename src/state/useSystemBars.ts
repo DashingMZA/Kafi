@@ -4,6 +4,16 @@ import type { ThemeMode } from "../data/types";
 interface SystemBarsBridge {
   setSystemBars?: (color: string, lightBackground: boolean) => void;
   setImmersive?: (on: boolean) => void;
+  getSafeArea?: () => string;
+}
+
+type SafeAreaWindow = Window & { __kafiSafeArea?: (top: number, bottom: number) => void };
+
+function applySafeArea(top: number, bottom: number): void {
+  if (!Number.isFinite(top) || !Number.isFinite(bottom)) return;
+  const style = document.documentElement.style;
+  style.setProperty("--safe-top", `${Math.max(0, top)}px`);
+  style.setProperty("--safe-bottom", `${Math.max(0, bottom)}px`);
 }
 
 function bridge(): SystemBarsBridge | undefined {
@@ -34,6 +44,20 @@ export function toHexColor(value: string): string | null {
  * Call after the theme attribute is on <html>, so the page colour it reads is the new one.
  */
 export function useSystemBars(theme: ThemeMode, focusMode: boolean): void {
+  // The Android app draws the page behind its bars and reports how much they cover: read it once
+  // (the page may load after the last report), then take every later change (focus mode, rotation).
+  useEffect(() => {
+    const android = bridge();
+    if (!android?.getSafeArea) return;
+    const [top, bottom] = android.getSafeArea().split(",").map(Number);
+    applySafeArea(top, bottom);
+    const win = window as SafeAreaWindow;
+    win.__kafiSafeArea = applySafeArea;
+    return () => {
+      delete win.__kafiSafeArea;
+    };
+  }, []);
+
   useEffect(() => {
     const raw = getComputedStyle(document.documentElement).getPropertyValue("--bg-canvas");
     const color = toHexColor(raw);

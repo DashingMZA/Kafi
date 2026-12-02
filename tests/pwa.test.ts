@@ -68,7 +68,8 @@ describe("PWA manifest and SW routing", () => {
     expect(manifest.name).toContain("Kafi");
     expect(manifest.short_name).toBe("Kafi");
     expect(manifest.display).toBe("standalone");
-    expect(manifest.theme_color).toBe("#136f5a");
+    // Chrome paints an installed app's navigation bar in this colour and cannot change it per theme.
+    expect(manifest.theme_color).toBe("#14181b");
     expect(manifest.icons.length).toBeGreaterThan(0);
 
     for (const icon of manifest.icons) {

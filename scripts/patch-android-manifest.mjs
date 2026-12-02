@@ -17,7 +17,7 @@ const REQUIRED_PERMISSIONS = [
 ];
 
 const MARKER = "KafiAndroid";
-const PATCH_VERSION_MARKER = "setImmersive";
+const PATCH_VERSION_MARKER = "getSafeArea";
 const WORK_RUNTIME_DEP = 'implementation("androidx.work:work-runtime:2.10.0")';
 const PROGUARD_MARKER = "# Kafi WorkManager, Room, and WebView JS bridge keep rules";
 const PROGUARD_RULES = `
@@ -59,7 +59,9 @@ const FILE_PATHS_XML = `<?xml version="1.0" encoding="utf-8"?>
 
 /**
  * Rewrites the generated MainActivity to:
- * 1. Apply system-bar and cutout insets so scrolled content never bleeds behind the notification bar.
+ * 1. Draw the page behind the status and navigation bars (edge to edge) and hand their heights to the
+ *    page as --safe-top / --safe-bottom, so only the controls step around them. Side insets
+ *    (cutouts, a landscape navigation bar) and the keyboard are still padded natively.
  * 2. Expose window.KafiAndroid (setKeepAwake, setBackIntercept, setPlaybackActive,
  *    setSystemBars, setImmersive, downloadAndInstallApk, installCachedApk).
  * 3. Keep the WebView's JavaScript running in the background while murottal plays: wry calls
@@ -109,6 +111,8 @@ import java.util.concurrent.TimeUnit
 class MainActivity : TauriActivity() {
   private var webViewRef: WebView? = null
   @Volatile private var playbackActive = false
+  @Volatile private var safeTopDp = 0f
+  @Volatile private var safeBottomDp = 0f
   private val backCallback = object : OnBackPressedCallback(false) {
     override fun handleOnBackPressed() {
       webViewRef?.evaluateJavascript("window.__kafiHandleBack?.()", null)
@@ -124,7 +128,12 @@ class MainActivity : TauriActivity() {
         WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
       )
       val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
-      v.setPadding(bars.left, bars.top, bars.right, maxOf(bars.bottom, ime.bottom))
+      val keyboardOpen = ime.bottom > bars.bottom
+      v.setPadding(bars.left, 0, bars.right, if (keyboardOpen) ime.bottom else 0)
+      val density = resources.displayMetrics.density
+      safeTopDp = bars.top / density
+      safeBottomDp = if (keyboardOpen) 0f else bars.bottom / density
+      pushSafeArea()
       WindowInsetsCompat.CONSUMED
     }
     scheduleUpdateWorker()
@@ -208,6 +217,14 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  /** Tells the page how much of the top and bottom the system bars cover (see getSafeArea). */
+  private fun pushSafeArea() {
+    webViewRef?.evaluateJavascript(
+      "window.__kafiSafeArea?.(\${safeTopDp}, \${safeBottomDp})",
+      null
+    )
+  }
+
   override fun onWebViewCreate(webView: WebView) {
     webViewRef = webView
     // The notification's "Jeda" button pauses murottal in the page.
@@ -258,6 +275,10 @@ class MainActivity : TauriActivity() {
   }
 
   inner class KafiBridge {
+    /** "top,bottom" in CSS pixels, for a page that loads after the insets were last pushed. */
+    @JavascriptInterface
+    fun getSafeArea(): String = "\${safeTopDp},\${safeBottomDp}"
+
     /**
      * Paints the strips behind the transparent status and navigation bars in the page's own
      * background and picks dark or light bar icons to match, so the bars read as part of the app.
