@@ -4,7 +4,7 @@ import type { SilenceBounds } from "./audio-trim";
 export type RepeatCount = 1 | 2 | 3 | 5 | number;
 
 export const REPEAT_OPTIONS: readonly RepeatCount[] = [1, 2, 3, 5, Infinity];
-export const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5] as const;
+export const SPEED_OPTIONS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 
 /**
  * How far playback runs before it stops or loops. "continue" plays on to the end of the Quran;

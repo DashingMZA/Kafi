@@ -18,6 +18,12 @@ export interface AudioDockProps {
   downloadProgress: { done: number; total: number } | null;
   isSurahDownloaded: boolean;
   onTogglePlay: () => void;
+  /** Pauses without toggling (the stop button and the sleep timer). */
+  onPause?: () => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  onSetRepeat: (count: RepeatCount) => void;
+  onSetSpeed: (rate: number) => void;
   /** Playhead position within the loaded ayah, 0 to 1 (see AudioController.getProgress). */
   getProgress?: () => number;
   onChangeReciter: (reciterId: string) => void;
@@ -54,6 +60,11 @@ export function AudioDock({
   downloadProgress,
   isSurahDownloaded,
   onTogglePlay,
+  onPause,
+  onPrev,
+  onNext,
+  onSetRepeat,
+  onSetSpeed,
   getProgress,
   onChangeReciter,
   onCycleRepeat,
@@ -121,6 +132,31 @@ export function AudioDock({
     : resumable
       ? tr(`Lanjutkan ${surahName} ayat ${ayahNum}`, `Resume ${surahName} ayah ${ayahNum}`)
       : tr(`Putar dari ${surahName} ayat ${ayahNum}`, `Play from ${surahName} ayah ${ayahNum}`);
+  // Listening (playing, or paused partway) turns the pill into the player: what plays and how. Tilawah and
+  // Tasmi' step aside until the stop button or the end of playback brings them back.
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => {
+    if (busy) setDismissed(false);
+  }, [busy]);
+  const listening = !dismissed && (busy || resumable);
+
+  // Sleep timer: pause after the chosen minutes.
+  const [sleepMinutes, setSleepMinutes] = useState<number | null>(null);
+  useEffect(() => {
+    if (sleepMinutes === null) return;
+    const id = window.setTimeout(() => {
+      onPause?.();
+      setSleepMinutes(null);
+    }, sleepMinutes * 60_000);
+    return () => window.clearTimeout(id);
+  }, [sleepMinutes, onPause]);
+
+  const stop = () => {
+    if (busy) onPause?.();
+    setDismissed(true);
+    setMenuOpen(false);
+  };
+
   const playPhase = audioState.isLoading ? "loading" : busy ? "playing" : resumable ? "paused" : "idle";
   const isDownloading = downloadProgress !== null;
   const activeReciter = reciters.find((r) => r.id === audioState.reciterId) ?? reciters[0];
@@ -128,7 +164,7 @@ export function AudioDock({
   return (
     <div className="audio-dock-zone">
       <section
-        className={`audio-dock ${hidden ? "audio-dock--hidden" : ""}`}
+        className={`audio-dock ${hidden ? "audio-dock--hidden" : ""} ${listening ? "audio-dock--listening" : ""}`}
         aria-label={tr("Pemutar Murottal", "Audio Player")}
       >
         <div className="audio-dock__info">
@@ -138,14 +174,12 @@ export function AudioDock({
             onClick={onOpenStudy}
             title={tr("Buka Terjemahan, Tafsir & Catatan", "Open Translation, Tafsir & Notes")}
           >
-            {/* Which ayah is playing (or plays next). Narrow phones drop the surah, which the top bar names. */}
+            {/* Which ayah plays (or plays next). While listening the surah always shows; idle on a narrow
+              phone it gives way to Tilawah and Tasmi', and the top bar names it. */}
             <span className="audio-dock__ayah-title">
-              <span className="audio-dock__title-full">
-                {surahName} : {ayahNum}
-              </span>
-              <span className="audio-dock__title-short">{tr(`Ayat ${ayahNum}`, `Ayah ${ayahNum}`)}</span>
+              <span className="audio-dock__title-surah">{surahName}</span>
+              <span className="audio-dock__title-ayah">{tr(`Ayat ${ayahNum}`, `Ayah ${ayahNum}`)}</span>
             </span>
-            {resumable && <span className="audio-dock__paused-tag">{tr("Dijeda", "Paused")}</span>}
           </button>
 
           {audioState.error ? (
@@ -156,6 +190,11 @@ export function AudioDock({
             <span className="audio-dock__sub-status">{tr("Tirukan…", "Repeat…")}</span>
           ) : audioState.isBismillah ? (
             <span className="audio-dock__sub-status">Basmalah</span>
+          ) : resumable && listening ? (
+            <span className="audio-dock__sub-status audio-dock__sub-status--paused">
+              {tr("Dijeda", "Paused")}
+              {activeReciter && <span className="audio-dock__sub-reciter">{activeReciter.name}</span>}
+            </span>
           ) : (
             activeReciter && (
               <button
@@ -191,7 +230,21 @@ export function AudioDock({
         </div>
 
         {/* On phones Tilawah and Tasmi' share the player's row, so the page keeps that height. */}
-        <CoreModes variant="dock" onStartTilawah={onStartTilawah} onOpenTasmi={onOpenTasmi} />
+        {!listening && <CoreModes variant="dock" onStartTilawah={onStartTilawah} onOpenTasmi={onOpenTasmi} />}
+
+        {listening && (
+          <button
+            type="button"
+            className="audio-dock__stop-btn"
+            onClick={stop}
+            aria-label={tr("Berhenti mendengarkan", "Stop listening")}
+            title={tr("Berhenti mendengarkan", "Stop listening")}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        )}
 
         <div className="audio-dock__transport">
           <button
@@ -255,12 +308,14 @@ export function AudioDock({
             }}
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
-            aria-label={tr("Mode putar, ulang ayat, dan kecepatan", "Playback mode, repeat, and speed")}
-            title={tr("Mode putar: ulang surah, halaman, juz, ulang ayat, dan kecepatan", "Playback mode: loop surah, page, juz, repeat, and speed")}
+            aria-label={tr("Pengaturan putar", "Playback settings")}
+            title={tr("Pengaturan putar: cakupan, ulang, kecepatan, timer, qari", "Playback settings: scope, repeat, speed, timer, reciter")}
           >
-            <svg className="audio-dock__pill-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M4 7h11M4 12h11M4 17h7" />
-              <path d="m17 14 4 3-4 3z" fill="currentColor" />
+            {/* Sliders: the settings of how it plays. */}
+            <svg className="audio-dock__pill-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+              <circle cx="15" cy="7" r="2" />
+              <circle cx="9" cy="17" r="2" />
             </svg>
             <span className="audio-dock__pill-text">{scopeLabel(audioState.scope, lang)}</span>
           </button>
@@ -352,8 +407,18 @@ export function AudioDock({
           ayahCount={surahAyahCount}
           activeAyah={activeAyah}
           onChange={onChangeScope}
-          onCycleRepeat={onCycleRepeat}
-          onCycleSpeed={onCycleSpeed}
+          onSetRepeat={onSetRepeat}
+          onSetSpeed={onSetSpeed}
+          reciters={reciters}
+          reciterId={audioState.reciterId}
+          onChangeReciter={onChangeReciter}
+          sleepMinutes={sleepMinutes}
+          onChangeSleep={setSleepMinutes}
+          onPrev={onPrev}
+          onNext={onNext}
+          isSurahDownloaded={isSurahDownloaded}
+          downloadProgress={downloadProgress}
+          onDownloadSurah={onDownloadSurah}
           onToggleTalaqqi={(enabled) => onToggleTalaqqi?.(enabled)}
           wordAudioHighlight={wordAudioHighlight}
           onToggleWordAudioHighlight={onToggleWordAudioHighlight}

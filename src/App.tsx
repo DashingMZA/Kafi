@@ -2741,6 +2741,11 @@ export function App({
         onChangeReciter={handleChangeReciter}
         onCycleRepeat={handleCycleRepeat}
         onCycleSpeed={handleCycleSpeed}
+        onSetRepeat={audioController.setRepeat}
+        onSetSpeed={audioController.setSpeed}
+        onPause={audioController.pause}
+        onPrev={() => void audioController.prev()}
+        onNext={() => void audioController.next()}
         onChangeScope={handleChangeScope}
         onToggleTalaqqi={handleToggleTalaqqi}
         wordAudioHighlight={wordAudioHighlight}
