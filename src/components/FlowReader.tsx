@@ -746,6 +746,7 @@ export function FlowReader({
         playingAyah === ayah ? "glyph-word--playing" : "",
         isPlayingWord || isReadingWord ? "glyph-word--playing-word" : "",
         isReadingWord ? "glyph-word--reading" : "",
+                isRecitedWord && !isReadingWord ? "glyph-word--recited" : "",
         blurred && isRecitedWord && !wordBlurred ? "glyph-word--read-reveal" : "",
         mistake ? "glyph-word--mistake" : "",
         wordBlurred ? "glyph-word--blurred" : "",

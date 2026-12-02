@@ -788,10 +788,13 @@ export function App({
     [glyphAyahs, rightPage, leftPage],
   );
 
+  // With read-along on, the recited glyphs carry the highlight, so the whole ayah is not tinted.
+  const tasmiAyahHighlight =
+    tasmiActive && !userData.settings.tasmiReadAlong ? (tasmiState?.activeAyah ?? null) : null;
   const effectivePlayingAyah =
     playingAyah ??
     (tasmiActive
-      ? (tasmiState?.activeAyah ?? errorDrill?.ayah ?? randomPrompt?.ayah ?? null)
+      ? (tasmiAyahHighlight ?? errorDrill?.ayah ?? randomPrompt?.ayah ?? null)
       : audioState.currentAyah);
   const isAudioOnVisiblePage = isAyahOnVisiblePages(audioState.currentAyah);
 
