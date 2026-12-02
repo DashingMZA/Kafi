@@ -337,7 +337,6 @@ export function FlowReader({
 
   const [hoveredAyah, setHoveredAyah] = useState<AyahKey | null>(null);
   const [hoveredWord, setHoveredWord] = useState<string | null>(null);
-  const [pickedWord, setPickedWord] = useState<string | null>(null);
   const [fontMenuOpen, setFontMenuOpen] = useState(false);
   const fontBtnRef = useRef<HTMLButtonElement>(null);
   const fontPopoverRef = useRef<HTMLDivElement>(null);
@@ -687,7 +686,6 @@ export function FlowReader({
         ? { key: `${pageNum}:${wordKey}`, translation: info.translation, transliteration: info.transliteration }
         : undefined;
     setTip(null);
-    setPickedWord(wordKey);
     onSelectAyah(ayah, el.getBoundingClientRect(), selectedWord);
     return true;
   };
@@ -740,8 +738,8 @@ export function FlowReader({
         prevAyah !== ayah ? "glyph-word--run-start" : "",
         nextAyah !== ayah ? "glyph-word--run-end" : "",
         hl ? `glyph-word--hl-${hl}` : "",
-        (wordTranslation ? hoveredWord === wordKey : hoveredAyah === ayah) ? "glyph-word--hovered" : "",
-        (wordTranslation ? selectedAyah === ayah && pickedWord === wordKey : selectedAyah === ayah)
+        !selectedAyah && (wordTranslation ? hoveredWord === wordKey : hoveredAyah === ayah) ? "glyph-word--hovered" : "",
+        selectedAyah === ayah
           ? "glyph-word--selected"
           : "",
         locatedAyah === ayah ? "glyph-word--located" : "",

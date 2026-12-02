@@ -810,7 +810,10 @@ export function App({
     playingAyah ??
     (tasmiActive
       ? (tasmiAyahHighlight ?? errorDrill?.ayah ?? randomPrompt?.ayah ?? null)
-      : audioState.currentAyah);
+      : // Only while it sounds: a paused ayah's tint would read as a second, stray highlight.
+        audioState.isPlaying || audioState.isLoading || audioState.isTalaqqiPause
+        ? audioState.currentAyah
+        : null);
   const isAudioOnVisiblePage = isAyahOnVisiblePages(audioState.currentAyah);
 
   const playTargetAyah = useMemo<AyahKey>(() => {

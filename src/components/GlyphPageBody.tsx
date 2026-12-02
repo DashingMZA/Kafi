@@ -67,7 +67,6 @@ export function GlyphPageBody({
   const [hoveredAyah, setHoveredAyah] = useState<AyahKey | null>(null);
   /** Word under the pointer / last tapped, as "line-index"; used when translation mode highlights single words. */
   const [hoveredWord, setHoveredWord] = useState<string | null>(null);
-  const [pickedWord, setPickedWord] = useState<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [words, setWords] = useState<PageWords | null>(null);
   const [tip, setTip] = useState<{ code: string; rect: DOMRect; word?: string; touch?: boolean } | null>(
@@ -236,7 +235,6 @@ export function GlyphPageBody({
         ? { key: `${data.page}:${wordKey}`, translation: info.translation, transliteration: info.transliteration }
         : undefined;
     setTip(null);
-    setPickedWord(wordKey);
     onSelectAyah(ayah, el.getBoundingClientRect(), selectedWord);
     return true;
   };
@@ -361,12 +359,10 @@ export function GlyphPageBody({
                 prevAyah !== ayah ? "glyph-word--run-start" : "",
                 nextAyah !== ayah ? "glyph-word--run-end" : "",
                 hl ? `glyph-word--hl-${hl}` : "",
-                (wordTranslation ? hoveredWord === wordKey : hoveredAyah === ayah)
+                !selectedAyah && (wordTranslation ? hoveredWord === wordKey : hoveredAyah === ayah)
                   ? "glyph-word--hovered"
                   : "",
-                (wordTranslation
-                  ? selectedAyah === ayah && pickedWord === wordKey
-                  : selectedAyah === ayah)
+                selectedAyah === ayah
                   ? "glyph-word--selected"
                   : "",
                 locatedAyah === ayah ? "glyph-word--located" : "",
@@ -405,7 +401,6 @@ export function GlyphPageBody({
                     event.preventDefault();
                     event.stopPropagation();
                     setTip(null);
-                    setPickedWord(wordKey);
                     const info = wordTranslation ? words?.get(lookupCode) : undefined;
                     const selectedWord: SelectedWord | undefined =
                       info && info.translation
