@@ -64,6 +64,7 @@ import {
   parseSyncConfig,
   mergeUserData,
   SYNC_CONFIG_KEY,
+  DEFAULT_SYNC_WORKER_URL,
   syncUserData,
 } from "./services/sync-service";
 import {
@@ -115,6 +116,7 @@ import {
 import { StudyDrawer } from "./components/StudyDrawer";
 import { TranslationReader } from "./components/TranslationReader";
 import { SyncModal } from "./components/SyncModal";
+import { completeGoogleSignIn, isGoogleCallback } from "./services/google-auth";
 import { TasmiSheet } from "./components/TasmiSheet";
 import { TasmiGuide } from "./components/TasmiGuide";
 import { TajweedGuide } from "./components/TajweedGuide";
@@ -501,6 +503,21 @@ export function App({
     [userStore, audioController, platform, showToast, trApp],
   );
 
+  // Google sends the browser back to /auth/callback after "Sign in with Google". Take the URL once
+  // and put the address back to the app's root before anything else reads it.
+  const googleCallbackRef = useRef<URL | null>(null);
+  if (googleCallbackRef.current === null && typeof window !== "undefined") {
+    try {
+      const here = new URL(window.location.href);
+      if (isGoogleCallback(here)) {
+        googleCallbackRef.current = here;
+        window.history.replaceState({}, "", "/");
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   // Open Halaqah modal automatically when launched from an invite link (?halaqah=HLQ-XXXX-XXXX)
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -529,6 +546,26 @@ export function App({
         audioController.setReciter(loaded.settings.reciterId);
 
         const cfg = parseSyncConfig(rawSync);
+        const googleReturn = googleCallbackRef.current;
+        if (googleReturn) {
+          googleCallbackRef.current = null;
+          setSyncOpen(true);
+          setSyncing(true);
+          setSyncError(null);
+          const workerUrl = cfg?.workerUrl || DEFAULT_SYNC_WORKER_URL;
+          void completeGoogleSignIn(googleReturn, workerUrl, cfg?.code ?? null)
+            .then(({ syncCode, email }) => {
+              setSyncing(false);
+              return executeSync({ code: syncCode, workerUrl, googleEmail: email }, loaded, false);
+            })
+            .catch((err: unknown) => {
+              if (!mountedRef.current) return;
+              setSyncing(false);
+              setSyncError(err instanceof Error ? err.message : String(err));
+              if (cfg) setSyncConfig(cfg);
+            });
+          return;
+        }
         if (cfg) {
           setSyncConfig(cfg);
           if (typeof navigator === "undefined" || navigator.onLine !== false) {

@@ -204,6 +204,8 @@ export interface SyncConfig {
   code: string;
   workerUrl: string;
   lastSyncedAt?: string;
+  /** Set when the code came from signing in with Google: the account it belongs to. */
+  googleEmail?: string;
 }
 
 export interface HalaqahMembership {

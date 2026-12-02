@@ -368,6 +368,7 @@ export function parseSyncConfig(raw: string | null): SyncConfig | null {
       code: parsed.code,
       workerUrl: parsed.workerUrl,
       lastSyncedAt: typeof parsed.lastSyncedAt === "string" ? parsed.lastSyncedAt : undefined,
+      ...(typeof parsed.googleEmail === "string" ? { googleEmail: parsed.googleEmail } : {}),
     };
   } catch {
     return null;
