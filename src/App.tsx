@@ -1437,7 +1437,9 @@ export function App({
         };
 
         if (mode === "free" && passage && tilawaController.startFollow) {
-          await tilawaController.startFollow(passage, onEvent);
+          await tilawaController.startFollow(passage, onEvent, {
+            judge: userDataRef.current.settings.tilawahCheckTajweed,
+          });
         } else if (mode === "free") {
           await tilawaController.startFree(onEvent);
         } else if (passage) {
@@ -1877,10 +1879,12 @@ export function App({
         persistUser(userStore.addTilawahHistory(record));
       }
       const ayahs = span?.count ?? 0;
+      const marks = finalState.confirmedMistakes.length;
+      const marked = marks > 0 ? trApp(` · ${marks} kata ditandai`, ` · ${marks} ${marks === 1 ? "word" : "words"} marked`) : "";
       showToast(
-        ayahs > 0
+        (ayahs > 0
           ? trApp(`Tilawah selesai · ${ayahs} ayat`, `Tilawah finished · ${ayahs} ${ayahs === 1 ? "ayah" : "ayahs"}`)
-          : trApp("Tilawah selesai", "Tilawah finished"),
+          : trApp("Tilawah selesai", "Tilawah finished")) + marked,
       );
     }
   }, [stopPromptAudio, errorDrill, tilawaController, userStore, persistUser, showToast, trApp, clearModalReturn]);
@@ -3109,6 +3113,13 @@ export function App({
             ? (engine) => persistUser(userStore.updateSettings({ tilawahEngine: engine }))
             : undefined
         }
+        checkTajweed={userData.settings.tilawahCheckTajweed}
+        onChangeCheckTajweed={
+          tajweedAvailable
+            ? (check) => persistUser(userStore.updateSettings({ tilawahCheckTajweed: check }))
+            : undefined
+        }
+        tajweedWebOnly={isTauriDesktop()}
         onClose={() => setTilawahSheetOpen(false)}
         onCancelLoad={handleCancelModelLoad}
         onStart={(passage) => {

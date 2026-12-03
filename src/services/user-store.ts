@@ -56,6 +56,7 @@ export const DEFAULT_USER_DATA: UserData = {
     tasmiReadAlong: true,
     tasmiEngine: "tilawa",
     tilawahEngine: "tilawa",
+    tilawahCheckTajweed: false,
     talaqqiCheck: true,
     tajweed: false,
     letterStyle: "1441",
@@ -147,6 +148,8 @@ export function normalizeUserData(raw: unknown): UserData {
       typeof rawSettings.tasmiReadAlong === "boolean" ? rawSettings.tasmiReadAlong : defaults.tasmiReadAlong,
     tasmiEngine: rawSettings.tasmiEngine === "tajweedformer" ? "tajweedformer" : "tilawa",
     tilawahEngine: rawSettings.tilawahEngine === "tajweedformer" ? "tajweedformer" : "tilawa",
+    tilawahCheckTajweed:
+      typeof rawSettings.tilawahCheckTajweed === "boolean" ? rawSettings.tilawahCheckTajweed : defaults.tilawahCheckTajweed,
     talaqqiCheck: typeof rawSettings.talaqqiCheck === "boolean" ? rawSettings.talaqqiCheck : defaults.talaqqiCheck,
     tajweed: typeof rawSettings.tajweed === "boolean" ? rawSettings.tajweed : defaults.tajweed,
     // Saved before letter styles existed: tajweed on meant the 1441 letters, off meant 1405.

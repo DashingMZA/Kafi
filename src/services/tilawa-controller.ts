@@ -27,7 +27,12 @@ export interface TilawaController {
    * Tilawah from a chosen ayah: follow the place onward and judge nothing. An engine that can find its
    * place anywhere (Tilawa) leaves this out and Tilawah uses startFree.
    */
-  startFollow?(passage: DeclaredPassage, onEvent: (e: EngineEvent) => void): Promise<void>;
+  /** Follow from a chosen ayah; `judge` also reads the take once it ends (TajweedFormer only). */
+  startFollow?(
+    passage: DeclaredPassage,
+    onEvent: (e: EngineEvent) => void,
+    options?: { judge?: boolean },
+  ): Promise<void>;
   stop(): Promise<CheckerEvent[]>;
   dispose(): void;
 }
