@@ -20,6 +20,11 @@ export interface TilawahSheetProps {
   /** The engine that follows Tilawah; the choice shows only when both are offered. */
   engine?: TasmiEngine;
   onChangeEngine?: (engine: TasmiEngine) => void;
+  /** With TajweedFormer: read the take once it ends and mark what was heard differently. */
+  checkTajweed?: boolean;
+  onChangeCheckTajweed?: (check: boolean) => void;
+  /** This is a native app, where TajweedFormer is not offered: say the check is on the web version. */
+  tajweedWebOnly?: boolean;
   onClose: () => void;
   onCancelLoad: () => void;
   /** Start reading from this ayah onward, to the end of its surah. */
@@ -56,6 +61,9 @@ export function TilawahSheet({
   error,
   engine = "tilawa",
   onChangeEngine,
+  checkTajweed = false,
+  onChangeCheckTajweed,
+  tajweedWebOnly = false,
   onClose,
   onCancelLoad,
   onStart,
@@ -259,6 +267,54 @@ export function TilawahSheet({
                   "Tilawa recognizes the ayah wherever you start reading, so you can also move to another surah.",
                 )}
           </p>
+
+          {engine === "tajweedformer" && onChangeCheckTajweed && (
+            <>
+              <div className="tasmi-sheet__inline">
+                <span className="tasmi-sheet__label">{tr("Tajwid", "Tajweed")}</span>
+                <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Cek tajwid", "Tajweed check")}>
+                  {(
+                    [
+                      [false, tr("Tidak dicek", "Not checked")],
+                      [true, tr("Dicek", "Checked")],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <button
+                      key={String(value)}
+                      type="button"
+                      role="radio"
+                      disabled={isBusy}
+                      aria-checked={checkTajweed === value}
+                      className={`app-menu__seg ${checkTajweed === value ? "app-menu__seg--active" : ""}`}
+                      onClick={() => onChangeCheckTajweed(value)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="tasmi-sheet__option-scope">
+                {checkTajweed
+                  ? tr(
+                      "Setelah kamu berhenti, TajweedFormer membaca ulang bacaanmu dan menandai kata yang terdengar berbeda dari teks ayat. Cek tajwid hanya ada di Kafi versi web, belum di aplikasi Android dan desktop.",
+                      "When you stop, TajweedFormer reads your recitation again and marks words that sounded different from the ayah's text. The tajweed check is only on Kafi's web version, not yet in the Android and desktop apps.",
+                    )
+                  : tr(
+                      "Cek tajwid hanya ada di Kafi versi web, belum di aplikasi Android dan desktop.",
+                      "The tajweed check is only on Kafi's web version, not yet in the Android and desktop apps.",
+                    )}
+              </p>
+            </>
+          )}
+
+          {tajweedWebOnly && (
+            <p className="tasmi-sheet__option-scope">
+              {tr(
+                "Ingin bacaanmu dicek tajwidnya? Fitur ini hanya ada di Kafi versi web. Buka Kafi di browser HP atau komputer, lalu pilih mesin TajweedFormer.",
+                "Want your tajweed checked? This is only on Kafi's web version. Open Kafi in a phone or computer browser, then pick the TajweedFormer engine.",
+              )}
+            </p>
+          )}
 
           {loadingProgress && (
             <div className="tasmi-sheet__progress" role="status" aria-live="polite">

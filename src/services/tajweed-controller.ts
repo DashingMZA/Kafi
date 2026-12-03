@@ -16,7 +16,8 @@ import { feedbackForTake } from "./tajweed-feedback";
 /**
  * Tasmi' and Tilawah with Quran Lab's TajweedFormer instead of Tilawa: the same calls as the Tilawa
  * controller. TajweedFormer cannot find its place anywhere in the Quran, so its Tilawah starts from an
- * ayah the learner picks (startFollow) and only follows the place: nothing is judged there.
+ * ayah the learner picks (startFollow). It only follows the place unless the learner asked for the
+ * tajweed check; then the take is read like a Tasmi' take once it ends.
  *
  * The SDK runs the model inside Quran Lab's frame on the page: it hears and reports what it heard.
  * While the learner recites, tajweed-tracker.ts follows the place from that (no judgement). Once the
@@ -279,7 +280,7 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
 
     startMemorization: (passage, onEvent) => start(passage, onEvent, true),
 
-    startFollow: (passage, onEvent) => start(passage, onEvent, false),
+    startFollow: (passage, onEvent, options) => start(passage, onEvent, options?.judge === true),
 
     stop,
 
@@ -391,11 +392,11 @@ export function createEngineSwitch(
       await switchTo(engine);
       await engine.startMemorization(passage, onEvent);
     },
-    async startFollow(passage, onEvent) {
+    async startFollow(passage, onEvent, options) {
       const engine = pick("tilawah");
       await switchTo(engine);
       // Tilawa finds its own place, so the chosen ayah only decides where the page opens.
-      if (engine.startFollow) await engine.startFollow(passage, onEvent);
+      if (engine.startFollow) await engine.startFollow(passage, onEvent, options);
       else await engine.startFree(onEvent);
     },
     stop() {

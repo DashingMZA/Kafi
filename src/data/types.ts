@@ -125,6 +125,8 @@ export interface AppSettings {
   tasmiEngine: TasmiEngine;
   /** Which engine follows Tilawah; TajweedFormer starts from a chosen ayah, Tilawa finds its place anywhere. */
   tilawahEngine: TasmiEngine;
+  /** With TajweedFormer, read each Tilawah take with the engine once it ends and mark what was heard differently. */
+  tilawahCheckTajweed: boolean;
   /** In talaqqi, listen to the learner's turn after each ayah and note what was heard. */
   talaqqiCheck: boolean;
   /** Color the letters by tajweed rule; only the 1441 letters carry the colors, so it implies them. */
