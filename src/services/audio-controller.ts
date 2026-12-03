@@ -1,5 +1,6 @@
 import type { AyahKey, SurahInfo } from "../data/types";
 import type { SilenceBounds } from "./audio-trim";
+import { claimPlaybackSession } from "../platform/audio-session";
 
 export type RepeatCount = 1 | 2 | 3 | 5 | number;
 
@@ -582,6 +583,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
 
   async function playAyah(surah: number, ayah: number, withBismillah = false): Promise<void> {
     if (disposed) return;
+    claimPlaybackSession();
 
     const seq = ++requestSeq;
     clearTalaqqiTimer();
@@ -724,6 +726,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       return;
     }
     if (!state.currentAyah) return;
+    claimPlaybackSession();
 
     const expectedKey = `${state.reciterId}:${state.currentAyah}`;
     if (audio.src && loadedKey === expectedKey) {
