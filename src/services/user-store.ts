@@ -3,6 +3,8 @@ import type {
   AppSettings,
   AyahKey,
   BookmarkEvent,
+  ExcusedDay,
+  ExcuseReason,
   HalaqahMembership,
   HifzBlurLevel,
   HighlightColor,
@@ -19,6 +21,7 @@ import type { PlatformAdapter } from "../platform/types";
 import { murajaahCardId } from "./murajaah-srs";
 
 export const USER_DATA_KEY = "kafi:user";
+const VALID_EXCUSES = new Set<ExcuseReason>(["haid", "sakit", "safar", "lain"]);
 /** Per-ayah manual hide ("Sembunyikan ayat ini") expires after 15 minutes of inactivity. */
 export const HIDDEN_AYAH_TTL_MS = 15 * 60 * 1000;
 
@@ -53,6 +56,7 @@ export const DEFAULT_USER_DATA: UserData = {
     tasmiReadAlong: true,
     tasmiEngine: "tilawa",
     tilawahEngine: "tilawa",
+    talaqqiCheck: true,
     tajweed: false,
     letterStyle: "1441",
     mistakeSound: false,
@@ -143,6 +147,7 @@ export function normalizeUserData(raw: unknown): UserData {
       typeof rawSettings.tasmiReadAlong === "boolean" ? rawSettings.tasmiReadAlong : defaults.tasmiReadAlong,
     tasmiEngine: rawSettings.tasmiEngine === "tajweedformer" ? "tajweedformer" : "tilawa",
     tilawahEngine: rawSettings.tilawahEngine === "tajweedformer" ? "tajweedformer" : "tilawa",
+    talaqqiCheck: typeof rawSettings.talaqqiCheck === "boolean" ? rawSettings.talaqqiCheck : defaults.talaqqiCheck,
     tajweed: typeof rawSettings.tajweed === "boolean" ? rawSettings.tajweed : defaults.tajweed,
     // Saved before letter styles existed: tajweed on meant the 1441 letters, off meant 1405.
     letterStyle:
@@ -188,6 +193,21 @@ export function normalizeUserData(raw: unknown): UserData {
     for (const [key, val] of Object.entries(raw.hiddenAyahs)) {
       if (key.includes(":") && isPlainObject(val) && typeof val.on === "boolean" && typeof val.at === "string") {
         hiddenAyahs[key as AyahKey] = { on: val.on, at: val.at };
+      }
+    }
+  }
+
+  const excusedDays: Record<string, ExcusedDay> = {};
+  if (isPlainObject(raw.excusedDays)) {
+    for (const [key, val] of Object.entries(raw.excusedDays)) {
+      if (
+        /^\d{4}-\d{2}-\d{2}$/.test(key) &&
+        isPlainObject(val) &&
+        typeof val.on === "boolean" &&
+        typeof val.at === "string" &&
+        VALID_EXCUSES.has(val.reason as ExcuseReason)
+      ) {
+        excusedDays[key] = { on: val.on, reason: val.reason as ExcuseReason, at: val.at };
       }
     }
   }
@@ -345,6 +365,7 @@ export function normalizeUserData(raw: unknown): UserData {
     ...(deletedMurajaahIds.length > 0 ? { deletedMurajaahIds } : {}),
     ...(Object.keys(archivedMurajaah).length > 0 ? { archivedMurajaah } : {}),
     ...(halaqahs.length > 0 ? { halaqahs } : {}),
+    ...(Object.keys(excusedDays).length > 0 ? { excusedDays } : {}),
     updatedAt,
     settingsUpdatedAt,
   };
@@ -366,6 +387,7 @@ export interface UserStore {
   setHighlight(ayah: AyahKey, color: HighlightColor | null): Promise<UserData>;
   setAyahHidden(ayah: AyahKey, hidden: boolean): Promise<UserData>;
   pruneExpiredHiddenAyahs(nowMs?: number): Promise<UserData>;
+  setExcusedDay(dateKey: string, reason: ExcuseReason | null): Promise<UserData>;
   setNote(ayah: AyahKey, text: string): Promise<UserData>;
   updateSettings(patch: Partial<AppSettings>): Promise<UserData>;
   setLastPage(page: number): Promise<UserData>;
@@ -505,6 +527,16 @@ export function createUserStore(platform: PlatformAdapter): UserStore {
         ...current,
         tasmiHistory: [record, ...current.tasmiHistory],
       }));
+    },
+    setExcusedDay(dateKey: string, reason: ExcuseReason | null) {
+      return mutate((current) => {
+        const prev = current.excusedDays?.[dateKey];
+        const at = new Date().toISOString();
+        const event: ExcusedDay = reason
+          ? { on: true, reason, at }
+          : { on: false, reason: prev?.reason ?? "lain", at };
+        return { ...current, excusedDays: { ...(current.excusedDays ?? {}), [dateKey]: event } };
+      });
     },
     addTilawahHistory(record: TilawahSessionRecord) {
       return mutate((current) => ({

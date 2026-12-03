@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import type {
   AyahKey,
   Catalog,
+  ExcusedDay,
+  ExcuseReason,
   HalaqahMembership,
   MurajaahCard,
   MushafMap,
@@ -10,8 +12,10 @@ import type {
 } from "../data/types";
 import type { GlyphPageLoader } from "../services/glyph-pages";
 import {
+  activeExcusedDays,
   computeHafalanProgress,
   computeHafalanStreak,
+  toLocalDateKey,
   type HafalanStatus,
 } from "../services/hafalan-stats";
 import { extractDrillAyahs, formatDueLabel, murajaahCardId } from "../services/murajaah-srs";
@@ -60,6 +64,9 @@ export interface TasmiSummaryModalProps {
   onDeleteHistory?: (id: string) => void;
   onToggleArchiveHistory?: (id: string, archived: boolean) => void;
   onSubmitToHalaqah?: (membership: HalaqahMembership, record: TasmiSessionRecord) => Promise<void>;
+  /** Days marked excused (haid, sakit, safar): they pause the streak without breaking it. */
+  excusedDays?: Record<string, ExcusedDay>;
+  onSetExcusedDay?: (dateKey: string, reason: ExcuseReason | null) => void;
 }
 
 interface QcfGlyph {
@@ -189,6 +196,8 @@ export function TasmiSummaryModal({
   onDeleteHistory,
   onToggleArchiveHistory,
   onSubmitToHalaqah,
+  excusedDays,
+  onSetExcusedDay,
 }: TasmiSummaryModalProps) {
   const { lang, isEn, tr } = useI18n();
   const errorClassLabels = isEn ? ERROR_CLASS_LABELS_EN : ERROR_CLASS_LABELS;
@@ -214,7 +223,13 @@ export function TasmiSummaryModal({
 
   useBackClose(Boolean(open && !summaryOnly && popupRecord), () => setPopupRecord(null));
 
-  const streak = useMemo(() => computeHafalanStreak(history, undefined, lang), [history, lang]);
+  const excusedSet = useMemo(() => activeExcusedDays(excusedDays), [excusedDays]);
+  const streak = useMemo(
+    () => computeHafalanStreak(history, undefined, lang, excusedSet),
+    [history, lang, excusedSet],
+  );
+  const todayKey = toLocalDateKey(Date.now());
+  const todayExcuse = excusedDays?.[todayKey]?.on ? excusedDays[todayKey].reason : null;
   const progressMap = useMemo(() => {
     if (!catalog || !mushafMap || tab !== "progress") return null;
     return computeHafalanProgress(murajaahCards, history, catalog, mushafMap);
@@ -367,11 +382,15 @@ export function TasmiSummaryModal({
 
         {activeCard && (
           <div className="tasmi-summary__schedule-note">
-            {tr("Jadwal Muraja'ah berikutnya:", "Next Muraja'ah review:")}{" "}
+            {(Date.parse(activeCard.lastReviewedAt) || 0) >= (Date.parse(targetRecord.startedAt) || Infinity)
+              ? tr("Jadwal muraja'ah ini otomatis maju ke", "This review schedule moved on to")
+              : tr("Jadwal Muraja'ah berikutnya:", "Next Muraja'ah review:")}{" "}
             <strong>{formatDueLabel(activeCard.dueAt, undefined, lang)}</strong> (
             {tr(`interval ${activeCard.stabilityDays} hari`, `${activeCard.stabilityDays}-day interval`)})
           </div>
         )}
+
+        <SessionTally record={targetRecord} />
 
         {drillAyahs.length > 0 && onStartDrill && (
           <button
@@ -379,7 +398,10 @@ export function TasmiSummaryModal({
             className="tasmi-summary__drill-btn"
             onClick={() => onStartDrill(drillAyahs)}
           >
-            {tr(`Latih Kesalahan (${drillAyahs.length} ayat)`, `Drill Mistakes (${drillAyahs.length} ayahs)`)}
+            {tr(
+              `Ulangi ${drillAyahs.length} ayat yang ada catatan saja`,
+              `Repeat only the ${drillAyahs.length} ${drillAyahs.length === 1 ? "ayah" : "ayahs"} with notes`,
+            )}
           </button>
         )}
 
@@ -417,7 +439,7 @@ export function TasmiSummaryModal({
         )}
 
         <div className="tasmi-summary__breakdown">
-          {BREAKDOWN_CLASSES.map((cls) => (
+          {BREAKDOWN_CLASSES.filter((cls) => (breakdown[cls] ?? 0) > 0).map((cls) => (
             <div key={cls} className="tasmi-summary__stat">
               <span className="tasmi-summary__stat-val">{breakdown[cls] ?? 0}</span>
               <span className="tasmi-summary__stat-lbl">{errorClassLabels[cls]}</span>
@@ -797,17 +819,26 @@ export function TasmiSummaryModal({
               <div className="streak-card">
                 <div className="streak-card__stats">
                   <div className="streak-card__stat">
-                    <span className="streak-card__val">
-                      {streak.currentStreak} {tr("hari", streak.currentStreak === 1 ? "day" : "days")}
-                    </span>
+                    {streak.currentStreak > 0 ? (
+                      <span className="streak-card__val">
+                        {streak.currentStreak} {tr("hari", streak.currentStreak === 1 ? "day" : "days")}
+                      </span>
+                    ) : (
+                      <span className="streak-card__val streak-card__val--quiet">
+                        {tr("Mulai hari ini", "Start today")}
+                      </span>
+                    )}
                     <span className="streak-card__lbl">{tr("Streak aktif", "Current streak")}</span>
                   </div>
-                  <div className="streak-card__stat">
-                    <span className="streak-card__val">
-                      {streak.longestStreak} {tr("hari", streak.longestStreak === 1 ? "day" : "days")}
-                    </span>
-                    <span className="streak-card__lbl">{tr("Rekor terbaik", "Best streak")}</span>
-                  </div>
+                  {streak.longestStreak > 1 && (
+                    <div className="streak-card__stat">
+                      <span className="streak-card__val">
+                        {streak.longestStreak} {tr("hari", "days")}
+                      </span>
+                      <span className="streak-card__lbl">{tr("Rekor terbaik", "Best streak")}</span>
+                    </div>
+                  )}
+                  {streak.todaySessions > 0 && (
                   <div className="streak-card__stat">
                     <span className="streak-card__val">
                       {tr(
@@ -822,19 +853,30 @@ export function TasmiSummaryModal({
                       )}
                     </span>
                   </div>
+                  )}
                 </div>
                 <div className="streak-card__week" aria-label={tr("Aktivitas 7 hari terakhir", "Last 7 days activity")}>
                   {streak.weekDays.map((d) => (
                     <div
                       key={d.dateKey}
-                      className={`streak-card__day ${d.active ? "streak-card__day--active" : ""}`}
-                      title={`${d.label}: ${d.sessions} ${tr("sesi", d.sessions === 1 ? "session" : "sessions")}`}
+                      className={`streak-card__day ${d.active ? "streak-card__day--active" : ""} ${d.excused ? "streak-card__day--excused" : ""}`}
+                      title={
+                        d.excused
+                          ? `${d.label}: ${tr("berhalangan", "excused")}`
+                          : `${d.label}: ${d.sessions} ${tr("sesi", d.sessions === 1 ? "session" : "sessions")}`
+                      }
                     >
                       <span className="streak-card__day-dot" />
                       <span className="streak-card__day-lbl">{d.label}</span>
                     </div>
                   ))}
                 </div>
+                {onSetExcusedDay && streak.todaySessions === 0 && (
+                  <ExcuseRow
+                    reason={todayExcuse}
+                    onChange={(reason) => onSetExcusedDay(todayKey, reason)}
+                  />
+                )}
               </div>
 
               <div className="progress-map__header">
@@ -1512,6 +1554,108 @@ function SwipeableHistoryRow({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+const EXCUSES: { id: ExcuseReason; label: string; en: string }[] = [
+  { id: "haid", label: "Haid", en: "Period" },
+  { id: "sakit", label: "Sakit", en: "Ill" },
+  { id: "safar", label: "Safar", en: "Travelling" },
+  { id: "lain", label: "Lainnya", en: "Other" },
+];
+
+/** Marks today as excused so the streak waits instead of breaking. */
+function ExcuseRow({
+  reason,
+  onChange,
+}: {
+  reason: ExcuseReason | null;
+  onChange: (reason: ExcuseReason | null) => void;
+}) {
+  const { tr } = useI18n();
+  const [picking, setPicking] = useState(false);
+  if (reason) {
+    const item = EXCUSES.find((e) => e.id === reason);
+    return (
+      <div className="streak-card__excuse">
+        <span>
+          {tr(
+            `Hari ini berhalangan (${item?.label.toLowerCase()}). Streak menunggu, tidak putus.`,
+            `Excused today (${item?.en.toLowerCase()}). Your streak waits; it doesn't break.`,
+          )}
+        </span>
+        <button type="button" className="streak-card__excuse-link" onClick={() => onChange(null)}>
+          {tr("Batalkan", "Undo")}
+        </button>
+      </div>
+    );
+  }
+  if (!picking) {
+    return (
+      <div className="streak-card__excuse">
+        <span>{tr("Tidak bisa setor hari ini?", "Can't recite today?")}</span>
+        <button type="button" className="streak-card__excuse-link" onClick={() => setPicking(true)}>
+          {tr("Tandai berhalangan", "Mark as excused")}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div
+      className="streak-card__excuse streak-card__excuse--pick"
+      role="group"
+      aria-label={tr("Alasan berhalangan", "Reason")}
+    >
+      {EXCUSES.map((e) => (
+        <button
+          key={e.id}
+          type="button"
+          className="streak-card__excuse-chip"
+          onClick={() => {
+            setPicking(false);
+            onChange(e.id);
+          }}
+        >
+          {tr(e.label, e.en)}
+        </button>
+      ))}
+      <button type="button" className="streak-card__excuse-link" onClick={() => setPicking(false)}>
+        {tr("Tutup", "Close")}
+      </button>
+    </div>
+  );
+}
+
+/** Three numbers at a glance: ayahs heard whole, ayahs with notes, ayahs not reached. */
+function SessionTally({ record }: { record: TasmiSessionRecord }) {
+  const { tr } = useI18n();
+  if (typeof record.recitedAyahs !== "number") return null;
+  const total = Math.max(1, record.toAyah - record.fromAyah + 1);
+  const noted = new Set(record.mistakes.map((m) => `${m.surah}:${m.ayah}`)).size;
+  const heard = Math.min(total, record.recitedAyahs);
+  const clean = Math.max(0, heard - noted);
+  const notReached = Math.max(0, total - heard);
+  return (
+    <div className="tasmi-summary__tally">
+      <div className="tasmi-summary__tally-cell tasmi-summary__tally-cell--clean">
+        <span className="tasmi-summary__tally-n">{clean}</span>
+        <span className="tasmi-summary__tally-lbl">{tr("ayat lancar", clean === 1 ? "smooth ayah" : "smooth ayahs")}</span>
+      </div>
+      <div className="tasmi-summary__tally-cell tasmi-summary__tally-cell--notes">
+        <span className="tasmi-summary__tally-n">{noted}</span>
+        <span className="tasmi-summary__tally-lbl">{tr("ada catatan", "with notes")}</span>
+      </div>
+      <div className="tasmi-summary__tally-cell">
+        <span className="tasmi-summary__tally-n">{notReached}</span>
+        <span className="tasmi-summary__tally-lbl">{tr("belum terbaca", "not reached")}</span>
+      </div>
+      <p className="tasmi-summary__tally-note">
+        {tr(
+          "Ini yang terdengar oleh mesin. Mesin bisa keliru, dan tidak menggantikan guru.",
+          "This is what the engine heard. It can be wrong, and it doesn't replace a teacher.",
+        )}
+      </p>
     </div>
   );
 }

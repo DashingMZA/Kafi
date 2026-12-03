@@ -56,6 +56,8 @@ export interface StreakDay {
   dateKey: string;
   label: string;
   active: boolean;
+  /** Marked as excused (haid, sakit, safar): it neither adds to the streak nor breaks it. */
+  excused: boolean;
   sessions: number;
 }
 
@@ -285,10 +287,18 @@ export function toLocalDateKey(ms: number): string {
   return `${y}-${m}-${day}`;
 }
 
+/** The days currently marked excused, as local date keys. */
+export function activeExcusedDays(log: Record<string, { on: boolean }> | undefined): Set<string> {
+  const out = new Set<string>();
+  for (const [key, event] of Object.entries(log ?? {})) if (event.on) out.add(key);
+  return out;
+}
+
 export function computeHafalanStreak(
   tasmiHistory: readonly TasmiSessionRecord[],
   nowMs: number = Date.now(),
   lang: "id" | "en" = "id",
+  excusedDays: ReadonlySet<string> = new Set(),
 ): HafalanStreak {
   const byDay = new Map<string, { sessions: number; durationSec: number; ayahs: number }>();
   let validSessions = 0;
@@ -320,17 +330,20 @@ export function computeHafalanStreak(
   const todayStats = byDay.get(todayKey);
 
   // Current streak: count backwards from today, or from yesterday if today has no session yet.
+  // An excused day is stepped over: it keeps the days on either side joined without counting.
   let currentStreak = 0;
   const cursor = new Date(todayDate.getTime());
   if (!byDay.has(todayKey)) {
     cursor.setDate(cursor.getDate() - 1);
   }
-  while (byDay.has(toLocalDateKey(cursor.getTime()))) {
-    currentStreak += 1;
+  for (let guard = 0; guard < 3660; guard += 1) {
+    const key = toLocalDateKey(cursor.getTime());
+    if (byDay.has(key)) currentStreak += 1;
+    else if (!excusedDays.has(key)) break;
     cursor.setDate(cursor.getDate() - 1);
   }
 
-  // Longest streak across all recorded days.
+  // Longest streak across all recorded days, stepping over excused days the same way.
   const sortedDays = Array.from(byDay.keys()).sort();
   let longestStreak = 0;
   let run = 0;
@@ -338,11 +351,16 @@ export function computeHafalanStreak(
   for (const key of sortedDays) {
     const [y, m, d] = key.split("-").map(Number);
     const curMs = Date.UTC(y, m - 1, d);
-    if (prevDateMs !== null && curMs - prevDateMs === 86_400_000) {
-      run += 1;
-    } else {
-      run = 1;
+    let joined = prevDateMs !== null && curMs > prevDateMs;
+    if (joined && prevDateMs !== null) {
+      for (let gap = prevDateMs + 86_400_000; gap < curMs; gap += 86_400_000) {
+        if (!excusedDays.has(new Date(gap).toISOString().slice(0, 10))) {
+          joined = false;
+          break;
+        }
+      }
     }
+    run = joined ? run + 1 : 1;
     if (run > longestStreak) longestStreak = run;
     prevDateMs = curMs;
   }
@@ -359,6 +377,7 @@ export function computeHafalanStreak(
       dateKey: key,
       label: dayLabels[d.getDay()],
       active: Boolean(stats),
+      excused: !stats && excusedDays.has(key),
       sessions: stats?.sessions ?? 0,
     });
   }

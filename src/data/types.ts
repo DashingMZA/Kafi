@@ -125,6 +125,8 @@ export interface AppSettings {
   tasmiEngine: TasmiEngine;
   /** Which engine follows Tilawah; TajweedFormer starts from a chosen ayah, Tilawa finds its place anywhere. */
   tilawahEngine: TasmiEngine;
+  /** In talaqqi, listen to the learner's turn after each ayah and note what was heard. */
+  talaqqiCheck: boolean;
   /** Color the letters by tajweed rule; only the 1441 letters carry the colors, so it implies them. */
   tajweed: boolean;
   letterStyle: LetterStyle;
@@ -230,6 +232,15 @@ export interface BookmarkEvent {
   at: string;
 }
 
+export type ExcuseReason = "haid" | "sakit" | "safar" | "lain";
+
+/** A day the learner marked as excused: it pauses the streak without breaking it. */
+export interface ExcusedDay {
+  on: boolean;
+  reason: ExcuseReason;
+  at: string;
+}
+
 export interface UserData {
   lastPage: number;
   recentPages?: number[];
@@ -255,6 +266,8 @@ export interface UserData {
   deletedMurajaahIds?: string[];
   /** Manual Muraja'ah schedules archived or restored, with timestamp so state survives sync. */
   archivedMurajaah?: Record<string, BookmarkEvent>;
+  /** Excused days by local date (YYYY-MM-DD); the later mark or unmark wins on sync. */
+  excusedDays?: Record<string, ExcusedDay>;
   /** Joined Halaqah groups (no-login invite-code groups); synced with UserData. */
   halaqahs?: HalaqahMembership[];
   updatedAt?: string;

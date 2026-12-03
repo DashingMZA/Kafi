@@ -38,6 +38,9 @@ export interface PlaybackMenuProps {
   onSetRepeat: (count: RepeatCount) => void;
   onSetSpeed: (rate: number) => void;
   onToggleTalaqqi: (enabled: boolean) => void;
+  /** Listen to the learner's turn after each ayah. Shown only while talaqqi is on. */
+  talaqqiCheck?: boolean;
+  onToggleTalaqqiCheck?: (enabled: boolean) => void;
   onToggleWordAudioHighlight?: (enabled: boolean) => void;
   onClose: () => void;
 }
@@ -103,6 +106,8 @@ export function PlaybackMenu({
   onSetRepeat,
   onSetSpeed,
   onToggleTalaqqi,
+  talaqqiCheck = false,
+  onToggleTalaqqiCheck,
   onToggleWordAudioHighlight,
   onClose,
 }: PlaybackMenuProps) {
@@ -349,6 +354,24 @@ export function PlaybackMenu({
             </span>
             <span className={`app-menu__switch ${talaqqi ? "app-menu__switch--on" : ""}`} aria-hidden="true" />
           </button>
+          {talaqqi && onToggleTalaqqiCheck && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={talaqqiCheck}
+              className="pb-switch pb-switch--child"
+              onClick={() => onToggleTalaqqiCheck(!talaqqiCheck)}
+            >
+              <span>
+                {tr("Dengarkan giliranku", "Listen to my turn")}
+                <small>{tr("mikrofon menyimak tiap jeda", "the mic follows each pause")}</small>
+              </span>
+              <span
+                className={`app-menu__switch ${talaqqiCheck ? "app-menu__switch--on" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+          )}
           {onToggleWordAudioHighlight && (
             <button
               type="button"
