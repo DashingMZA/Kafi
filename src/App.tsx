@@ -117,6 +117,7 @@ import { StudyDrawer } from "./components/StudyDrawer";
 import { TranslationReader } from "./components/TranslationReader";
 import { SyncModal } from "./components/SyncModal";
 import { completeGoogleSignIn, isGoogleCallback } from "./services/google-auth";
+import { claimMicSession } from "./platform/audio-session";
 import { TasmiSheet } from "./components/TasmiSheet";
 import { TasmiGuide } from "./components/TasmiGuide";
 import { TajweedGuide } from "./components/TajweedGuide";
@@ -1285,6 +1286,7 @@ export function App({
       if (tasmiStartingRef.current) return;
       tasmiStartingRef.current = true;
       setTasmiStarting(true);
+      claimMicSession();
 
       // Pause Murottal and any Uji Acak / Error Drill audio before activating Tasmi' mic
       stopPromptAudio();
@@ -1402,6 +1404,7 @@ export function App({
       if (tasmiStartingRef.current) return;
       tasmiStartingRef.current = true;
       setTasmiStarting(true);
+      claimMicSession();
 
       stopPromptAudio();
       const seq = randomRoundSeqRef.current;

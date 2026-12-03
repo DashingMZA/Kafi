@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { AyahKey, ReciterInfo } from "../data/types";
 import { useI18n } from "../i18n";
 import type { QuranApi } from "../services/quran-api";
+import { claimMicSession } from "../platform/audio-session";
 
 export interface CompareAudioModalProps {
   open: boolean;
@@ -161,6 +162,7 @@ export function CompareAudioModal({
       return;
     }
     try {
+      claimMicSession();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       chunksRef.current = [];
