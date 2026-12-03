@@ -227,7 +227,8 @@ export function App({
   const platform = useMemo(() => getPlatform(), []);
   const userStore = useMemo(() => createUserStore(platform), [platform]);
   const quranApi = useMemo(() => createQuranApi(platform), [platform]);
-  // Tasmi' of a declared passage can run on Quran Lab's TajweedFormer instead (web only, with a key).
+  // Tasmi' of a declared passage can run on Quran Lab's TajweedFormer instead (with a key: the web,
+  // and the Android and Windows apps, whose page origin the key lists).
   const tajweedAvailable = useMemo(() => tajweedFormerAvailable(isTauriDesktop()), []);
   const tajweedController = useMemo(
     () => (tajweedAvailable ? createTajweedController() : null),

@@ -93,6 +93,8 @@ jobs:
         env:
           # Baked into the app so users never have to type a sync server address.
           VITE_SYNC_URL: ${{ vars.VITE_SYNC_URL }}
+          # Quran Lab web key: the app's page runs at https://tauri.localhost, which the key lists.
+          VITE_QURANLAB_KEY: ${{ vars.VITE_QURANLAB_KEY }}
           KAFI_RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           ARGS="--apk"

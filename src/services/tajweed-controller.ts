@@ -23,16 +23,30 @@ import { ayahTajweed } from "./quranlab-tajweed-table";
  * The SDK runs the model inside Quran Lab's frame on the page: it hears and reports what it heard.
  * While the learner recites, tajweed-tracker.ts follows the place from that (no judgement). Once the
  * take has ended, Quran Lab's documented engine (quranlab-engine.ts, through tajweed-feedback.ts)
- * reads the whole take and marks what was heard differently from the ayah. Web only: a web key works
- * from the https origins it lists, which the Android and desktop apps do not have.
+ * reads the whole take and marks what was heard differently from the ayah. A web key works only from
+ * the https origins it lists: the site, and https://tauri.localhost, where the Android and Windows apps
+ * run their page (useHttpsScheme in tauri.conf.json). macOS and Linux run it at tauri://localhost, which
+ * a web key cannot list, so those apps keep Tilawa.
  */
 
 /** The web key from sdk.quranlab.ai (QURANLAB_KEY, as the build variable VITE_QURANLAB_KEY in a
  * git-ignored .env file and the deploy's repository variable); empty means the option is not offered. */
 export const QURANLAB_KEY: string = ((import.meta.env?.VITE_QURANLAB_KEY as string | undefined) ?? "").trim();
 
-export function tajweedFormerAvailable(isNativeApp: boolean, key = QURANLAB_KEY): boolean {
-  return !isNativeApp && key.startsWith("qlk_");
+/** The app's own page origins that Kafi's web key lists (Android and Windows, with useHttpsScheme). */
+export const NATIVE_APP_ORIGINS: readonly string[] = ["https://tauri.localhost"];
+
+function pageOrigin(): string {
+  return typeof location === "undefined" ? "" : location.origin;
+}
+
+export function tajweedFormerAvailable(
+  isNativeApp: boolean,
+  key = QURANLAB_KEY,
+  origin = pageOrigin(),
+): boolean {
+  if (!key.startsWith("qlk_")) return false;
+  return !isNativeApp || NATIVE_APP_ORIGINS.includes(origin);
 }
 
 interface Sdk {
