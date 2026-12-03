@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { GlassSelect } from "./GlassSelect";
 import { NumberField } from "./NumberField";
 import { useI18n } from "../i18n";
+import { QalqalahChoice } from "./QalqalahChoice";
 import type { LoadProgress } from "@tilawa/core";
 import type {
   AyahKey,
@@ -40,6 +41,9 @@ export interface TasmiSheetProps {
   /** The engine that checks a declared passage; the choice shows only when both are offered. */
   engine?: TasmiEngine;
   onChangeEngine?: (engine: TasmiEngine) => void;
+  /** TajweedFormer's qalqalah check, offered when that engine is picked. */
+  qalqalahCheck?: boolean;
+  onChangeQalqalahCheck?: (on: boolean) => void;
   onClose: () => void;
   onCancelLoad: () => void;
   /** Close the sheet and start Tilawah, the follow-along reading mode. */
@@ -87,6 +91,8 @@ export function TasmiSheet({
   onChangeHifzBlurLevel,
   engine = "tilawa",
   onChangeEngine,
+  qalqalahCheck = false,
+  onChangeQalqalahCheck,
   onClose,
   onCancelLoad,
   onStartTilawah,
@@ -682,6 +688,9 @@ export function TasmiSheet({
                 "TajweedFormer by Quran Lab listens to your recitation on this device. The first use downloads a model of about 57 MB. What was heard differently from the ayah shows after you finish. Automatic feedback can be wrong and does not replace a teacher. Quran Lab receives anonymous usage counts, and may sometimes ask whether you want to share recordings of your recitation. The choice is yours.",
               )}
             </p>
+          )}
+          {onChangeEngine && engine === "tajweedformer" && onChangeQalqalahCheck && (
+            <QalqalahChoice on={qalqalahCheck} disabled={isBusy} onChange={onChangeQalqalahCheck} />
           )}
 
           {loadingProgress && (

@@ -67,9 +67,12 @@ export const ERROR_CLASS_LABELS: Record<string, string> = {
   wrong_passage: "Salah ingat ayat",
   // TajweedFormer: what the model heard against what the ayah has, never a ruling.
   heard_vowel: "Harakat terdengar berbeda",
-  heard_length: "Panjang-pendek terdengar berbeda",
+  heard_length: "Panjang harakat terdengar berbeda",
   heard_letter: "Huruf terdengar berbeda",
   heard_word: "Kata terdengar berbeda",
+  heard_madd: "Panjang mad terdengar berbeda",
+  heard_qalqalah: "Pantulan qalqalah tidak terdengar",
+  heard_shadda: "Syaddah terdengar tidak ditahan",
 };
 
 export const ERROR_CLASS_LABELS_EN: Record<string, string> = {
@@ -79,11 +82,80 @@ export const ERROR_CLASS_LABELS_EN: Record<string, string> = {
   skipped_passage: "Skipped ayah",
   peeked: "Peeked ayah",
   wrong_passage: "Wrong passage",
-  heard_vowel: "Vowel heard differently",
-  heard_length: "Vowel length heard differently",
-  heard_letter: "Letter heard differently",
-  heard_word: "Word heard differently",
+  heard_vowel: "Vowel sounded different",
+  heard_length: "Vowel length sounded different",
+  heard_letter: "Letter sounded different",
+  heard_word: "Word sounded different",
+  heard_madd: "Madd length sounded different",
+  heard_qalqalah: "Qalqalah echo not heard",
+  heard_shadda: "Shadda did not sound held",
 };
+
+/** What was heard and what to do next, one or two sentences per TajweedFormer mark. Never a ruling. */
+const MISTAKE_ADVICE: Record<string, { id: string; en: string }> = {
+  heard_vowel: {
+    id: "Harakat di kata ini terdengar lain dari teks. Lihat lagi fathah, kasrah, atau dammahnya, lalu ulangi kata ini.",
+    en: "A short vowel in this word sounded different from the text. Check its fatha, kasra or damma, then say the word again.",
+  },
+  heard_length: {
+    id: "Ada harakat yang terdengar terlalu panjang atau terlalu pendek. Cek mana yang dibaca pendek dan mana yang dipanjangkan, lalu ulangi kata ini.",
+    en: "A vowel sounded too long or too short. Check which vowels are short and which are stretched, then say the word again.",
+  },
+  heard_letter: {
+    id: "Ada huruf yang terdengar seperti huruf lain, atau tidak terdengar. Ucapkan tiap huruf dari makhrajnya dengan jelas, lalu ulangi pelan-pelan.",
+    en: "A letter sounded like another letter, or was not heard. Say each letter clearly from its makhraj, then repeat slowly.",
+  },
+  heard_word: {
+    id: "Kata ini terdengar berbeda dari teks ayat. Baca lagi sambil melihat teksnya, huruf demi huruf.",
+    en: "This word sounded different from the ayah's text. Read it again while looking at the text, letter by letter.",
+  },
+  heard_madd: {
+    id: "Panjang mad di kata ini terdengar berbeda dari bacaan di tempat ini. Ulangi dengan panjang yang sesuai.",
+    en: "The madd in this word sounded a different length from how it is read here. Say it again at the right length.",
+  },
+  heard_qalqalah: {
+    id: "Huruf qalqalah yang sukun di kata ini terdengar tanpa pantulan. Pantulkan bunyinya sedikit saat sampai di huruf itu.",
+    en: "A qalqalah letter with sukun in this word was heard without its echo. Let it bounce a little as you reach it.",
+  },
+  heard_shadda: {
+    id: "Huruf bersyaddah di kata ini terdengar tidak ditahan. Tahan huruf itu sedikit lebih lama, seperti dua huruf.",
+    en: "A doubled letter in this word did not sound held. Hold it a little longer, as if it were two letters.",
+  },
+};
+
+/** "2 harakat", "4 sampai 5 harakat", "2, 4, atau 6 harakat" (and the English). */
+export function formatCounts(counts: number[], lang: "id" | "en" = "id"): string {
+  const list = [...new Set(counts)].sort((a, b) => a - b);
+  const unit = lang === "en" ? (list.length === 1 && list[0] === 1 ? "count" : "counts") : "harakat";
+  if (list.length === 0) return "";
+  if (list.length === 1) return `${list[0]} ${unit}`;
+  const consecutive = list.every((n, i) => i === 0 || n === list[i - 1] + 1);
+  if (consecutive) return lang === "en" ? `${list[0]} to ${list.at(-1)} ${unit}` : `${list[0]} sampai ${list.at(-1)} ${unit}`;
+  const head = list.slice(0, -1).join(", ");
+  return lang === "en" ? `${head} or ${list.at(-1)} ${unit}` : `${head}, atau ${list.at(-1)} ${unit}`;
+}
+
+/** The advice under a mark: what was heard, what to do, and a note when the check is not validated yet. */
+export function formatMistakeAdvice(m: TasmiMistakeRecord, lang: "id" | "en" = "id"): string | null {
+  const advice = MISTAKE_ADVICE[m.errorClass];
+  if (!advice) return null;
+  let text = lang === "en" ? advice.en : advice.id;
+  if (m.errorClass === "heard_madd" && m.expectedCounts && m.expectedCounts.length > 0) {
+    const expected = formatCounts(m.expectedCounts, lang);
+    const heard = typeof m.heardCount === "number" ? formatCounts([m.heardCount], lang) : null;
+    text =
+      lang === "en"
+        ? `${heard ? `This madd sounded about ${heard}. ` : "This madd sounded a different length. "}Here it is read ${expected}. Say it again at that length.`
+        : `${heard ? `Mad di kata ini terdengar sekitar ${heard}. ` : "Panjang mad di kata ini terdengar berbeda. "}Di sini dibaca ${expected}. Ulangi dengan panjang itu.`;
+  }
+  if (m.unverified) {
+    text +=
+      lang === "en"
+        ? " This check is not validated yet, so the mark may be wrong."
+        : " Pengecekan ini belum tervalidasi, jadi tandanya bisa keliru.";
+  }
+  return text;
+}
 
 /** How many ayahs past either end of the declared passage still count as nearby (not a jump). */
 const NEARBY_AYAHS = 2;
@@ -341,6 +413,17 @@ export function recordPeekMistake(state: TasmiLiveState, ayah: AyahKey): TasmiLi
   };
 }
 
+/** The detail a TajweedFormer mark carries beyond the event's own fields. */
+function tajweedDetail(event: object): Partial<TasmiMistakeRecord> {
+  const e = event as Partial<TasmiMistakeRecord>;
+  const out: Partial<TasmiMistakeRecord> = {};
+  if (typeof e.heardCount === "number") out.heardCount = e.heardCount;
+  if (Array.isArray(e.expectedCounts)) out.expectedCounts = e.expectedCounts;
+  if (typeof e.rule === "string") out.rule = e.rule;
+  if (e.unverified === true) out.unverified = true;
+  return out;
+}
+
 export function reduceTilawaEvent(
   state: TasmiLiveState,
   event: EngineEvent,
@@ -525,6 +608,8 @@ export function reduceTilawaEvent(
       word: event.location.word,
       wordText,
       confidence: event.confidence,
+      // TajweedFormer marks carry what was heard and the rule's id beside the class.
+      ...tajweedDetail(event),
     });
     // A mistake opens its ayah so the correct text shows, and it stays open for the session.
     const flaggedAyah: AyahKey = `${event.location.surah}:${event.location.ayah}`;

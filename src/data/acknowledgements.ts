@@ -86,6 +86,13 @@ export const SOURCE_GROUPS: SourceGroup[] = [
         license: "NPL-1.3",
       },
       {
+        name: "Quran Lab — quran-tajweed-phonetics",
+        detail:
+          "Dataset tempat mad, qalqalah, dan syaddah di setiap ayat, beserta nama hukum dan rujukan kitabnya. Kafi memakainya untuk mengecek panjang mad dan pantulan qalqalah dengan TajweedFormer. Tabel turunannya ada di src/data/quranlab-tajweed dengan lisensi yang sama.",
+        url: "https://huggingface.co/datasets/Quran-Lab/quran-tajweed-phonetics",
+        license: "NPL-1.2",
+      },
+      {
         name: "Tarteel tlog",
         detail: "Dataset audio bacaan untuk melatih dan menguji model Tilawa.",
         url: "https://huggingface.co/datasets/tarteel-ai/tlog",
@@ -205,6 +212,13 @@ export const SOURCE_GROUPS_EN: SourceGroup[] = [
           "An optional engine for Tilawah and Tasmi' on the web. The TajweedFormer model listens on the device, and Kafi marks what was heard differently with the engine Quran Lab documents. Quran Lab is a waqf and offers this SDK for free.",
         url: "https://sdk.quranlab.ai/",
         license: "NPL-1.3",
+      },
+      {
+        name: "Quran Lab — quran-tajweed-phonetics",
+        detail:
+          "Where every madd, qalqalah and shadda falls in each ayah, with the rule names and where the books state them. Kafi uses it to check madd length and the qalqalah echo with TajweedFormer. The table made from it is in src/data/quranlab-tajweed under the same license.",
+        url: "https://huggingface.co/datasets/Quran-Lab/quran-tajweed-phonetics",
+        license: "NPL-1.2",
       },
       {
         name: "Tarteel tlog",

@@ -3,6 +3,7 @@ import type { LoadProgress } from "@tilawa/core";
 import { GlassSelect } from "./GlassSelect";
 import { NumberField } from "./NumberField";
 import { useI18n } from "../i18n";
+import { QalqalahChoice } from "./QalqalahChoice";
 import type { AyahKey, PageEntry, SurahInfo, TasmiEngine, TilawahSessionRecord } from "../data/types";
 import { buildPageTasmiCandidates, type DeclaredPassage } from "../services/tasmi-logic";
 
@@ -23,6 +24,8 @@ export interface TilawahSheetProps {
   /** With TajweedFormer: read the take once it ends and mark what was heard differently. */
   checkTajweed?: boolean;
   onChangeCheckTajweed?: (check: boolean) => void;
+  qalqalahCheck?: boolean;
+  onChangeQalqalahCheck?: (on: boolean) => void;
   /** This is a native app, where TajweedFormer is not offered: say the check is on the web version. */
   tajweedWebOnly?: boolean;
   onClose: () => void;
@@ -63,6 +66,8 @@ export function TilawahSheet({
   onChangeEngine,
   checkTajweed = false,
   onChangeCheckTajweed,
+  qalqalahCheck = false,
+  onChangeQalqalahCheck,
   tajweedWebOnly = false,
   onClose,
   onCancelLoad,
@@ -304,6 +309,9 @@ export function TilawahSheet({
                       "The tajweed check is only on Kafi's web version, not yet in the Android and desktop apps.",
                     )}
               </p>
+              {checkTajweed && onChangeQalqalahCheck && (
+                <QalqalahChoice on={qalqalahCheck} disabled={isBusy} onChange={onChangeQalqalahCheck} />
+              )}
             </>
           )}
 

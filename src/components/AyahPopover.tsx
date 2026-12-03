@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { AyahKey, HighlightColor, TasmiMistakeRecord } from "../data/types";
 import type { QuranApi } from "../services/quran-api";
-import { formatErrorClass } from "../services/tasmi-logic";
+import { formatErrorClass, formatMistakeAdvice } from "../services/tasmi-logic";
+import { tajweedRule, type CitationStatus } from "../services/quranlab-tajweed-table";
 import { useI18n } from "../i18n";
 
 export interface AyahPopoverProps {
@@ -232,9 +233,21 @@ export function AyahPopover({
                       {tr("kata", "word")} {m.word}
                     </span>
                   )}
+                  {formatMistakeAdvice(m, lang) && (
+                    <p className="ayah-popover__mistake-advice">{formatMistakeAdvice(m, lang)}</p>
+                  )}
+                  <RuleCitation id={m.rule} />
                 </li>
               ))}
             </ul>
+            {tasmiMistakes.some((m) => m.errorClass.startsWith("heard_")) && (
+              <p className="ayah-popover__mistake-note">
+                {tr(
+                  "Pengecekan tajwid otomatis bisa keliru dan tidak menggantikan guru.",
+                  "Automatic tajweed feedback can be wrong. It does not replace a qualified teacher.",
+                )}
+              </p>
+            )}
           </div>
         )}
 
@@ -453,5 +466,55 @@ export function AyahPopover({
         </div>
       </div>
     </>
+  );
+}
+
+const CITATION_STATUS: Record<CitationStatus, { id: string; en: string }> = {
+  quoted: { id: "Kutipannya ada di halaman ini", en: "The quoted words are on this page" },
+  bayt: { id: "Bait yang dikutip ada di halaman ini", en: "The cited bayt is on this page" },
+  on_cited_page: { id: "Halaman ini memuat istilah hukumnya", en: "This page holds the rule's terms" },
+  located: { id: "Ditemukan di kitab ini lewat istilah hukumnya", en: "Found in this work by the rule's terms" },
+};
+
+/**
+ * Where the classical books state the rule at this place (engine.md, "Where the books state the
+ * rule"): the rule's name and the work as the dataset gives them, never translated. It explains the
+ * rule; it never says that the learner erred.
+ */
+function RuleCitation({ id }: { id?: string }) {
+  const { tr, isEn } = useI18n();
+  const rule = tajweedRule(id);
+  if (!rule || (!rule.name_ar && !rule.citation)) return null;
+  const c = rule.citation;
+  const where = c
+    ? [c.volume ? `${tr("jilid", "vol.")} ${c.volume}` : null, c.page ? `${tr("hlm.", "p.")} ${c.page}` : null, c.bayt ? `${tr("bait", "bayt")} ${c.bayt}` : null]
+        .filter(Boolean)
+        .join(", ")
+    : "";
+  return (
+    <details className="ayah-popover__citation">
+      <summary>{tr("Rujukan hukum ini di kitab", "Where the books state this rule")}</summary>
+      {rule.name_ar && (
+        <p className="ayah-popover__citation-name" dir="rtl" lang="ar">
+          {rule.name_ar}
+        </p>
+      )}
+      {c && (
+        <p className="ayah-popover__citation-work">
+          <span dir="rtl" lang="ar">{c.work_ar}</span>
+          {where && <> · {where}</>}
+          <br />
+          <span className="ayah-popover__citation-status">{isEn ? CITATION_STATUS[c.status].en : CITATION_STATUS[c.status].id}</span>
+          {c.url && (
+            <>
+              {" · "}
+              <a href={c.url} target="_blank" rel="noopener noreferrer">
+                {tr("Buka halamannya di Shamela", "Open the page on Shamela")}
+              </a>
+            </>
+          )}
+        </p>
+      )}
+    </details>
   );
 }

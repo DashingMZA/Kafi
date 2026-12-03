@@ -285,6 +285,11 @@ export function App({
   );
 
   const [userData, setUserData] = useState<UserData>(DEFAULT_USER_DATA);
+  const qalqalahCheck = userData.settings.qalqalahCheck;
+  useEffect(() => {
+    // Qalqalah is not validated yet: the engine reads it only where the learner turned it on.
+    tilawaController.setTajweedChecks?.(qalqalahCheck ? ["qalqalah"] : []);
+  }, [tilawaController, qalqalahCheck]);
   const [currentPage, setCurrentPage] = useState<number>(DEFAULT_USER_DATA.lastPage);
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window !== "undefined" ? window.innerWidth : 1280,
@@ -3119,6 +3124,10 @@ export function App({
             ? (check) => persistUser(userStore.updateSettings({ tilawahCheckTajweed: check }))
             : undefined
         }
+        qalqalahCheck={userData.settings.qalqalahCheck}
+        onChangeQalqalahCheck={
+          tajweedAvailable ? (on) => persistUser(userStore.updateSettings({ qalqalahCheck: on })) : undefined
+        }
         tajweedWebOnly={isTauriDesktop()}
         onClose={() => setTilawahSheetOpen(false)}
         onCancelLoad={handleCancelModelLoad}
@@ -3159,6 +3168,10 @@ export function App({
           tajweedAvailable
             ? (engine) => persistUser(userStore.updateSettings({ tasmiEngine: engine }))
             : undefined
+        }
+        qalqalahCheck={userData.settings.qalqalahCheck}
+        onChangeQalqalahCheck={
+          tajweedAvailable ? (on) => persistUser(userStore.updateSettings({ qalqalahCheck: on })) : undefined
         }
         onClose={() => setTasmiSheetOpen(false)}
         onCancelLoad={handleCancelModelLoad}

@@ -24,15 +24,16 @@ export interface TilawaController {
   startFree(onEvent: (e: EngineEvent) => void): Promise<void>;
   startMemorization(passage: DeclaredPassage, onEvent: (e: EngineEvent) => void): Promise<void>;
   /**
-   * Tilawah from a chosen ayah: follow the place onward and judge nothing. An engine that can find its
-   * place anywhere (Tilawa) leaves this out and Tilawah uses startFree.
+   * Tilawah from a chosen ayah: follow the place onward; `judge` also reads the take once it ends. An
+   * engine that can find its place anywhere (Tilawa) leaves this out and Tilawah uses startFree.
    */
-  /** Follow from a chosen ayah; `judge` also reads the take once it ends (TajweedFormer only). */
   startFollow?(
     passage: DeclaredPassage,
     onEvent: (e: EngineEvent) => void,
     options?: { judge?: boolean },
   ): Promise<void>;
+  /** Checks the learner chose beyond the validated ones (TajweedFormer only), such as `qalqalah`. */
+  setTajweedChecks?(checks: string[]): void;
   stop(): Promise<CheckerEvent[]>;
   dispose(): void;
 }

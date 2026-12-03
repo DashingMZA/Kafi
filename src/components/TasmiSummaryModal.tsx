@@ -84,6 +84,9 @@ const BREAKDOWN_CLASSES = [
   "heard_length",
   "heard_letter",
   "heard_word",
+  "heard_madd",
+  "heard_qalqalah",
+  "heard_shadda",
 ] as const;
 
 function formatDuration(sec: number): string {
