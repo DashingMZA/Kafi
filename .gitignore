@@ -18,3 +18,7 @@ src-tauri/gen/android/
 .claude/
 CLAUDE.md
 docs/superpowers/
+
+# Local env files hold keys (Quran Lab QURANLAB_KEY among them): never commit them.
+.env.local
+.env.*.local

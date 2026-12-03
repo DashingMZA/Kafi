@@ -9,18 +9,23 @@ import type {
 } from "@quran-lab/tajweedformer";
 import type { DeclaredPassage } from "./tasmi-logic";
 import type { TilawaController } from "./tilawa-controller";
-import { buildExpected, createTajweedJudge, type AyahUnits, type TajweedJudge } from "./tajweed-judge";
+import { buildExpected, createTajweedTracker, type AyahUnits, type TajweedTracker } from "./tajweed-tracker";
+import { ENGINE_HEADS } from "./quranlab-engine";
+import { feedbackForTake } from "./tajweed-feedback";
 
 /**
  * Tasmi' with Quran Lab's TajweedFormer instead of Tilawa: the same calls as the Tilawa controller,
  * for memorization only (Tilawah keeps Tilawa, which can find its place anywhere in the Quran).
  *
- * The SDK runs the model inside Quran Lab's frame on the page and reports what it heard; the judge
- * in tajweed-judge.ts turns that into Tasmi' positions and mistakes. Web only: a web key works from
- * the https origins it lists, which the Android and desktop apps do not have.
+ * The SDK runs the model inside Quran Lab's frame on the page: it hears and reports what it heard.
+ * While the learner recites, tajweed-tracker.ts follows the place from that (no judgement). Once the
+ * take has ended, Quran Lab's documented engine (quranlab-engine.ts, through tajweed-feedback.ts)
+ * reads the whole take and marks what was heard differently from the ayah. Web only: a web key works
+ * from the https origins it lists, which the Android and desktop apps do not have.
  */
 
-/** The web key from sdk.quranlab.ai, set at build time; empty means the option is not offered. */
+/** The web key from sdk.quranlab.ai (QURANLAB_KEY, as the build variable VITE_QURANLAB_KEY in a
+ * git-ignored .env file and the deploy's repository variable); empty means the option is not offered. */
 export const QURANLAB_KEY: string = ((import.meta.env?.VITE_QURANLAB_KEY as string | undefined) ?? "").trim();
 
 export function tajweedFormerAvailable(isNativeApp: boolean, key = QURANLAB_KEY): boolean {
@@ -32,9 +37,10 @@ interface Sdk {
 }
 
 /**
- * The hosts that serve Quran Lab's API 4 loader, in the order the SDK tries them. Kafi loads the
- * loader from Quran Lab at run time instead of bundling the npm wrapper: the SDK is NPL-1.3, so none
- * of its code becomes part of Kafi's GPL bundle, and Quran Lab keeps it current.
+ * The hosts that serve Quran Lab's API 4 loader (web.quranlab.ai/4/loader.js), in the order the SDK
+ * tries them; the README's Content-Security-Policy lists the same. Kafi adds the hosted script to the
+ * page at run time, as the README's page setup does, instead of bundling the npm wrapper: the SDK is
+ * NPL-1.3, so none of its code becomes part of Kafi's GPL bundle.
  */
 const LOADER_HOSTS = [
   "web.quranlab.ai",
@@ -48,8 +54,11 @@ const LOADER_TIMEOUT_MS = 8000;
 let loaderPromise: Promise<Sdk> | null = null;
 
 function loadHostedSdk(): Promise<Sdk> {
-  const g = globalThis as { QuranLab?: { api?: number; v4?: Sdk } };
-  if (g.QuranLab?.api === 4 && g.QuranLab.v4) return Promise.resolve(g.QuranLab.v4);
+  // The loader puts the SDK's names on globalThis.QuranLab (QuranLab.TajweedClient.create({ key })).
+  const g = globalThis as { QuranLab?: { api?: number } & Partial<Sdk> };
+  const ready = () => (g.QuranLab?.api === 4 && g.QuranLab.TajweedClient ? (g.QuranLab as Sdk) : null);
+  const now = ready();
+  if (now) return Promise.resolve(now);
   if (loaderPromise) return loaderPromise;
   loaderPromise = (async () => {
     for (const host of LOADER_HOSTS) {
@@ -70,7 +79,8 @@ function loadHostedSdk(): Promise<Sdk> {
         };
         document.head.appendChild(script);
       });
-      if (loaded && g.QuranLab?.api === 4 && g.QuranLab.v4) return g.QuranLab.v4;
+      const sdk = loaded ? ready() : null;
+      if (sdk) return sdk;
     }
     throw Object.assign(new Error("loader"), { code: "needs_connection" });
   })().catch((err) => {
@@ -81,7 +91,8 @@ function loadHostedSdk(): Promise<Sdk> {
 }
 
 const ERRORS_ID: Record<string, string> = {
-  needs_connection: "TajweedFormer perlu internet untuk pemakaian pertama. Sambungkan perangkat lalu coba lagi.",
+  needs_connection: "TajweedFormer perlu tersambung ke internet. Sambungkan perangkat lalu coba lagi.",
+  download_failed: "Unduhan model TajweedFormer gagal. Coba lagi nanti.",
   microphone_denied: "Izin mikrofon ditolak. Aktifkan akses mikrofon di pengaturan browser lalu coba lagi.",
   microphone_unavailable: "Mikrofon tidak ditemukan di perangkat ini.",
   storage_full: "Penyimpanan perangkat penuh. Kosongkan sekitar 70 MB lalu coba lagi.",
@@ -111,7 +122,8 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
   let model: TajweedModel | null = null;
   let readyPromise: Promise<TajweedModel> | null = null;
   let session: TajweedSession | null = null;
-  let judge: TajweedJudge | null = null;
+  let tracker: TajweedTracker | null = null;
+  let takeContext: string | null = null;
   let passageOfSession: DeclaredPassage | null = null;
   let lastTokens: Array<{ id: number; lastMs: number }> = [];
   let reading: Promise<void> | null = null;
@@ -136,7 +148,7 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
           },
         });
         const opened = await client.model();
-        if (!opened.reference) throw new Error("Model TajweedFormer ini tidak membawa data rujukan ayat.");
+        if (!opened.reference) throw Object.assign(new Error("reference"), { code: "reference_missing" });
         await opened.reference.fetch();
         model = opened;
         return opened;
@@ -163,45 +175,56 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     return buildExpected(ayahs, m.tokens.wordBar, basmalah);
   }
 
-  function deliver(update: ReturnType<TajweedJudge["update"]>): void {
-    if (!emit) return;
-    if (update.position) emit(update.position);
-    for (const c of update.checker) emit(c);
-  }
-
   function onChunk(chunk: TajweedChunk): void {
-    if (!judge) return;
+    if (!tracker) return;
     lastTokens = chunk.decoded.tokens.map((t) => ({ id: t.id, lastMs: t.lastMs }));
-    deliver(judge.update(lastTokens, chunk.decoded.settled, chunk.endMs));
+    const position = tracker.update(lastTokens, chunk.decoded.settled, chunk.endMs);
+    if (position) emit?.(position);
   }
 
   async function stop(): Promise<CheckerEvent[]> {
-    const s = session;
-    const j = judge;
+    const sess = session;
+    const t = tracker;
     const passage = passageOfSession;
+    const m = model;
+    const context = takeContext;
     session = null;
-    if (!s || !j) return [];
+    if (!sess || !t) return [];
     try {
-      const heads = await s.finish().catch(() => null);
+      const heads = await sess.finish().catch(() => null);
       await reading?.catch(() => {});
-      const final = heads ? heads.decoded().tokens.map((t) => ({ id: t.id, lastMs: t.lastMs })) : lastTokens;
-      deliver(j.finish(final, final.at(-1)?.lastMs ?? 0));
-      const mistakes = j.mistakes();
-      if (passage) {
-        try {
-          s.reportRecited(passage.surah, passage.fromAyah, passage.toAyah, {
-            outcome: mistakes.length === 0 ? { correct: true } : { correct: false, mistakes: mistakes.length },
-          });
-        } catch {
-          // Counting is Quran Lab's; a refusal changes nothing for the learner.
-        }
+      const final = heads ? heads.decoded().tokens.map((x) => ({ id: x.id, lastMs: x.lastMs })) : lastTokens;
+      const endMs = final.at(-1)?.lastMs ?? 0;
+      const position = t.finish(final, endMs);
+      if (position) emit?.(position);
+      if (!heads || !passage || !m?.reference) return [];
+      // The engine reads the whole take now that it has ended. Without a calibration nothing is judged.
+      const fb = await feedbackForTake({
+        heads,
+        calibration: m.calibration ? (m.calibration.json as Record<string, unknown>) : null,
+        context: context ?? m.defaultContext,
+        reference: m.reference,
+        wordBar: m.tokens.wordBar,
+        passage,
+        reached: t.reached(),
+        timeMs: endMs,
+      }).catch(() => ({ marks: [] as CheckerEvent[], rules: [] as string[], ayahs: 0 }));
+      for (const mark of fb.marks) emit?.(mark);
+      try {
+        sess.reportRecited(passage.surah, passage.fromAyah, passage.toAyah, {
+          outcome:
+            fb.marks.length === 0 ? { correct: true } : { correct: false, mistakes: fb.marks.length, rules: fb.rules },
+        });
+      } catch {
+        // Counting is Quran Lab's; a refusal changes nothing for the learner.
       }
-      return mistakes;
+      return fb.marks;
     } finally {
-      judge = null;
+      tracker = null;
       emit = null;
       reading = null;
       passageOfSession = null;
+      takeContext = null;
       lastTokens = [];
     }
   }
@@ -223,7 +246,9 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
       if (session) await stop();
       const m = await ready();
       const expected = await expectedFor(m, passage);
-      judge = createTajweedJudge(expected, `tajweedformer-${m.version}`);
+      tracker = createTajweedTracker(expected, `tajweedformer-${m.version}`);
+      // The engine's thresholds are the take's context: read it right before the take, and name it.
+      takeContext = (await client?.diagnose().catch(() => null))?.context ?? m.defaultContext;
       passageOfSession = passage;
       emit = onEvent;
       onEvent({
@@ -231,13 +256,14 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
         v: 1,
         modelVersion: `tajweedformer-${m.version}`,
         referenceVersion: `tajweedformer-${m.version}`,
-        supported: ["wrong_word", "omitted_word"],
-        unsupported: ["added_word", "skipped_passage"],
+        supported: [],
+        unsupported: ["wrong_word", "omitted_word", "added_word", "skipped_passage"],
       });
       try {
-        session = await m.listen();
+        session = await m.listen({ heads: ENGINE_HEADS, context: takeContext });
       } catch (err) {
-        judge = null;
+        tracker = null;
+        takeContext = null;
         emit = null;
         passageOfSession = null;
         throw translateError(err);
@@ -256,7 +282,7 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     dispose() {
       const s = session;
       session = null;
-      judge = null;
+      tracker = null;
       emit = null;
       if (s) void s.cancel().catch(() => {});
       const c = client;

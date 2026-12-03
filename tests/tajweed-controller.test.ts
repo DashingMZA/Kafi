@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect, vi } from "vitest";
 import {
   createEngineSwitch,
@@ -6,7 +7,12 @@ import {
 } from "../src/services/tajweed-controller";
 import type { TilawaController } from "../src/services/tilawa-controller";
 
-const BAR = 99;
+// A real take: the vectors' planted case of 112:1 (a vowel and a letter recited differently), with
+// the model's own heads and calibration, as the SDK hands them over at the end of a take.
+const vectors = JSON.parse(readFileSync("tests/fixtures/quranlab/engine-vectors-v4.0.json", "utf8"));
+const planted = vectors.cases.find((c: { id: string }) => c.id === "c16_l64/Husary_112001_vsub2");
+const fatiha1 = vectors.cases.find((c: { id: string }) => c.id === "c16_l64/Husary_001001");
+const BAR = 1;
 
 function fakeEngine(): TilawaController & { calls: string[] } {
   const calls: string[] = [];
@@ -24,36 +30,56 @@ function fakeEngine(): TilawaController & { calls: string[] } {
   };
 }
 
-/** A stand-in SDK whose microphone "hears" the given unit ids, then the take ends. */
-function fakeSdk(heard: number[]) {
-  // 1:1 is the basmalah, which a surah recited from its start may open with.
-  const units: Record<string, number[]> = { "1:1": [60, 61, BAR, 62], "2:1": [1, 2, BAR, 3, 4], "2:2": [5, 6, BAR, 7, 8] };
-  const words: Record<string, number[]> = { "1:1": [1, 1, 0, 2], "2:1": [1, 1, 0, 2, 2], "2:2": [1, 1, 0, 2, 2] };
+function heads(source: { heads: Record<string, { frames: number; classes: number; float32le_base64: string }> }) {
+  const out = new Map<string, { frames: number; classes: number; values: Float32Array }>();
+  for (const [name, h] of Object.entries(source.heads)) {
+    const buf = Buffer.from(h.float32le_base64, "base64");
+    out.set(name, { frames: h.frames, classes: h.classes, values: new Float32Array(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)) });
+  }
+  return out;
+}
+
+/** A stand-in SDK whose microphone hears the planted 112:1 take, then the take ends. */
+function fakeSdk() {
+  const units: Record<string, { units: number[]; words: number[] }> = {
+    "1:1": fatiha1.input,
+    "112:1": planted.input,
+  };
+  const heard = (planted.input.units as number[]).filter((u) => u !== BAR);
   const tokens = heard.map((id, i) => ({ id, name: String(id), firstMs: i * 40, peakMs: i * 40, lastMs: i * 40, confidence: 1 }));
   const decoded = { text: "", tokens, words: [], frames: [], settled: tokens.length, isFinal: true };
+  const take = heads(planted);
   const reportRecited = vi.fn();
+  const listen = vi.fn(async () => session);
   const session = {
     chunks: (async function* () {
       yield { index: 0, startMs: 0, endMs: 320, decoded };
     })(),
-    finish: async () => ({ decoded: () => decoded }),
+    finish: async () => ({ decoded: () => decoded, get: (n: string) => take.get(n) ?? null }),
     cancel: async () => {},
     reportRecited,
   };
   const model = {
-    version: "4.0",
+    version: "4.0.0",
+    defaultContext: "c16_l64",
     tokens: { wordBar: BAR },
+    calibration: { json: JSON.parse(vectors.calibration) },
     reference: {
       fetch: async () => {},
-      units: async (s: number, a: number) => ({ units: units[`${s}:${a}`] ?? [], words: words[`${s}:${a}`] ?? [], wordCount: 2 }),
+      units: async (s: number, a: number) => {
+        const r = units[`${s}:${a}`];
+        return { units: r.units, words: r.words, wordCount: Math.max(...r.words) + 1 };
+      },
     },
-    listen: async () => session,
+    listen,
   };
-  const client = { prefetch: async () => ({}), model: async () => model, close: async () => {} };
-  return {
-    sdk: { TajweedClient: { create: async () => client } } as never,
-    reportRecited,
+  const client = {
+    prefetch: async () => ({}),
+    model: async () => model,
+    diagnose: async () => ({ context: "c16_l64" }),
+    close: async () => {},
   };
+  return { sdk: { TajweedClient: { create: async () => client } } as never, reportRecited, listen };
 }
 
 describe("TajweedFormer engine", () => {
@@ -63,20 +89,34 @@ describe("TajweedFormer engine", () => {
     expect(tajweedFormerAvailable(false, "")).toBe(false);
   });
 
-  it("checks a passage and reports a skipped word, then tells Quran Lab how it went", async () => {
-    // 2:1 then 2:2 with 2:2's first word left out.
-    const { sdk, reportRecited } = fakeSdk([1, 2, BAR, 3, 4, BAR, 7, 8]);
+  it("marks what the engine heard differently once the take ends, and tells Quran Lab how it went", async () => {
+    const { sdk, reportRecited, listen } = fakeSdk();
     const ctrl = createTajweedController({ key: "qlk_v1_x", loadSdk: async () => sdk });
-    const events: string[] = [];
+    const live: string[] = [];
     await ctrl.ensureReady();
-    await ctrl.startMemorization({ surah: 2, fromAyah: 1, toAyah: 2 }, (e) => {
-      if (e.type === "checker") events.push(`${e.state} ${e.errorClass} ${e.location.ayah}:${e.location.word}`);
+    await ctrl.startMemorization({ surah: 112, fromAyah: 1, toAyah: 1 }, (e) => {
+      if (e.type === "checker") live.push(e.errorClass);
     });
+    // The take asks for the engine's five heads, in the context it read.
+    expect(listen).toHaveBeenCalledWith(expect.objectContaining({ context: "c16_l64", heads: expect.arrayContaining(["log_probs", "gem"]) }));
     await new Promise((r) => setTimeout(r, 0));
-    const mistakes = await ctrl.stop();
-    expect(mistakes.map((m) => `${m.errorClass} ${m.location.ayah}:${m.location.word}`)).toEqual(["omitted_word 2:1"]);
-    expect(events).toContain("confirmed omitted_word 2:1");
-    expect(reportRecited).toHaveBeenCalledWith(2, 1, 2, { outcome: { correct: false, mistakes: 1 } });
+    // Nothing is marked while the learner recites.
+    expect(live).toEqual([]);
+    const marks = await ctrl.stop();
+    // The planted case flags sites 3 (vowel_sub) and 5 (cons_sub) at strict. Both are in word 2 (from 1):
+    // one mark per word, the stronger evidence of the two.
+    const site = (i: number) => planted.sites.find((x: { i: number }) => x.i === i);
+    expect(planted.path_word[3]).toBe(planted.path_word[5]);
+    const vowel = site(3).classes.vowel_sub.fused;
+    const letter = site(5).classes.cons_sub.fused;
+    const expected = letter > vowel ? "heard_letter" : "heard_vowel";
+    expect(marks.map((m) => `${m.errorClass} ${m.location.surah}:${m.location.ayah}:${m.location.word}`)).toEqual([
+      `${expected} 112:1:${planted.path_word[3] + 1}`,
+    ]);
+    expect(live).toEqual(marks.map((m) => m.errorClass));
+    expect(reportRecited).toHaveBeenCalledWith(112, 1, 1, {
+      outcome: { correct: false, mistakes: marks.length, rules: [letter > vowel ? "cons_sub" : "vowel_sub"] },
+    });
   });
 
   it("sends Tilawah to Tilawa and a passage to the chosen engine", async () => {
