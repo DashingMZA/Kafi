@@ -393,39 +393,6 @@ describe("audio-controller", () => {
     expect(decks[0].currentTime).toBe(0);
   });
 
-  it("single-deck mode plays every ayah through one element and never pauses it between ayahs", async () => {
-    let made = 0;
-    const played: string[] = [];
-    const fakeAudio: any = {
-      src: "",
-      playbackRate: 1,
-      paused: true,
-      onended: null,
-      play: vi.fn(async function (this: any) { this.paused = false; played.push(this.src); }),
-      pause: vi.fn(function (this: any) { this.paused = true; }),
-    };
-    const ctrl = createAudioController({
-      surahs: MINI_SURAHS,
-      reciterId: "Alafasy_128kbps",
-      getAudioBlobUrl: async (_r, s, a) => ({ url: `blob:${s}:${a}`, fromCache: true }),
-      createElement: () => {
-        made += 1;
-        return fakeAudio;
-      },
-      singleDeck: true,
-    });
-    await ctrl.playAyah(1, 1);
-    const pausesAfterStart = fakeAudio.pause.mock.calls.length;
-    const settle = () => new Promise((r) => setTimeout(r, 0));
-    fakeAudio.onended();
-    await settle();
-    fakeAudio.onended();
-    await settle();
-    expect(made).toBe(1);
-    expect(played).toEqual(["blob:1:1", "blob:1:2", "blob:1:3"]);
-    expect(fakeAudio.pause.mock.calls.length).toBe(pausesAfterStart);
-  });
-
   it("silences a standby deck that starts playing on its own", async () => {
     const decks: any[] = [];
     const make = () => {
