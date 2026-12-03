@@ -12,6 +12,7 @@ import type { TilawaController } from "./tilawa-controller";
 import { buildExpected, createTajweedTracker, type AyahUnits, type TajweedTracker } from "./tajweed-tracker";
 import { ENGINE_HEADS } from "./quranlab-engine";
 import { feedbackForTake } from "./tajweed-feedback";
+import { ayahTajweed } from "./quranlab-tajweed-table";
 
 /**
  * Tasmi' and Tilawah with Quran Lab's TajweedFormer instead of Tilawa: the same calls as the Tilawa
@@ -161,8 +162,10 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
   let lastTokens: Array<{ id: number; lastMs: number }> = [];
   let reading: Promise<void> | null = null;
   let emit: ((e: EngineEvent) => void) | null = null;
-  /** False for Tilawah: the place is followed and nothing is judged or reported. */
+  /** False for Tilawah without the tajweed check: the place is followed and nothing is judged or reported. */
   let judging = true;
+  /** Checks the learner chose beyond `validated`. */
+  let chosenChecks: string[] = [];
 
   async function ready(onProgress?: (p: LoadProgress) => void, signal?: AbortSignal): Promise<TajweedModel> {
     if (model) return model;
@@ -244,6 +247,8 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
         passage,
         reached: t.reached(),
         timeMs: endMs,
+        table: ayahTajweed,
+        optIn: chosenChecks,
       }).catch(() => ({ marks: [] as CheckerEvent[], rules: [] as string[], ayahs: 0 }));
       for (const mark of fb.marks) emit?.(mark);
       try {
@@ -283,6 +288,10 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     startFollow: (passage, onEvent, options) => start(passage, onEvent, options?.judge === true),
 
     stop,
+
+    setTajweedChecks(checks) {
+      chosenChecks = [...checks];
+    },
 
     model: {
       isSaved() {
@@ -398,6 +407,9 @@ export function createEngineSwitch(
       // Tilawa finds its own place, so the chosen ayah only decides where the page opens.
       if (engine.startFollow) await engine.startFollow(passage, onEvent, options);
       else await engine.startFree(onEvent);
+    },
+    setTajweedChecks(checks) {
+      tajweed?.setTajweedChecks?.(checks);
     },
     stop() {
       const engine = active;

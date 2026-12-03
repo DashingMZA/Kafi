@@ -127,6 +127,8 @@ export interface AppSettings {
   tilawahEngine: TasmiEngine;
   /** With TajweedFormer, read each Tilawah take with the engine once it ends and mark what was heard differently. */
   tilawahCheckTajweed: boolean;
+  /** TajweedFormer's qalqalah check, not validated yet: only where the learner turns it on. */
+  qalqalahCheck: boolean;
   /** In talaqqi, listen to the learner's turn after each ayah and note what was heard. */
   talaqqiCheck: boolean;
   /** Color the letters by tajweed rule; only the 1441 letters carry the colors, so it implies them. */
@@ -157,6 +159,13 @@ export interface TasmiMistakeRecord {
   word?: number;
   wordText?: string;
   confidence?: number;
+  /** TajweedFormer lengthening: the counts heard, and the counts the ayah has there. */
+  heardCount?: number;
+  expectedCounts?: number[];
+  /** TajweedFormer: the dataset's rule id, for where the books state the rule. */
+  rule?: string;
+  /** TajweedFormer: a check that is not validated yet. */
+  unverified?: boolean;
 }
 
 export type TasmiSessionKind = "ziyadah" | "murajaah";

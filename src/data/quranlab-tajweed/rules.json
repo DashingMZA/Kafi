@@ -1,0 +1,287 @@
+{
+ "R011_MUQATTAAT": {
+  "name_ar": "الحروف المقطعة وهجاؤها",
+  "name_en": "muqatta'at spell-out (incl. yaseen/noon izhar, ha/ta qasr)",
+  "citation": {
+   "status": "located",
+   "work": "Tuhfat al-Atfal wa-l-Ghilman",
+   "work_ar": "تحفة الأطفال والغلمان في تجويد القرآن",
+   "edition": "with notes by 'Ali Muhammad al-Dabba' (the card names no publisher or year)",
+   "volume": null,
+   "page": 8,
+   "bayt": null,
+   "url": "https://shamela.ws/book/9632/8",
+   "excerpt": "وَذَاكَ أَيْضًا فِي فَوَاتِحِ السُّوَرْ ... فِي لَفْظِ (حَيٍّ طَاهِرٍ) قَدِ انْحَصَرْ"
+  }
+ },
+ "R133_R160_IDGHAM_KAMIL": {
+  "name_ar": "الإدغام الكامل (اللام الشمسية والمثلان المتصلان)",
+  "name_en": "complete idgham: lam shamsiyya and adjacent mithlayn",
+  "citation": {
+   "status": "quoted",
+   "work": "Tuhfat al-Atfal wa-l-Ghilman",
+   "work_ar": "تحفة الأطفال والغلمان في تجويد القرآن",
+   "edition": "with notes by 'Ali Muhammad al-Dabba' (the card names no publisher or year)",
+   "volume": null,
+   "page": 5,
+   "bayt": null,
+   "url": "https://shamela.ws/book/9632/5",
+   "excerpt": null
+  }
+ },
+ "R141_IDGHAM_GHUNNA": {
+  "name_ar": "الإدغام بغنة الكامل (ن، م)",
+  "name_en": "complete idgham with ghunna",
+  "citation": {
+   "status": "quoted",
+   "work": "Tuhfat al-Atfal wa-l-Ghilman",
+   "work_ar": "تحفة الأطفال والغلمان في تجويد القرآن",
+   "edition": "with notes by 'Ali Muhammad al-Dabba' (the card names no publisher or year)",
+   "volume": null,
+   "page": 3,
+   "bayt": null,
+   "url": "https://shamela.ws/book/9632/3",
+   "excerpt": "والثَّانِ إِدْغَامٌ بِسِتَّةٍ أَتَتْ ... فِي (يَرْمَلُونَ) عِنْدَهُمْ قَدْ ثَبَتَتْ"
+  }
+ },
+ "R142_IDGHAM_BILA_GHUNNA": {
+  "name_ar": "الإدغام بلا غنة (ل، ر)",
+  "name_en": "idgham without ghunna",
+  "citation": {
+   "status": "quoted",
+   "work": "Tuhfat al-Atfal wa-l-Ghilman",
+   "work_ar": "تحفة الأطفال والغلمان في تجويد القرآن",
+   "edition": "with notes by 'Ali Muhammad al-Dabba' (the card names no publisher or year)",
+   "volume": null,
+   "page": 3,
+   "bayt": null,
+   "url": "https://shamela.ws/book/9632/3",
+   "excerpt": "وَالثَّانِ إِدْغَامٌ بِغَيْرِ غُنَّهْ ... فِي اللاَّمِ وَالرَّا ثُمَّ كَرِّرَنَّهْ"
+  }
+ },
+ "R160_MUTAMATHILAYN": {
+  "name_ar": "إدغام المتماثلين الصغير",
+  "name_en": "idgham mutamathilayn saghir",
+  "citation": {
+   "status": "quoted",
+   "work": "al-Muqaddimah al-Jazariyyah",
+   "work_ar": "المقدمة الجزرية - ط المغني",
+   "edition": "Dar al-Mughni, 1st ed., 1422 AH / 2001",
+   "volume": null,
+   "page": 14,
+   "bayt": null,
+   "url": "https://shamela.ws/book/12093/11",
+   "excerpt": "وَأَوَّلَى مِثْلٍ وَجِنْسٍ إنْ سَكَنْ ... أَدْغِمْ كَقُلْ رَبِّ وَبَلْ لاَ وَأَبِنْ"
+  }
+ },
+ "R170_GHUNNA_MUSHADDADAH": {
+  "name_ar": "غنة النون والميم المشددتين",
+  "name_en": "ghunna of mushaddad noon and meem",
+  "citation": {
+   "status": "quoted",
+   "work": "Tuhfat al-Atfal wa-l-Ghilman",
+   "work_ar": "تحفة الأطفال والغلمان في تجويد القرآن",
+   "edition": "with notes by 'Ali Muhammad al-Dabba' (the card names no publisher or year)",
+   "volume": null,
+   "page": 4,
+   "bayt": null,
+   "url": "https://shamela.ws/book/9632/4",
+   "excerpt": "وَغُنَّ مِيمًا ثُمَّ نُونًا شُدِّدَا ... وَسَمِّ كُلاً حَرْفَ غُنَّةٍ بَدَا"
+  }
+ },
+ "R180_PAUSAL_GLIDE": {
+  "name_ar": "الحرف اللين الناشئ بإسكان الوقف",
+  "name_en": "waqf iskan exposing the leen glide",
+  "citation": {
+   "status": "located",
+   "work": "Hirz al-Amani wa-Wajh al-Tahani (al-Shatibiyyah)",
+   "work_ar": "متن الشاطبية = حرز الأماني ووجه التهاني في القراءات السبع",
+   "edition": "ed. Muhammad Tamim al-Zu'bi, Maktabat Dar al-Huda and Dar al-Ghawthani lil-Dirasat al-Qur'aniyyah, 4th ed., 1426 AH / 2005",
+   "volume": null,
+   "page": 15,
+   "bayt": 180,
+   "url": "https://shamela.ws/book/7754/21",
+   "excerpt": null
+  }
+ },
+ "R180_TABEEI": {
+  "name_ar": "المد الطبيعي",
+  "name_en": "madd tabee'i (2)",
+  "citation": {
+   "status": "quoted",
+   "work": "Tuhfat al-Atfal wa-l-Ghilman",
+   "work_ar": "تحفة الأطفال والغلمان في تجويد القرآن",
+   "edition": "with notes by 'Ali Muhammad al-Dabba' (the card names no publisher or year)",
+   "volume": null,
+   "page": 6,
+   "bayt": null,
+   "url": "https://shamela.ws/book/9632/6",
+   "excerpt": "وَالْمَدُّ أَصْلِيٌّ وَفَرْعِيٌّ لَهُ ... وَسَمِّ أَوَّلاً طَبِيعِيًّا وَهُو"
+  }
+ },
+ "R181_BADAL": {
+  "name_ar": "مد البدل",
+  "name_en": "madd al-badal (2)",
+  "citation": {
+   "status": "located",
+   "work": "Hirz al-Amani wa-Wajh al-Tahani (al-Shatibiyyah)",
+   "work_ar": "متن الشاطبية = حرز الأماني ووجه التهاني في القراءات السبع",
+   "edition": "ed. Muhammad Tamim al-Zu'bi, Maktabat Dar al-Huda and Dar al-Ghawthani lil-Dirasat al-Qur'aniyyah, 4th ed., 1426 AH / 2005",
+   "volume": null,
+   "page": 14,
+   "bayt": 171,
+   "url": "https://shamela.ws/book/7754/20",
+   "excerpt": "وَمَا بَعْدَ هَمْزٍ ثَابِتٍ أَوْ مُغَيَّرٍ ... فَقَصْرٌ وَقَدْ يُرْوَى لِوَرْش مُطَوَّلَا"
+  }
+ },
+ "R184_SILAH_KUBRA": {
+  "name_ar": "الصلة الكبرى قبل الهمز",
+  "name_en": "silah kubra before hamza",
+  "citation": {
+   "status": "bayt",
+   "work": "Hirz al-Amani wa-Wajh al-Tahani (al-Shatibiyyah)",
+   "work_ar": "متن الشاطبية = حرز الأماني ووجه التهاني في القراءات السبع",
+   "edition": "ed. Muhammad Tamim al-Zu'bi, Maktabat Dar al-Huda and Dar al-Ghawthani lil-Dirasat al-Qur'aniyyah, 4th ed., 1426 AH / 2005",
+   "volume": null,
+   "page": 13,
+   "bayt": 158,
+   "url": "https://shamela.ws/book/7754/19",
+   "excerpt": "وَلَمْ يَصِلُوا هَا مُضْمَرٍ قَبْلَ سَاكِنٍ ... وَمَا قَبْلَهُ التَّحْرِيكُ لِلْكُلِّ وُصِّلَا"
+  }
+ },
+ "R185_MUTTASIL": {
+  "name_ar": "المد الواجب المتصل",
+  "name_en": "madd muttasil (4-5)",
+  "citation": {
+   "status": "located",
+   "work": "Hirz al-Amani wa-Wajh al-Tahani (al-Shatibiyyah)",
+   "work_ar": "متن الشاطبية = حرز الأماني ووجه التهاني في القراءات السبع",
+   "edition": "ed. Muhammad Tamim al-Zu'bi, Maktabat Dar al-Huda and Dar al-Ghawthani lil-Dirasat al-Qur'aniyyah, 4th ed., 1426 AH / 2005",
+   "volume": null,
+   "page": 14,
+   "bayt": 168,
+   "url": "https://shamela.ws/book/7754/20",
+   "excerpt": "إِذَا أَلِفٌ أَوْ يَاؤُهَا بَعْدَ كَسْرَةٍ ... أَوِ الْوَاوُ عَنْ ضَمٍّ لَقِي الْهَمْزَ طُوِّلَا"
+  }
+ },
+ "R185_MUTTASIL_WAQF": {
+  "name_ar": "المتصل الموقوف عليه (جواز الست)",
+  "name_en": "muttasil at waqf admits 6",
+  "citation": {
+   "status": "located",
+   "work": "Hirz al-Amani wa-Wajh al-Tahani (al-Shatibiyyah)",
+   "work_ar": "متن الشاطبية = حرز الأماني ووجه التهاني في القراءات السبع",
+   "edition": "ed. Muhammad Tamim al-Zu'bi, Maktabat Dar al-Huda and Dar al-Ghawthani lil-Dirasat al-Qur'aniyyah, 4th ed., 1426 AH / 2005",
+   "volume": null,
+   "page": 15,
+   "bayt": 176,
+   "url": "https://shamela.ws/book/7754/21",
+   "excerpt": null
+  }
+ },
+ "R186_MUNFASIL": {
+  "name_ar": "المد الجائز المنفصل",
+  "name_en": "madd munfasil (4-5)",
+  "citation": {
+   "status": "located",
+   "work": "Hirz al-Amani wa-Wajh al-Tahani (al-Shatibiyyah)",
+   "work_ar": "متن الشاطبية = حرز الأماني ووجه التهاني في القراءات السبع",
+   "edition": "ed. Muhammad Tamim al-Zu'bi, Maktabat Dar al-Huda and Dar al-Ghawthani lil-Dirasat al-Qur'aniyyah, 4th ed., 1426 AH / 2005",
+   "volume": null,
+   "page": 14,
+   "bayt": 169,
+   "url": "https://shamela.ws/book/7754/20",
+   "excerpt": "فَإِنْ يَنْفَصِلْ فَالْقَصْرَ بَادِرْهُ طَالِباً ... بِخُلْفِهِماَ يُرْوِيكَ دَرًّا وَمُخْضَلَا"
+  }
+ },
+ "R187_LAZIM_MUTHAQQAL": {
+  "name_ar": "المد اللازم الكلمي",
+  "name_en": "madd lazim kalimi (6)",
+  "citation": {
+   "status": "quoted",
+   "work": "Tuhfat al-Atfal wa-l-Ghilman",
+   "work_ar": "تحفة الأطفال والغلمان في تجويد القرآن",
+   "edition": "with notes by 'Ali Muhammad al-Dabba' (the card names no publisher or year)",
+   "volume": null,
+   "page": 7,
+   "bayt": null,
+   "url": "https://shamela.ws/book/9632/7",
+   "excerpt": "وَلاَزِمٌ إِنِ السُّكُونُ أُصِّلاَ ... وَصْلاً وَوَقْفًا بَعْدَ مَدٍّ طُوِّلاَ"
+  }
+ },
+ "R187_R188_LAZIM": {
+  "name_ar": "المد اللازم الحرفي",
+  "name_en": "madd lazim harfi (6)",
+  "citation": {
+   "status": "quoted",
+   "work": "Tuhfat al-Atfal wa-l-Ghilman",
+   "work_ar": "تحفة الأطفال والغلمان في تجويد القرآن",
+   "edition": "with notes by 'Ali Muhammad al-Dabba' (the card names no publisher or year)",
+   "volume": null,
+   "page": 8,
+   "bayt": null,
+   "url": "https://shamela.ws/book/9632/8",
+   "excerpt": "وَاللاَّزِمُ الْحَرْفِيُّ أَوَّلَ السُّوَرْ ... وُجُودُهُ وَفِي ثَمَانٍ انْحَصَرْ"
+  }
+ },
+ "R189_AARED": {
+  "name_ar": "المد العارض للسكون",
+  "name_en": "madd 'aared lil-sukun (2/4/6)",
+  "citation": {
+   "status": "quoted",
+   "work": "Tuhfat al-Atfal wa-l-Ghilman",
+   "work_ar": "تحفة الأطفال والغلمان في تجويد القرآن",
+   "edition": "with notes by 'Ali Muhammad al-Dabba' (the card names no publisher or year)",
+   "volume": null,
+   "page": 7,
+   "bayt": null,
+   "url": "https://shamela.ws/book/9632/7",
+   "excerpt": "وَمِثْلُ ذَا إِنْ عَرَضَ السُّكُونُ ... وَقْفًا كَتَعْلَمُونَ نَسْتَعِينُ"
+  }
+ },
+ "R200_QALQALAH_SUGHRA": {
+  "name_ar": "القلقلة الصغرى",
+  "name_en": "qalqalah sughra",
+  "citation": {
+   "status": "quoted",
+   "work": "Hirz al-Amani wa-Wajh al-Tahani (al-Shatibiyyah)",
+   "work_ar": "متن الشاطبية = حرز الأماني ووجه التهاني في القراءات السبع",
+   "edition": "ed. Muhammad Tamim al-Zu'bi, Maktabat Dar al-Huda and Dar al-Ghawthani lil-Dirasat al-Qur'aniyyah, 4th ed., 1426 AH / 2005",
+   "volume": null,
+   "page": 93,
+   "bayt": 1158,
+   "url": "https://shamela.ws/book/7754/99",
+   "excerpt": "كَمَا اْلأَلِفُ الْهَاوِي وَ (آوِي) لِعِلَّةٍ ... وَفِي (قُطْبِ جَدٍّ) خَمْسُ قَلْقَلَةٍ عُلَا"
+  }
+ },
+ "R201_QALQALAH_KUBRA": {
+  "name_ar": "القلقلة الكبرى",
+  "name_en": "qalqalah kubra (waqf)",
+  "citation": {
+   "status": "quoted",
+   "work": "al-Muqaddimah al-Jazariyyah",
+   "work_ar": "المقدمة الجزرية - ط المغني",
+   "edition": "Dar al-Mughni, 1st ed., 1422 AH / 2001",
+   "volume": null,
+   "page": 12,
+   "bayt": null,
+   "url": "https://shamela.ws/book/12093/8",
+   "excerpt": "وَبَيِّنَنْ مُقَلْقَلاً إِنْ سَكَنَا ... وَإِنْ يَكُنْ فِي الْوَقْفِ كَانَ أَبْيَنَا"
+  }
+ },
+ "R202_QALQALAH_AKBAR": {
+  "name_ar": "القلقلة الأكبر (الموقوف عليه مشددًا)",
+  "name_en": "qalqalah akbar (waqf on mushaddad)",
+  "citation": {
+   "status": "quoted",
+   "work": "al-Muqaddimah al-Jazariyyah",
+   "work_ar": "المقدمة الجزرية - ط المغني",
+   "edition": "Dar al-Mughni, 1st ed., 1422 AH / 2001",
+   "volume": null,
+   "page": 12,
+   "bayt": null,
+   "url": "https://shamela.ws/book/12093/8",
+   "excerpt": "وَبَيِّنَنْ مُقَلْقَلاً إِنْ سَكَنَا ... وَإِنْ يَكُنْ فِي الْوَقْفِ كَانَ أَبْيَنَا"
+  }
+ }
+}
