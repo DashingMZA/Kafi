@@ -90,6 +90,26 @@ export function applySessionToMurajaah(
   return [updated, ...cards.filter((c) => c.id !== id)];
 }
 
+/** Share of a passage's ayahs a Tasmi' must reach before it counts as that schedule's review. */
+export const SCHEDULE_ADVANCE_SHARE = 0.8;
+
+/**
+ * The schedule a finished Tasmi' moves on: the active card for exactly that passage, once at least
+ * 80% of its ayahs were recited. Notes don't hold it back; the learner's own interval still applies.
+ */
+export function scheduleAdvancedBySession(
+  cards: readonly MurajaahCard[],
+  record: TasmiSessionRecord,
+  archivedIds: ReadonlySet<string> = new Set(),
+): MurajaahCard | null {
+  const id = murajaahCardId(record.surah, record.fromAyah, record.toAyah);
+  const card = cards.find((c) => c.id === id);
+  if (!card || archivedIds.has(id)) return null;
+  const total = Math.max(1, record.toAyah - record.fromAyah + 1);
+  const reached = record.recitedAyahs ?? 0;
+  return reached >= Math.ceil(total * SCHEDULE_ADVANCE_SHARE) ? card : null;
+}
+
 /** Seeds Muraja'ah cards from existing Tasmi' history when no cards are stored yet. */
 export function backfillMurajaahCards(
   history: readonly TasmiSessionRecord[],

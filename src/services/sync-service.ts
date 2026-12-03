@@ -1,6 +1,7 @@
 import type {
   AyahKey,
   BookmarkEvent,
+  ExcusedDay,
   HalaqahMembership,
   MurajaahCard,
   SyncConfig,
@@ -183,6 +184,16 @@ function mergeHiddenAyahs(local: UserData, remote: UserData): Record<AyahKey, Bo
   return merged;
 }
 
+/** Per day, the later excuse mark or unmark wins. */
+function mergeExcusedDays(local: UserData, remote: UserData): Record<string, ExcusedDay> {
+  const merged: Record<string, ExcusedDay> = { ...(local.excusedDays ?? {}) };
+  for (const [key, event] of Object.entries(remote.excusedDays ?? {})) {
+    const mine = merged[key];
+    if (!mine || (Date.parse(event.at) || 0) > (Date.parse(mine.at) || 0)) merged[key] = event;
+  }
+  return merged;
+}
+
 /** Per Tasmi' session, the later archive or restore wins (dropping deleted IDs). */
 function mergeArchivedTasmi(
   local: UserData,
@@ -293,6 +304,7 @@ export function mergeUserData(local: UserData, remote: UserData): UserData {
     halaqahMap.set(h.code, h);
   }
   const halaqahs = Array.from(halaqahMap.values());
+  const excusedDays = mergeExcusedDays(local, remote);
 
   return {
     lastPage: remoteNewer ? remote.lastPage : local.lastPage,
@@ -315,6 +327,7 @@ export function mergeUserData(local: UserData, remote: UserData): UserData {
     ...(deletedMurajaahIds.length > 0 ? { deletedMurajaahIds } : {}),
     ...(Object.keys(archivedMurajaah).length > 0 ? { archivedMurajaah } : {}),
     ...(halaqahs.length > 0 ? { halaqahs } : {}),
+    ...(Object.keys(excusedDays).length > 0 ? { excusedDays } : {}),
     updatedAt: new Date(Math.max(localTs, remoteTs, Date.now())).toISOString(),
   };
 }

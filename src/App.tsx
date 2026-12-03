@@ -92,6 +92,10 @@ import {
   turnPage,
 } from "./state/reader-logic";
 import { AudioDock } from "./components/AudioDock";
+import { TalaqqiReportModal, TalaqqiResultCard } from "./components/TalaqqiReport";
+import { useTalaqqiCheck } from "./state/useTalaqqiCheck";
+import { TodayStrip, dismissTodayStrip, todayStripDismissed } from "./components/TodayStrip";
+import { getDueMurajaahCards, scheduleAdvancedBySession } from "./services/murajaah-srs";
 import { AudioDownloadsPanel, type DownloadsTab } from "./components/AudioDownloadsPanel";
 import { TasmiLauncher } from "./components/TasmiLauncher";
 import { TilawahHistoryModal } from "./components/TilawahHistoryModal";
@@ -135,7 +139,7 @@ import { TextQuizModal } from "./components/TextQuizModal";
 import { HalaqahModal } from "./components/HalaqahModal";
 import { ManageDataModal } from "./components/ManageDataModal";
 import { SettingsModal } from "./components/SettingsModal";
-import { computeHafalanStreak } from "./services/hafalan-stats";
+import { activeExcusedDays, computeHafalanStreak, toLocalDateKey } from "./services/hafalan-stats";
 import {
   buildReportFromTasmi,
   parseHalaqahInviteFromSearch,
@@ -1111,6 +1115,35 @@ export function App({
     [audioController],
   );
 
+  // Talaqqi turns: the Tasmi' engine listens to each pause, for that ayah only.
+  const engineBusyRef = useRef(false);
+  engineBusyRef.current = tasmiActive || tasmiStarting;
+  const talaqqiCheck = useTalaqqiCheck({
+    audioController,
+    engine: tilawaController,
+    enabled: audioState.talaqqi && userData.settings.talaqqiCheck,
+    engineBusy: () => engineBusyRef.current,
+    engineSaved: async () => {
+      if (userDataRef.current.settings.tasmiEngine === "tajweedformer" && tajweedController) {
+        return tajweedController.model.isSaved();
+      }
+      const keys = await tilawaStorage.keys().catch(() => [] as string[]);
+      return keys.length > 0;
+    },
+    ensureWordLookup,
+    onNotice: (_message, kind) =>
+      showToast(
+        kind === "no-engine"
+          ? trApp(
+              "Untuk menyimak giliranmu, unduh mesin Tasmi' dulu di Pengaturan → Data dan offline",
+              "To listen to your turn, download the Tasmi' engine first in Settings → Data and offline",
+            )
+          : trApp("Mikrofon belum bisa dipakai. Talaqqi tetap jalan tanpa menyimak.", "The microphone isn't available. Talaqqi carries on without listening."),
+      ),
+  });
+  const [talaqqiReportOpen, setTalaqqiReportOpen] = useState(false);
+  const talaqqiRunning = audioState.talaqqi && (audioState.isPlaying || audioState.isLoading || audioState.isTalaqqiPause);
+
   const handleChangeHifzBlurLevel = useCallback(
     (hifzBlurLevel: HifzBlurLevel) => {
       persistUser(userStore.updateSettings({ hifzBlurLevel }));
@@ -1821,6 +1854,13 @@ export function App({
         kind: tasmiSessionKindRef.current,
       };
       persistUser(userStore.addTasmiHistory(record));
+      // A Tasmi' of a scheduled passage is that schedule's review: move it on by its own interval.
+      const advanced = scheduleAdvancedBySession(
+        userDataRef.current.murajaahCards ?? [],
+        record,
+        archivedMurajaahIdsRef.current,
+      );
+      if (advanced) persistUser(userStore.markMurajaahReviewed(advanced.id));
       clearModalReturn();
       setSummaryModal({ open: true, tab: "progress", summaryOnly: true, record });
     } else if (finalState) {
@@ -2031,6 +2071,7 @@ export function App({
   );
 
   useBackClose(paletteOpen, () => setPaletteOpen(false));
+  useBackClose(talaqqiReportOpen, () => setTalaqqiReportOpen(false));
   useBackClose(studyOpen, () => setStudyOpen(false));
   useBackClose(readerAyah !== null, () => closeChildModal(() => setReaderAyah(null)));
   useBackClose(downloadsOpen, () => closeChildModal(() => setDownloadsOpen(false)));
@@ -2076,6 +2117,7 @@ export function App({
     manageDataOpen ||
     settingsOpen ||
     topMenuOpen ||
+    talaqqiReportOpen ||
     dockPopupOpen;
 
   useEffect(() => {
@@ -2270,10 +2312,17 @@ export function App({
     return set;
   }, [userData.archivedMurajaah]);
 
+  const archivedMurajaahIdsRef = useRef(archivedMurajaahIds);
+  archivedMurajaahIdsRef.current = archivedMurajaahIds;
+
   const activeMurajaahCards = useMemo(
     () => (userData.murajaahCards ?? []).filter((c) => !archivedMurajaahIds.has(c.id)),
     [userData.murajaahCards, archivedMurajaahIds],
   );
+
+  const dueMurajaah = useMemo(() => getDueMurajaahCards(activeMurajaahCards), [activeMurajaahCards]);
+  const todayKey = toLocalDateKey(Date.now());
+  const [todayStripClosed, setTodayStripClosed] = useState(() => todayStripDismissed(todayKey));
 
   const activeTasmiHistoryCount = useMemo(
     () => userData.tasmiHistory.filter((item) => !archivedTasmiIds.has(item.id)).length,
@@ -2281,8 +2330,9 @@ export function App({
   );
 
   const hafalanStreak = useMemo(
-    () => computeHafalanStreak(userData.tasmiHistory),
-    [userData.tasmiHistory],
+    () =>
+      computeHafalanStreak(userData.tasmiHistory, undefined, "id", activeExcusedDays(userData.excusedDays)),
+    [userData.tasmiHistory, userData.excusedDays],
   );
 
   const selectedTasmiMistakes = useMemo(() => {
@@ -2831,6 +2881,9 @@ export function App({
         onNext={() => void audioController.next()}
         onChangeScope={handleChangeScope}
         onToggleTalaqqi={handleToggleTalaqqi}
+        talaqqiCheck={userData.settings.talaqqiCheck}
+        onToggleTalaqqiCheck={(enabled) => persistUser(userStore.updateSettings({ talaqqiCheck: enabled }))}
+        talaqqiListening={talaqqiCheck.listening !== null}
         wordAudioHighlight={wordAudioHighlight}
         onToggleWordAudioHighlight={(enabled) =>
           persistUser(userStore.updateSettings({ wordAudioHighlight: enabled }))
@@ -2975,6 +3028,66 @@ export function App({
         />
       )}
 
+      {!todayStripClosed &&
+        !hideAudioDock &&
+        !overlayOpen &&
+        !tasmiActive &&
+        !tasmiStarting &&
+        !audioState.isPlaying &&
+        !audioState.isTalaqqiPause && (
+        <TodayStrip
+          due={dueMurajaah}
+          streak={hafalanStreak.currentStreak}
+          surahs={localizedSurahs}
+          onStart={(card) =>
+            void startTasmiSession(
+              "memorization",
+              { surah: card.surah, fromAyah: card.fromAyah, toAyah: card.toAyah },
+              true,
+              card.kind,
+            )
+          }
+          onOpenSchedule={() => setSummaryModal({ open: true, tab: "schedule", summaryOnly: false, record: null })}
+          onDismiss={() => {
+            dismissTodayStrip(todayKey);
+            setTodayStripClosed(true);
+          }}
+        />
+      )}
+      {talaqqiCheck.results.length > 0 && !hideAudioDock && !talaqqiReportOpen && (
+        <TalaqqiResultCard
+          results={talaqqiCheck.results}
+          running={talaqqiRunning}
+          surahs={localizedSurahs}
+          onOpen={() => setTalaqqiReportOpen(true)}
+          onDismiss={talaqqiCheck.clear}
+        />
+      )}
+      {talaqqiReportOpen && (
+        <TalaqqiReportModal
+          results={talaqqiCheck.results}
+          surahs={localizedSurahs}
+          onClose={() => setTalaqqiReportOpen(false)}
+          onDone={() => {
+            talaqqiCheck.clear();
+            setTalaqqiReportOpen(false);
+          }}
+          onRepeat={({ surah, from, to }) => {
+            talaqqiCheck.clear();
+            setTalaqqiReportOpen(false);
+            audioController.setTalaqqi(true);
+            audioController.setScope({ kind: "custom", loop: false, from: `${surah}:${from}`, to: `${surah}:${to}` });
+            handleJumpToAyah(`${surah}:${from}`);
+            void audioController.playAyah(surah, from, false);
+          }}
+          onListenAyah={(ayah) => {
+            setTalaqqiReportOpen(false);
+            handleJumpToAyah(ayah);
+            handlePlayAyah(ayah);
+          }}
+        />
+      )}
+
       <TilawahSheet
         open={tilawahSheetOpen}
         visiblePages={visiblePages}
@@ -3103,6 +3216,8 @@ export function App({
         summaryOnly={summaryModal.summaryOnly}
         record={summaryModal.record}
         history={userData.tasmiHistory}
+        excusedDays={userData.excusedDays}
+        onSetExcusedDay={(dateKey, reason) => persistUser(userStore.setExcusedDay(dateKey, reason))}
         archivedIds={archivedTasmiIds}
         murajaahCards={userData.murajaahCards}
         archivedMurajaahIds={archivedMurajaahIds}

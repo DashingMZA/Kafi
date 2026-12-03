@@ -7482,6 +7482,50 @@ textarea:focus-visible {
   box-shadow: var(--glass-accent-shadow);
 }
 
+.streak-card__val--quiet {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* An excused day: a ring, not a fill, so it reads as "paused" rather than done or missed. */
+.streak-card__day--excused .streak-card__day-dot {
+  background: transparent;
+  box-shadow: none;
+  border: 1.5px dashed var(--accent);
+}
+
+.streak-card__excuse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.streak-card__excuse-link {
+  border: none;
+  background: none;
+  padding: 6px 0;
+  min-height: 32px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.streak-card__excuse-chip {
+  min-height: 34px;
+  padding: 6px 14px;
+  border: none;
+  border-radius: 999px;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--glass-control-bg);
+  box-shadow: var(--glass-control-shadow);
+  cursor: pointer;
+}
+
 .progress-map__header {
   display: flex;
   flex-wrap: wrap;
@@ -8710,4 +8754,368 @@ textarea:focus-visible {
 
 .auth-handoff__btn {
   text-decoration: none;
+}
+
+/* Talaqqi: the card above the dock and the report after the session */
+.talaqqi-card {
+  position: fixed;
+  bottom: calc(84px + var(--core-modes-row));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 31;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  box-shadow: var(--pill-shadow);
+  backdrop-filter: var(--glass-blur-pill);
+  -webkit-backdrop-filter: var(--glass-blur-pill);
+}
+
+.talaqqi-card__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+
+.talaqqi-card__dot--complete {
+  background: var(--accent);
+}
+
+.talaqqi-card__dot--notes {
+  background: #d99a3e;
+}
+
+.talaqqi-card__dot--partial {
+  background: transparent;
+  border: 2px solid #d99a3e;
+}
+
+.talaqqi-card__dot--silent {
+  background: transparent;
+  border: 2px solid var(--text-muted);
+}
+
+.talaqqi-card__main {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 40px;
+  justify-content: center;
+  padding: 0 8px 0 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--text-primary);
+  text-align: start;
+  cursor: pointer;
+}
+
+.talaqqi-card__title {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.talaqqi-card__sub {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.talaqqi-card__close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--glass-control-bg);
+  color: var(--text-secondary);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.talaqqi-report {
+  max-width: 480px;
+}
+
+.talaqqi-report__tally {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.talaqqi-report__tally > div {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--glass-well);
+  box-shadow: var(--glass-well-shadow);
+}
+
+.talaqqi-report__tally dt {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.talaqqi-report__tally dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.talaqqi-report__n--complete {
+  color: var(--accent) !important;
+}
+
+.talaqqi-report__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.talaqqi-report__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--border-subtle, rgba(127, 127, 127, 0.15));
+}
+
+.talaqqi-report__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.talaqqi-report__ayah {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.talaqqi-report__meta {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.talaqqi-report__listen,
+.talaqqi-report__done {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--glass-control-bg);
+  box-shadow: var(--glass-control-shadow);
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.talaqqi-report__note {
+  margin: 12px 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.talaqqi-report__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.audio-dock__listen-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  background: #e05d5d;
+  animation: talaqqi-listen 1.2s ease-in-out infinite;
+}
+
+@keyframes talaqqi-listen {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audio-dock__listen-dot {
+    animation: none;
+  }
+}
+
+.pb-toggles .pb-switch--child {
+  grid-column: 1 / -1;
+  order: 1;
+  padding-inline-start: 22px;
+}
+
+/* The child row sits under Talaqqi; the rows after it follow. */
+.pb-toggles > .pb-switch:not(:first-child):not(.pb-switch--child) {
+  order: 2;
+}
+
+/* Today strip: one line above the mushaf, only when something is due */
+.today-strip {
+  position: fixed;
+  top: calc(12px + 58px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 29;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(460px, calc(100vw - 16px));
+  padding: 6px 6px 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--pill-bg);
+  border: 1px solid var(--pill-border);
+  box-shadow: var(--pill-shadow);
+  backdrop-filter: var(--glass-blur-pill);
+  -webkit-backdrop-filter: var(--glass-blur-pill);
+  animation: today-strip-in 220ms ease-out;
+}
+
+@media (max-width: 900px) {
+  .today-strip {
+    top: calc(8px + var(--safe-top) + 56px);
+  }
+}
+
+@keyframes today-strip-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-strip {
+    animation: none;
+  }
+}
+
+.today-strip__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 40px;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: start;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.today-strip__title {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.today-strip__streak {
+  margin-inline-start: 4px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.today-strip__sub {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.today-strip__start {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 16px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--glass-accent-bg);
+  box-shadow: var(--glass-accent-shadow);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--accent-contrast, #fff);
+  cursor: pointer;
+}
+
+.today-strip__close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.tasmi-summary__tally {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.tasmi-summary__tally-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--glass-well);
+  box-shadow: var(--glass-well-shadow);
+}
+
+.tasmi-summary__tally-n {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tasmi-summary__tally-cell--clean .tasmi-summary__tally-n {
+  color: var(--accent);
+}
+
+.tasmi-summary__tally-cell--notes .tasmi-summary__tally-n {
+  color: #c98a2e;
+}
+
+.tasmi-summary__tally-lbl {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.tasmi-summary__tally-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.pb-toggles:has(.pb-switch--child) > .pb-switch:first-child {
+  grid-column: 1 / -1;
 }

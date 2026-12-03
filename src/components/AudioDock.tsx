@@ -31,6 +31,10 @@ export interface AudioDockProps {
   onChangeReciter: (reciterId: string) => void;
   onChangeScope: (scope: PlaybackScope) => void;
   onToggleTalaqqi?: (enabled: boolean) => void;
+  talaqqiCheck?: boolean;
+  onToggleTalaqqiCheck?: (enabled: boolean) => void;
+  /** The engine is listening to the learner's talaqqi turn now. */
+  talaqqiListening?: boolean;
   wordAudioHighlight?: boolean;
   onToggleWordAudioHighlight?: (enabled: boolean) => void;
   onDownloadSurah: () => void;
@@ -66,6 +70,9 @@ export function AudioDock({
   onChangeReciter,
   onChangeScope,
   onToggleTalaqqi,
+  talaqqiCheck,
+  onToggleTalaqqiCheck,
+  talaqqiListening = false,
   wordAudioHighlight = true,
   onToggleWordAudioHighlight,
   onDownloadSurah,
@@ -182,7 +189,16 @@ export function AudioDock({
               {tr("Gagal memuat", "Failed to load")}
             </span>
           ) : audioState.isTalaqqiPause ? (
-            <span className="audio-dock__sub-status">{tr("Tirukan…", "Repeat…")}</span>
+            <span className="audio-dock__sub-status">
+              {talaqqiListening ? (
+                <>
+                  <span className="audio-dock__listen-dot" aria-hidden="true" />
+                  {tr("Giliranmu · menyimak", "Your turn · listening")}
+                </>
+              ) : (
+                tr("Tirukan…", "Repeat…")
+              )}
+            </span>
           ) : audioState.isBismillah ? (
             <span className="audio-dock__sub-status">Basmalah</span>
           ) : resumable && listening ? (
@@ -375,6 +391,8 @@ export function AudioDock({
           downloadProgress={downloadProgress}
           onDownloadSurah={onDownloadSurah}
           onToggleTalaqqi={(enabled) => onToggleTalaqqi?.(enabled)}
+          talaqqiCheck={talaqqiCheck}
+          onToggleTalaqqiCheck={onToggleTalaqqiCheck}
           wordAudioHighlight={wordAudioHighlight}
           onToggleWordAudioHighlight={onToggleWordAudioHighlight}
           onClose={() => setMenuOpen(false)}

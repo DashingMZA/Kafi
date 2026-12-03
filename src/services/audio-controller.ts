@@ -123,9 +123,17 @@ export interface AudioController {
    */
   getProgress(): number;
   setTalaqqi(enabled: boolean): void;
+  /**
+   * Who takes the learner's turn in a talaqqi pause. With a gate, the pause lasts until the gate's
+   * promise settles (it listens to the learner and ends early once the ayah is heard); without one,
+   * the pause is as long as the ayah. The signal aborts when playback is paused or stopped.
+   */
+  setTalaqqiGate(gate: TalaqqiGate | null): void;
   subscribe(fn: (s: AudioState) => void): () => void;
   dispose(): void;
 }
+
+export type TalaqqiGate = (ayah: AyahKey, ayahMs: number, signal: AbortSignal) => Promise<void>;
 
 export function parseAyahKey(key: AyahKey): { surah: number; ayah: number } {
   const [s, a] = key.split(":").map(Number);
@@ -217,6 +225,8 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
   let currentAbort: AbortController | null = null;
   let prefetchAbort: AbortController | null = null;
   let talaqqiTimer: ReturnType<typeof setTimeout> | null = null;
+  let talaqqiGate: TalaqqiGate | null = null;
+  let talaqqiAbort: AbortController | null = null;
   let endTimer: ReturnType<typeof setTimeout> | null = null;
   let disposed = false;
   guardDeck(audio);
@@ -328,6 +338,10 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     if (talaqqiTimer !== null) {
       clearTimeout(talaqqiTimer);
       talaqqiTimer = null;
+    }
+    if (talaqqiAbort) {
+      talaqqiAbort.abort();
+      talaqqiAbort = null;
     }
   }
 
@@ -458,13 +472,26 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       const delayMs = Math.min(Math.max(Math.round(rawDur * 1000), 1500), 30000);
       state = { ...state, isTalaqqiPause: true };
       emit();
-      await new Promise<void>((resolve) => {
-        clearTalaqqiTimer();
-        talaqqiTimer = setTimeout(() => {
-          talaqqiTimer = null;
-          resolve();
-        }, delayMs);
-      });
+      clearTalaqqiTimer();
+      const gate = talaqqiGate;
+      if (gate) {
+        const abort = new AbortController();
+        talaqqiAbort = abort;
+        try {
+          await gate(`${surah}:${ayah}`, Math.round(rawDur * 1000), abort.signal);
+        } catch {
+          // A gate that fails still hands the turn back to the reciter.
+        }
+        if (talaqqiAbort === abort) talaqqiAbort = null;
+        if (abort.signal.aborted) return;
+      } else {
+        await new Promise<void>((resolve) => {
+          talaqqiTimer = setTimeout(() => {
+            talaqqiTimer = null;
+            resolve();
+          }, delayMs);
+        });
+      }
       if (disposed || seq !== requestSeq) return;
       state = { ...state, isTalaqqiPause: false };
       emit();
@@ -871,6 +898,9 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       return Math.min(1, Math.max(0, (t - start) / (end - start)));
     },
     setTalaqqi,
+    setTalaqqiGate(gate: TalaqqiGate | null) {
+      talaqqiGate = gate;
+    },
     subscribe,
     dispose,
   };
