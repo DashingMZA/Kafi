@@ -65,6 +65,11 @@ export const ERROR_CLASS_LABELS: Record<string, string> = {
   skipped_passage: "Ayat terloncat",
   peeked: "Mengintip ayat",
   wrong_passage: "Salah ingat ayat",
+  // TajweedFormer: what the model heard against what the ayah has, never a ruling.
+  heard_vowel: "Harakat terdengar berbeda",
+  heard_length: "Panjang-pendek terdengar berbeda",
+  heard_letter: "Huruf terdengar berbeda",
+  heard_word: "Kata terdengar berbeda",
 };
 
 export const ERROR_CLASS_LABELS_EN: Record<string, string> = {
@@ -74,6 +79,10 @@ export const ERROR_CLASS_LABELS_EN: Record<string, string> = {
   skipped_passage: "Skipped ayah",
   peeked: "Peeked ayah",
   wrong_passage: "Wrong passage",
+  heard_vowel: "Vowel heard differently",
+  heard_length: "Vowel length heard differently",
+  heard_letter: "Letter heard differently",
+  heard_word: "Word heard differently",
 };
 
 /** How many ayahs past either end of the declared passage still count as nearby (not a jump). */

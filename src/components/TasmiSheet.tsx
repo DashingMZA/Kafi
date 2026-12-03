@@ -681,8 +681,8 @@ export function TasmiSheet({
           {onChangeEngine && engine === "tajweedformer" && (
             <p className="tasmi-sheet__option-scope">
               {tr(
-                "TajweedFormer dari Quran Lab. Pemakaian pertama mengunduh model sekitar 57 MB. Quran Lab menerima hitungan pemakaian tanpa nama, tanpa rekaman suara. Hasilnya bisa keliru dan tidak menggantikan guru.",
-                "TajweedFormer by Quran Lab. The first use downloads a model of about 57 MB. Quran Lab receives anonymous usage counts, never your voice. Its feedback can be wrong and does not replace a teacher.",
+                "TajweedFormer dari Quran Lab mendengar bacaanmu di perangkat ini. Pemakaian pertama mengunduh model sekitar 57 MB. Bagian yang terdengar berbeda dari ayat muncul setelah kamu selesai membaca. Penilaian otomatis bisa keliru dan tidak menggantikan guru. Quran Lab menerima hitungan pemakaian tanpa nama, dan sesekali bisa bertanya apakah kamu mau membagikan rekaman bacaan. Pilihannya ada padamu.",
+                "TajweedFormer by Quran Lab listens to your recitation on this device. The first use downloads a model of about 57 MB. What was heard differently from the ayah shows after you finish. Automatic feedback can be wrong and does not replace a teacher. Quran Lab receives anonymous usage counts, and may sometimes ask whether you want to share recordings of your recitation. The choice is yours.",
               )}
             </p>
           )}
