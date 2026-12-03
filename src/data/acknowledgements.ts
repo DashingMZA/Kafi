@@ -70,13 +70,20 @@ export const SOURCE_GROUPS: SourceGroup[] = [
     ],
   },
   {
-    title: "Tasmi' (pengenalan bacaan)",
+    title: "Tilawah dan Tasmi' (pengenalan bacaan)",
     sources: [
       {
         name: "Tilawa",
         detail: "Engine pengenalan bacaan dan koreksi hafalan yang berjalan di perangkat, beserta modelnya.",
         url: "https://tilawa.dev/",
         license: "MIT, model CC BY 4.0",
+      },
+      {
+        name: "Quran Lab — TajweedFormer",
+        detail:
+          "Mesin pilihan untuk Tilawah dan Tasmi' di versi web. Model TajweedFormer mendengar bacaan di perangkat, lalu Kafi menandai bagian yang terdengar berbeda dengan engine yang didokumentasikan Quran Lab. Quran Lab adalah wakaf dan menyediakan SDK ini gratis.",
+        url: "https://sdk.quranlab.ai/",
+        license: "NPL-1.3",
       },
       {
         name: "Tarteel tlog",
@@ -184,13 +191,20 @@ export const SOURCE_GROUPS_EN: SourceGroup[] = [
     ],
   },
   {
-    title: "Tasmi' (recitation recognition)",
+    title: "Tilawah and Tasmi' (recitation recognition)",
     sources: [
       {
         name: "Tilawa",
         detail: "On-device recitation recognition and memorization checker engine and model.",
         url: "https://tilawa.dev/",
         license: "MIT, model CC BY 4.0",
+      },
+      {
+        name: "Quran Lab — TajweedFormer",
+        detail:
+          "An optional engine for Tilawah and Tasmi' on the web. The TajweedFormer model listens on the device, and Kafi marks what was heard differently with the engine Quran Lab documents. Quran Lab is a waqf and offers this SDK for free.",
+        url: "https://sdk.quranlab.ai/",
+        license: "NPL-1.3",
       },
       {
         name: "Tarteel tlog",

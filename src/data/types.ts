@@ -123,6 +123,8 @@ export interface AppSettings {
   tasmiReadAlong: boolean;
   /** Which engine checks a declared passage in Tasmi'; TajweedFormer only where it is offered (the web). */
   tasmiEngine: TasmiEngine;
+  /** Which engine follows Tilawah; TajweedFormer starts from a chosen ayah, Tilawa finds its place anywhere. */
+  tilawahEngine: TasmiEngine;
   /** Color the letters by tajweed rule; only the 1441 letters carry the colors, so it implies them. */
   tajweed: boolean;
   letterStyle: LetterStyle;

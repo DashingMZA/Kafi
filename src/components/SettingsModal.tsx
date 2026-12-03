@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { TilawahIcon } from "./CoreModes";
 import { SOURCE_CODE_URL } from "../data/acknowledgements";
 import type {
@@ -57,6 +57,9 @@ export interface SettingsModalProps {
   updateAvailableLabel?: string;
 }
 
+/** The settings tree: the first screen lists these, each opens its own page. */
+type Page = "root" | "display" | "mushaf" | "hafalan" | "study" | "data" | "app";
+
 const LANGUAGE_OPTIONS: { value: AppLanguage; label: string }[] = [
   { value: "id", label: "Indonesia" },
   { value: "en", label: "English" },
@@ -96,61 +99,201 @@ function Segmented<T extends string>({
   );
 }
 
-export function SettingsModal({
-  open,
-  onClose,
-  language = "id",
-  onChangeLanguage,
-  readingMode,
-  flowFontScale,
-  spreadMode,
-  pageNav,
-  letterStyle,
-  theme,
-  hifzBlur,
-  hifzBlurLevel,
-  wordTranslation,
-  tajweed,
-  halaqahConnected = false,
-  syncConnected = false,
-  syncError = null,
-  onChangeReadingMode,
-  onChangeFlowFontScale,
-  onChangeSpreadMode,
-  onChangePageNav,
-  onChangeLetterStyle,
-  onChangeTheme,
-  onToggleHifzBlur,
-  onChangeHifzBlurLevel,
-  onToggleWordTranslation,
-  onToggleTajweed,
-  onOpenProgress,
-  onOpenTilawahHistory,
-  onOpenSchedule,
-  onOpenQuiz,
-  onOpenHalaqah,
-  onOpenReader,
-  onOpenTajweedGuide,
-  onOpenManageData,
-  onOpenDownloads,
-  onOpenSync,
-  onOpenAbout,
-  onCheckUpdate,
-  updateAvailableLabel,
-}: SettingsModalProps) {
+function Svg({ children }: { children: ReactNode }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </svg>
+  );
+}
+
+const ICONS: Record<string, ReactNode> = {
+  display: (
+    <Svg>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </Svg>
+  ),
+  mushaf: (
+    <Svg>
+      <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" />
+      <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v18h5.5a2.5 2.5 0 0 0 2.5-2.5v-13Z" />
+    </Svg>
+  ),
+  hafalan: (
+    <Svg>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1" />
+    </Svg>
+  ),
+  study: (
+    <Svg>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 10v6M12 7h.01" />
+    </Svg>
+  ),
+  data: (
+    <Svg>
+      <ellipse cx="12" cy="6" rx="8" ry="3" />
+      <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" />
+      <path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+    </Svg>
+  ),
+  app: (
+    <Svg>
+      <rect x="6" y="3" width="12" height="18" rx="2.5" />
+      <path d="M10 17h4" />
+    </Svg>
+  ),
+  progress: (
+    <Svg>
+      <path d="M4 19h16M7 15v-4M12 15V7M17 15v-6" />
+    </Svg>
+  ),
+  schedule: (
+    <Svg>
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M8 3v4M16 3v4M3 10h18" />
+    </Svg>
+  ),
+  quiz: (
+    <Svg>
+      <path d="M9 11l3 3 6-6" />
+      <path d="M20 12a8 8 0 1 1-4-6.9" />
+    </Svg>
+  ),
+  halaqah: (
+    <Svg>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 19a6 6 0 0 1 12 0" />
+      <circle cx="17" cy="9" r="2.5" />
+      <path d="M16 14.5a5 5 0 0 1 5 4.5" />
+    </Svg>
+  ),
+  download: (
+    <Svg>
+      <path d="M12 3v12m0 0-4-4m4 4 4-4" />
+      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+    </Svg>
+  ),
+  sync: (
+    <Svg>
+      <path d="M20 11a8 8 0 0 0-14.5-4.6M4 4v4h4" />
+      <path d="M4 13a8 8 0 0 0 14.5 4.6M20 20v-4h-4" />
+    </Svg>
+  ),
+  about: (
+    <Svg>
+      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z" />
+    </Svg>
+  ),
+};
+
+function NavRow({
+  icon,
+  title,
+  sub,
+  status,
+  onClick,
+}: {
+  icon: ReactNode;
+  title: string;
+  sub?: string;
+  status?: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="settings-row" onClick={onClick}>
+      <span className="settings-row__icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span className="settings-row__text">
+        <span className="settings-row__title">{title}</span>
+        {sub && <span className="settings-row__sub">{sub}</span>}
+      </span>
+      {status}
+      <span className="settings-row__trail" aria-hidden="true">
+        ›
+      </span>
+    </button>
+  );
+}
+
+function SwitchRow({ title, sub, on, onToggle }: { title: string; sub?: string; on: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} className="settings-row" onClick={onToggle}>
+      <span className="settings-row__text">
+        <span className="settings-row__title">{title}</span>
+        {sub && <span className="settings-row__sub">{sub}</span>}
+      </span>
+      <span className={`settings-switch ${on ? "settings-switch--on" : ""}`} aria-hidden="true" />
+    </button>
+  );
+}
+
+export function SettingsModal(props: SettingsModalProps) {
+  const {
+    open,
+    onClose,
+    language = "id",
+    onChangeLanguage,
+    readingMode,
+    flowFontScale,
+    spreadMode,
+    pageNav,
+    letterStyle,
+    theme,
+    hifzBlur,
+    hifzBlurLevel,
+    wordTranslation,
+    tajweed,
+    halaqahConnected = false,
+    syncConnected = false,
+    syncError = null,
+    onChangeReadingMode,
+    onChangeFlowFontScale,
+    onChangeSpreadMode,
+    onChangePageNav,
+    onChangeLetterStyle,
+    onChangeTheme,
+    onToggleHifzBlur,
+    onChangeHifzBlurLevel,
+    onToggleWordTranslation,
+    onToggleTajweed,
+    onOpenProgress,
+    onOpenTilawahHistory,
+    onOpenSchedule,
+    onOpenQuiz,
+    onOpenHalaqah,
+    onOpenReader,
+    onOpenTajweedGuide,
+    onOpenManageData,
+    onOpenDownloads,
+    onOpenSync,
+    onOpenAbout,
+    onCheckUpdate,
+    updateAvailableLabel,
+  } = props;
   const { tr } = useI18n();
+  const [page, setPage] = useState<Page>("root");
+
+  // Every opening starts at the first screen.
+  useEffect(() => {
+    if (open) setPage("root");
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
-      }
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      if (page !== "root") setPage("root");
+      else onClose();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  }, [open, page, onClose]);
 
   if (!open) return null;
 
@@ -184,17 +327,399 @@ export function SettingsModal({
     { value: "black", label: tr("Hitam", "Black"), ariaLabel: tr("Tema Hitam untuk layar AMOLED", "True Black Theme for AMOLED screens") },
   ];
 
+  const labelOf = <T extends string>(options: readonly { value: T; label: string }[], value: T) =>
+    options.find((o) => o.value === value)?.label ?? value;
+
+  const pageTitles: Record<Exclude<Page, "root">, string> = {
+    display: tr("Tampilan", "Display"),
+    mushaf: "Mushaf",
+    hafalan: tr("Hafalan dan muraja'ah", "Memorization and review"),
+    study: tr("Belajar", "Study"),
+    data: tr("Data dan offline", "Data and offline"),
+    app: tr("Tentang aplikasi", "About the app"),
+  };
+
+  const syncStatus = syncError ? (
+    <span className="settings-row__status settings-row__status--warn">{tr("Perlu cek", "Check sync")}</span>
+  ) : syncConnected ? (
+    <span className="settings-row__status">{tr("Aktif", "Active")}</span>
+  ) : null;
+
+  const renderRoot = () => (
+    <>
+      <section className="settings-group" aria-labelledby="settings-grp-read">
+        <h3 id="settings-grp-read" className="settings-group__title">
+          {tr("Membaca", "Reading")}
+        </h3>
+        <div className="settings-card">
+          <NavRow
+            icon={ICONS.display}
+            title={pageTitles.display}
+            sub={[
+              labelOf(themeOptions, theme),
+              labelOf(readingModeOptions, readingMode),
+              onChangeLanguage ? labelOf(LANGUAGE_OPTIONS, language) : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            onClick={() => setPage("display")}
+          />
+          <NavRow
+            icon={ICONS.mushaf}
+            title={pageTitles.mushaf}
+            sub={[
+              tr(`Huruf ${letterStyle}`, `${letterStyle} script`),
+              tajweed ? tr("Tajwid warna", "Color tajweed") : null,
+              hifzBlur ? tr("Ayat disembunyikan", "Ayahs hidden") : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            onClick={() => setPage("mushaf")}
+          />
+        </div>
+      </section>
+
+      <section className="settings-group" aria-labelledby="settings-grp-hafalan">
+        <h3 id="settings-grp-hafalan" className="settings-group__title">
+          {tr("Hafalan dan belajar", "Memorization and study")}
+        </h3>
+        <div className="settings-card">
+          <NavRow
+            icon={ICONS.hafalan}
+            title={pageTitles.hafalan}
+            sub={tr("Riwayat, progres, jadwal, kuis, halaqah", "History, progress, schedule, quiz, halaqah")}
+            status={halaqahConnected ? <span className="settings-row__status">Halaqah</span> : undefined}
+            onClick={() => setPage("hafalan")}
+          />
+          <NavRow
+            icon={ICONS.study}
+            title={pageTitles.study}
+            sub={tr("Tafsir dan hukum tajwid", "Tafsir and tajweed rules")}
+            onClick={() => setPage("study")}
+          />
+        </div>
+      </section>
+
+      <section className="settings-group" aria-labelledby="settings-grp-data">
+        <h3 id="settings-grp-data" className="settings-group__title">
+          {tr("Data dan aplikasi", "Data and app")}
+        </h3>
+        <div className="settings-card">
+          <NavRow
+            icon={ICONS.data}
+            title={pageTitles.data}
+            sub={tr("Unduhan, sync, dan data tersimpan", "Downloads, sync, and saved data")}
+            status={syncStatus}
+            onClick={() => setPage("data")}
+          />
+          <NavRow
+            icon={ICONS.app}
+            title={pageTitles.app}
+            sub={tr("Sumber data, Quran Lab, dan versi aplikasi", "Data sources, Quran Lab, and app versions")}
+            status={updateAvailableLabel ? <span className="settings-row__status">{tr("Baru", "New")}</span> : undefined}
+            onClick={() => setPage("app")}
+          />
+        </div>
+      </section>
+    </>
+  );
+
+  const renderDisplay = () => (
+    <div className="settings-card">
+      {onChangeLanguage && (
+        <div className="settings-control-row">
+          <span className="settings-row__title">{tr("Bahasa", "Language")}</span>
+          <div className="app-menu__seg-compact">
+            <Segmented label={tr("Pilih bahasa", "Choose language")} value={language} options={LANGUAGE_OPTIONS} onChange={onChangeLanguage} />
+          </div>
+        </div>
+      )}
+
+      <div className="settings-control-row settings-control-row--stack">
+        <span className="settings-row__title">{tr("Tema", "Theme")}</span>
+        <div className="app-menu__swatches" role="group" aria-label={tr("Tema warna", "Color theme")}>
+          {themeOptions.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className={`app-menu__swatch ${theme === option.value ? "app-menu__swatch--active" : ""}`}
+              aria-pressed={theme === option.value}
+              aria-label={option.ariaLabel}
+              onClick={() => onChangeTheme(option.value)}
+            >
+              <span className={`theme-dot theme-dot--${option.value}`} aria-hidden="true" />
+              <span className="app-menu__swatch-name">{option.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="settings-control-row settings-control-row--stack">
+        <span className="settings-row__title">{tr("Mode baca", "Reading mode")}</span>
+        <Segmented label={tr("Mode baca", "Reading mode")} value={readingMode} options={readingModeOptions} onChange={onChangeReadingMode} />
+      </div>
+
+      {readingMode !== "mushaf" && (
+        <div className="settings-control-row">
+          <span className="settings-row__title">{tr("Ukuran huruf", "Font size")}</span>
+          <div className="flow-font-stepper" role="group" aria-label={tr("Ukuran huruf", "Font size")}>
+            <button
+              type="button"
+              className="flow-font-stepper__btn"
+              aria-label={tr("Perkecil huruf", "Decrease font size")}
+              disabled={flowFontScale <= 0.85}
+              onClick={() => onChangeFlowFontScale(Math.max(0.85, Math.round((flowFontScale - 0.15) * 100) / 100))}
+            >
+              A−
+            </button>
+            <span className="flow-font-stepper__val">{Math.round(flowFontScale * 100)}%</span>
+            <button
+              type="button"
+              className="flow-font-stepper__btn"
+              aria-label={tr("Perbesar huruf", "Increase font size")}
+              disabled={flowFontScale >= 1.6}
+              onClick={() => onChangeFlowFontScale(Math.min(1.6, Math.round((flowFontScale + 0.15) * 100) / 100))}
+            >
+              A+
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderMushaf = () => (
+    <>
+      <section className="settings-group" aria-labelledby="settings-mushaf-letters">
+        <h3 id="settings-mushaf-letters" className="settings-group__title">
+          {tr("Huruf", "Script")}
+        </h3>
+        <div className="settings-card">
+          <div className="settings-control-row">
+            <span className="settings-row__title">{tr("Huruf Madinah", "Madinah script")}</span>
+            <div className="app-menu__seg-compact">
+              <Segmented label={tr("Gaya huruf", "Script style")} value={letterStyle} options={LETTER_STYLE_OPTIONS} onChange={onChangeLetterStyle} />
+            </div>
+          </div>
+          <SwitchRow
+            title={tr("Tajwid warna", "Color tajweed")}
+            sub={tr("Hanya untuk huruf 1441", "1441 script only")}
+            on={tajweed}
+            onToggle={onToggleTajweed}
+          />
+          <SwitchRow
+            title={tr("Terjemah kata", "Word by word")}
+            sub={tr("Arti tiap kata saat diketuk", "Meaning of each word on tap")}
+            on={wordTranslation}
+            onToggle={onToggleWordTranslation}
+          />
+        </div>
+      </section>
+
+      {readingMode === "mushaf" && (
+        <section className="settings-group" aria-labelledby="settings-mushaf-pages">
+          <h3 id="settings-mushaf-pages" className="settings-group__title">
+            {tr("Halaman", "Pages")}
+          </h3>
+          <div className="settings-card">
+            <div className="settings-control-row">
+              <span className="settings-row__title">{tr("Pindah halaman", "Page nav")}</span>
+              <div className="app-menu__seg-compact">
+                <Segmented label={tr("Pindah halaman", "Page navigation")} value={pageNav} options={pageNavOptions} onChange={onChangePageNav} />
+              </div>
+            </div>
+            <div className="settings-control-row settings-control-row--spread">
+              <span className="settings-row__title">{tr("Tata halaman", "Page layout")}</span>
+              <div className="app-menu__seg-compact">
+                <Segmented label={tr("Mode halaman", "Page spread")} value={spreadMode} options={spreadOptions} onChange={onChangeSpreadMode} />
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="settings-group" aria-labelledby="settings-mushaf-hifz">
+        <h3 id="settings-mushaf-hifz" className="settings-group__title">
+          {tr("Latihan hafalan", "Memorization practice")}
+        </h3>
+        <div className="settings-card">
+          <SwitchRow
+            title={tr("Sembunyikan ayat", "Hide ayahs")}
+            sub={tr("Tutup teks untuk menguji hafalan", "Cover the text to test your memory")}
+            on={hifzBlur}
+            onToggle={onToggleHifzBlur}
+          />
+          {hifzBlur && (
+            <div className="settings-control-row settings-control-row--sub">
+              <Segmented
+                label={tr("Tingkat sembunyi", "Blur level")}
+                value={hifzBlurLevel}
+                options={[
+                  { value: "full", label: tr("Sembunyi penuh", "Full blur") },
+                  { value: "first-word", label: tr("Tampil kata pertama", "Show first word") },
+                ]}
+                onChange={onChangeHifzBlurLevel}
+              />
+            </div>
+          )}
+        </div>
+      </section>
+    </>
+  );
+
+  const renderHafalan = () => (
+    <div className="settings-card">
+      <NavRow
+        icon={<TilawahIcon size={18} />}
+        title={tr("Riwayat Tilawah", "Tilawah history")}
+        sub={tr("Sesi bacaan dan lanjutkan dari ayat terakhir", "Reading sessions and continue where you stopped")}
+        onClick={openAndClose(onOpenTilawahHistory)}
+      />
+      <NavRow
+        icon={ICONS.progress}
+        title={tr("Progres dan streak", "Progress and streak")}
+        sub={tr("Peta 30 juz, 114 surah, dan 604 halaman", "Map of 30 juz, 114 surahs, and 604 pages")}
+        onClick={openAndClose(onOpenProgress)}
+      />
+      <NavRow
+        icon={ICONS.schedule}
+        title={tr("Jadwal muraja'ah", "Muraja'ah schedule")}
+        sub={tr("Atur target ziyadah dan muraja'ah", "Set your ziyadah and revision targets")}
+        onClick={openAndClose(onOpenSchedule)}
+      />
+      <NavRow
+        icon={ICONS.quiz}
+        title={tr("Kuis teks offline", "Offline text quiz")}
+        sub={tr("Sambung dan urutkan ayat tanpa suara", "Continue and order ayahs silently")}
+        onClick={openAndClose(onOpenQuiz)}
+      />
+      <NavRow
+        icon={ICONS.halaqah}
+        title="Halaqah"
+        sub={tr("Grup setoran dengan kode, tanpa login", "Study circle with a code, no login")}
+        status={halaqahConnected ? <span className="settings-row__status">{tr("Aktif", "Active")}</span> : undefined}
+        onClick={openAndClose(onOpenHalaqah)}
+      />
+    </div>
+  );
+
+  const renderStudy = () => (
+    <div className="settings-card">
+      <NavRow
+        icon={ICONS.mushaf}
+        title={tr("Baca tafsir", "Read tafsir")}
+        sub={tr("Terjemahan dan tafsir layar penuh", "Full-screen translation and tafsir")}
+        onClick={openAndClose(onOpenReader)}
+      />
+      <NavRow
+        icon={ICONS.study}
+        title={tr("Hukum tajwid", "Tajweed rules")}
+        sub={tr("Arti tiap warna tajwid", "What each tajweed color means")}
+        onClick={openAndClose(onOpenTajweedGuide)}
+      />
+    </div>
+  );
+
+  const renderData = () => (
+    <div className="settings-card">
+      <NavRow
+        icon={ICONS.download}
+        title={tr("Unduh offline", "Offline downloads")}
+        sub={tr("Murottal, halaman mushaf, tafsir, dan mesin suara", "Audio, mushaf pages, tafsir, and voice engines")}
+        onClick={openAndClose(onOpenDownloads)}
+      />
+      <NavRow
+        icon={ICONS.sync}
+        title={tr("Sync perangkat", "Device sync")}
+        sub={
+          syncError
+            ? tr("Sinkronisasi gagal. Ketuk untuk memeriksa.", "Sync failed. Tap to review.")
+            : tr("Sinkronisasi terenkripsi tanpa login", "Encrypted sync, no login")
+        }
+        status={syncStatus}
+        onClick={openAndClose(onOpenSync)}
+      />
+      <NavRow
+        icon={ICONS.data}
+        title={tr("Kelola data", "Manage data")}
+        sub={tr("Arsipkan atau hapus riwayat, jadwal, dan catatan", "Archive or delete history, schedules, and notes")}
+        onClick={openAndClose(onOpenManageData)}
+      />
+    </div>
+  );
+
+  const renderApp = () => (
+    <div className="settings-card">
+      {onCheckUpdate && (
+        <NavRow
+          icon={ICONS.download}
+          title={tr("Cek pembaruan", "Check for updates")}
+          sub={
+            updateAvailableLabel
+              ? tr(`Versi baru tersedia (${updateAvailableLabel})`, `New version available (${updateAvailableLabel})`)
+              : tr("Periksa dan unduh APK terbaru", "Check and download the latest APK")
+          }
+          status={updateAvailableLabel ? <span className="settings-row__status">{tr("Baru", "New")}</span> : undefined}
+          onClick={openAndClose(onCheckUpdate)}
+        />
+      )}
+      <NavRow
+        icon={ICONS.about}
+        title={tr("Tentang dan sumber", "About and sources")}
+        sub={tr("Lisensi, sumber mushaf, dan Quran Lab", "Licenses, mushaf sources, and Quran Lab")}
+        onClick={openAndClose(onOpenAbout)}
+      />
+      <a className="settings-row settings-row--ext" href={RELEASES_URL} target="_blank" rel="noopener noreferrer" onClick={onClose}>
+        <span className="settings-row__icon" aria-hidden="true">
+          {ICONS.app}
+        </span>
+        <span className="settings-row__text">
+          <span className="settings-row__title">{tr("Aplikasi di GitHub", "App on GitHub")}</span>
+          <span className="settings-row__sub">{tr("Unduh APK Android dan versi desktop", "Download the Android APK and desktop builds")}</span>
+        </span>
+        <span className="settings-row__trail settings-row__trail--ext" aria-hidden="true">
+          ↗
+        </span>
+      </a>
+    </div>
+  );
+
+  const body: Record<Page, () => ReactNode> = {
+    root: renderRoot,
+    display: renderDisplay,
+    mushaf: renderMushaf,
+    hafalan: renderHafalan,
+    study: renderStudy,
+    data: renderData,
+    app: renderApp,
+  };
+
+  const title = page === "root" ? tr("Pengaturan", "Settings") : pageTitles[page];
+
   return (
-    <div
-      className="settings-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label={tr("Pengaturan", "Settings")}
-      onClick={onClose}
-    >
+    <div className="settings-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
       <div className="settings-sheet" onClick={(e) => e.stopPropagation()}>
         <header className="settings-sheet__header">
-          <h2 className="settings-sheet__title">{tr("Pengaturan", "Settings")}</h2>
+          {page === "root" ? (
+            <h2 className="settings-sheet__title">{title}</h2>
+          ) : (
+            <div className="settings-sheet__nav">
+              <button
+                type="button"
+                className="settings-sheet__back"
+                onClick={() => setPage("root")}
+                aria-label={tr("Kembali ke Pengaturan", "Back to Settings")}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M15 18l-6-6 6-6" />
+                </svg>
+              </button>
+              <div className="settings-sheet__heading">
+                <span className="settings-sheet__crumb">{tr("Pengaturan", "Settings")}</span>
+                <h2 className="settings-sheet__title">{title}</h2>
+              </div>
+            </div>
+          )}
           <button
             type="button"
             className="ayah-popover__close settings-sheet__close"
@@ -205,427 +730,8 @@ export function SettingsModal({
           </button>
         </header>
 
-        <div className="settings-sheet__body">
-          <section className="settings-group" aria-labelledby="settings-grp-display">
-            <h3 id="settings-grp-display" className="settings-group__title">
-              {tr("Tampilan & Mushaf", "Display & Mushaf")}
-            </h3>
-            <div className="settings-card">
-              {onChangeLanguage && (
-                <div className="settings-control-row">
-                  <span className="settings-row__title">{tr("Bahasa", "Language")}</span>
-                  <div className="app-menu__seg-compact">
-                    <Segmented
-                      label={tr("Pilih bahasa", "Choose language")}
-                      value={language}
-                      options={LANGUAGE_OPTIONS}
-                      onChange={onChangeLanguage}
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="settings-control-row settings-control-row--stack">
-                <span className="settings-row__title">{tr("Mode baca", "Reading mode")}</span>
-                <Segmented
-                  label={tr("Mode baca", "Reading mode")}
-                  value={readingMode}
-                  options={readingModeOptions}
-                  onChange={onChangeReadingMode}
-                />
-              </div>
-
-              {readingMode !== "mushaf" && (
-                <div className="settings-control-row">
-                  <span className="settings-row__title">{tr("Ukuran huruf", "Font size")}</span>
-                  <div className="flow-font-stepper" role="group" aria-label={tr("Ukuran huruf", "Font size")}>
-                    <button
-                      type="button"
-                      className="flow-font-stepper__btn"
-                      aria-label={tr("Perkecil huruf", "Decrease font size")}
-                      disabled={flowFontScale <= 0.85}
-                      onClick={() =>
-                        onChangeFlowFontScale(Math.max(0.85, Math.round((flowFontScale - 0.15) * 100) / 100))
-                      }
-                    >
-                      A−
-                    </button>
-                    <span className="flow-font-stepper__val">{Math.round(flowFontScale * 100)}%</span>
-                    <button
-                      type="button"
-                      className="flow-font-stepper__btn"
-                      aria-label={tr("Perbesar huruf", "Increase font size")}
-                      disabled={flowFontScale >= 1.6}
-                      onClick={() =>
-                        onChangeFlowFontScale(Math.min(1.6, Math.round((flowFontScale + 0.15) * 100) / 100))
-                      }
-                    >
-                      A+
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div className="settings-control-row">
-                <span className="settings-row__title">{tr("Tema", "Theme")}</span>
-                <div className="app-menu__swatches" role="group" aria-label={tr("Tema warna", "Color theme")}>
-                  {themeOptions.map((option) => (
-                    <button
-                      key={option.value}
-                      type="button"
-                      className={`app-menu__swatch ${theme === option.value ? "app-menu__swatch--active" : ""}`}
-                      aria-pressed={theme === option.value}
-                      aria-label={option.ariaLabel}
-                      onClick={() => onChangeTheme(option.value)}
-                    >
-                      <span className={`theme-dot theme-dot--${option.value}`} aria-hidden="true" />
-                      <span className="app-menu__swatch-name">{option.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="settings-control-row">
-                <span className="settings-row__title">{tr("Huruf Madinah", "Madinah Script")}</span>
-                <div className="app-menu__seg-compact">
-                  <Segmented
-                    label={tr("Gaya huruf", "Script style")}
-                    value={letterStyle}
-                    options={LETTER_STYLE_OPTIONS}
-                    onChange={onChangeLetterStyle}
-                  />
-                </div>
-              </div>
-
-              {readingMode === "mushaf" && (
-                <>
-                  <div className="settings-control-row">
-                    <span className="settings-row__title">{tr("Pindah halaman", "Page nav")}</span>
-                    <div className="app-menu__seg-compact">
-                      <Segmented
-                        label={tr("Pindah halaman", "Page navigation")}
-                        value={pageNav}
-                        options={pageNavOptions}
-                        onChange={onChangePageNav}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="settings-control-row settings-control-row--spread">
-                    <span className="settings-row__title">{tr("Tata halaman", "Page layout")}</span>
-                    <div className="app-menu__seg-compact">
-                      <Segmented
-                        label={tr("Mode halaman", "Page spread")}
-                        value={spreadMode}
-                        options={spreadOptions}
-                        onChange={onChangeSpreadMode}
-                      />
-                    </div>
-                  </div>
-                </>
-              )}
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={tajweed}
-                className="settings-row"
-                onClick={onToggleTajweed}
-              >
-                <span className="settings-row__title">{tr("Tajwid Warna (1441)", "Color Tajweed (1441)")}</span>
-                <span className={`settings-switch ${tajweed ? "settings-switch--on" : ""}`} aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={wordTranslation}
-                className="settings-row"
-                onClick={onToggleWordTranslation}
-              >
-                <span className="settings-row__title">{tr("Terjemah Kata", "Word-by-Word")}</span>
-                <span
-                  className={`settings-switch ${wordTranslation ? "settings-switch--on" : ""}`}
-                  aria-hidden="true"
-                />
-              </button>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={hifzBlur}
-                className="settings-row"
-                onClick={onToggleHifzBlur}
-              >
-                <span className="settings-row__title">{tr("Sembunyikan Ayat", "Hide Ayahs")}</span>
-                <span className={`settings-switch ${hifzBlur ? "settings-switch--on" : ""}`} aria-hidden="true" />
-              </button>
-
-              {hifzBlur && (
-                <div className="settings-control-row settings-control-row--sub">
-                  <Segmented
-                    label={tr("Tingkat sembunyi", "Blur level")}
-                    value={hifzBlurLevel}
-                    options={[
-                      { value: "full", label: tr("Sembunyi penuh", "Full blur") },
-                      { value: "first-word", label: tr("Tampil kata pertama", "Show first word") },
-                    ]}
-                    onChange={onChangeHifzBlurLevel}
-                  />
-                </div>
-              )}
-            </div>
-          </section>
-
-          <section className="settings-group" aria-labelledby="settings-grp-hafalan">
-            <h3 id="settings-grp-hafalan" className="settings-group__title">
-              {tr("Hafalan & Belajar", "Memorization & Study")}
-            </h3>
-            <div className="settings-card">
-              <button type="button" className="settings-row" onClick={openAndClose(onOpenTilawahHistory)}>
-                <span className="settings-row__icon" aria-hidden="true">
-                  <TilawahIcon size={18} />
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">{tr("Riwayat Tilawah", "Tilawah History")}</span>
-                  <span className="settings-row__sub">
-                    {tr("Sesi bacaan, jumlah ayat, dan lanjutkan dari ayat terakhir", "Reading sessions, ayah counts, and continue where you stopped")}
-                  </span>
-                </span>
-                <span className="settings-row__trail" aria-hidden="true">›</span>
-              </button>
-
-              <button type="button" className="settings-row" onClick={openAndClose(onOpenProgress)}>
-                <span className="settings-row__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M4 19h16M7 15v-4M12 15V7M17 15v-6" />
-                  </svg>
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">{tr("Progres & Streak", "Progress & Streak")}</span>
-                  <span className="settings-row__sub">
-                    {tr("Peta 30 Juz, 114 Surah, 604 halaman & streak harian", "30 Juz, 114 Surahs, 604 pages map & daily streak")}
-                  </span>
-                </span>
-                <span className="settings-row__trail" aria-hidden="true">›</span>
-              </button>
-
-              <button type="button" className="settings-row" onClick={openAndClose(onOpenSchedule)}>
-                <span className="settings-row__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="3" y="5" width="18" height="16" rx="3" />
-                    <path d="M8 3v4M16 3v4M3 10h18" />
-                  </svg>
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">{tr("Jadwal Muraja'ah", "Muraja'ah Schedule")}</span>
-                  <span className="settings-row__sub">
-                    {tr("Atur sendiri target ziyadah & muraja'ah", "Manage your own ziyadah & revision targets")}
-                  </span>
-                </span>
-                <span className="settings-row__trail" aria-hidden="true">›</span>
-              </button>
-
-              <button type="button" className="settings-row" onClick={openAndClose(onOpenQuiz)}>
-                <span className="settings-row__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 11l3 3 6-6" />
-                    <path d="M20 12a8 8 0 1 1-4-6.9" />
-                  </svg>
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">{tr("Kuis Teks Offline", "Offline Text Quiz")}</span>
-                  <span className="settings-row__sub">
-                    {tr("Sambung & urutkan ayat tanpa suara", "Continue & order ayahs silently offline")}
-                  </span>
-                </span>
-                <span className="settings-row__trail" aria-hidden="true">›</span>
-              </button>
-
-              <button type="button" className="settings-row" onClick={openAndClose(onOpenHalaqah)}>
-                <span className="settings-row__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="9" cy="8" r="3" />
-                    <path d="M3 19a6 6 0 0 1 12 0" />
-                    <circle cx="17" cy="9" r="2.5" />
-                    <path d="M16 14.5a5 5 0 0 1 5 4.5" />
-                  </svg>
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">Halaqah</span>
-                  <span className="settings-row__sub">
-                    {tr("Grup setoran tanpa login (kode grup)", "No-login study circle via group code")}
-                  </span>
-                </span>
-                {halaqahConnected && <span className="settings-row__status">{tr("Aktif", "Active")}</span>}
-                <span className="settings-row__trail" aria-hidden="true">›</span>
-              </button>
-
-              <button type="button" className="settings-row" onClick={openAndClose(onOpenReader)}>
-                <span className="settings-row__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v18H6.5A2.5 2.5 0 0 1 4 18.5v-13Z" />
-                    <path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v18h5.5a2.5 2.5 0 0 0 2.5-2.5v-13Z" />
-                  </svg>
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">{tr("Baca Tafsir", "Read Tafsir")}</span>
-                  <span className="settings-row__sub">
-                    {tr("Buka terjemahan & tafsir layar penuh", "Open full-screen translation & tafsir reader")}
-                  </span>
-                </span>
-                <span className="settings-row__trail" aria-hidden="true">›</span>
-              </button>
-
-              <button type="button" className="settings-row" onClick={openAndClose(onOpenTajweedGuide)}>
-                <span className="settings-row__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 10v6M12 7h.01" />
-                  </svg>
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">{tr("Hukum Tajwid", "Tajweed Guide")}</span>
-                  <span className="settings-row__sub">
-                    {tr("Panduan warna hukum bacaan", "Color legend for recitation rules")}
-                  </span>
-                </span>
-                <span className="settings-row__trail" aria-hidden="true">›</span>
-              </button>
-            </div>
-          </section>
-
-          <section className="settings-group" aria-labelledby="settings-grp-data">
-            <h3 id="settings-grp-data" className="settings-group__title">
-              {tr("Data & Offline", "Data & Offline")}
-            </h3>
-            <div className="settings-card">
-              <button type="button" className="settings-row" onClick={openAndClose(onOpenManageData)}>
-                <span className="settings-row__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <ellipse cx="12" cy="6" rx="8" ry="3" />
-                    <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" />
-                    <path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
-                  </svg>
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">{tr("Kelola Data", "Manage Data")}</span>
-                  <span className="settings-row__sub">
-                    {tr("Arsipkan atau hapus riwayat, jadwal, catatan & bookmark", "Archive or delete history, schedules, notes & bookmarks")}
-                  </span>
-                </span>
-                <span className="settings-row__trail" aria-hidden="true">›</span>
-              </button>
-
-              <button type="button" className="settings-row" onClick={openAndClose(onOpenDownloads)}>
-                <span className="settings-row__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 3v12m0 0-4-4m4 4 4-4" />
-                    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                  </svg>
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">{tr("Unduh Offline", "Offline Downloads")}</span>
-                  <span className="settings-row__sub">
-                    {tr("Audio murottal, halaman mushaf, terjemah & tafsir", "Recitation audio, mushaf pages, translations & tafsir")}
-                  </span>
-                </span>
-                <span className="settings-row__trail" aria-hidden="true">›</span>
-              </button>
-
-              <button type="button" className="settings-row" onClick={openAndClose(onOpenSync)}>
-                <span className="settings-row__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M20 11a8 8 0 0 0-14.5-4.6M4 4v4h4" />
-                    <path d="M4 13a8 8 0 0 0 14.5 4.6M20 20v-4h-4" />
-                  </svg>
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">{tr("Sync Perangkat", "Device Sync")}</span>
-                  <span className="settings-row__sub">
-                    {syncError
-                      ? tr("Sinkronisasi gagal, ketuk untuk memeriksa", "Sync failed, tap to review")
-                      : tr("Sinkronisasi terenkripsi antar perangkat tanpa login", "Encrypted no-login sync across devices")}
-                  </span>
-                </span>
-                {syncError ? (
-                  <span className="settings-row__status settings-row__status--warn">
-                    {tr("Perlu cek", "Check sync")}
-                  </span>
-                ) : syncConnected ? (
-                  <span className="settings-row__status">{tr("Aktif", "Active")}</span>
-                ) : null}
-                <span className="settings-row__trail" aria-hidden="true">›</span>
-              </button>
-            </div>
-          </section>
-
-          <section className="settings-group" aria-labelledby="settings-grp-app">
-            <h3 id="settings-grp-app" className="settings-group__title">
-              {tr("Aplikasi", "App")}
-            </h3>
-            <div className="settings-card">
-              {onCheckUpdate && (
-                <button type="button" className="settings-row" onClick={openAndClose(onCheckUpdate)}>
-                  <span className="settings-row__icon" aria-hidden="true">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M12 3v12m0 0-4-4m4 4 4-4" />
-                      <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-                    </svg>
-                  </span>
-                  <span className="settings-row__text">
-                    <span className="settings-row__title">{tr("Cek Pembaruan", "Check for Updates")}</span>
-                    <span className="settings-row__sub">
-                      {updateAvailableLabel
-                        ? tr(`Tersedia versi baru (${updateAvailableLabel})`, `New version available (${updateAvailableLabel})`)
-                        : tr("Periksa & unduh pembaruan APK langsung di aplikasi", "Check & download APK updates directly in-app")}
-                    </span>
-                  </span>
-                  {updateAvailableLabel && (
-                    <span className="settings-row__status">{tr("Baru", "New")}</span>
-                  )}
-                  <span className="settings-row__trail" aria-hidden="true">›</span>
-                </button>
-              )}
-
-              <button type="button" className="settings-row" onClick={openAndClose(onOpenAbout)}>
-                <span className="settings-row__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z" />
-                  </svg>
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">{tr("Tentang & Sumber", "About & Sources")}</span>
-                  <span className="settings-row__sub">
-                    {tr("Lisensi & sumber data mushaf", "Licenses & mushaf data attributions")}
-                  </span>
-                </span>
-                <span className="settings-row__trail" aria-hidden="true">›</span>
-              </button>
-
-              <a
-                className="settings-row settings-row--ext"
-                href={RELEASES_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={onClose}
-              >
-                <span className="settings-row__icon" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="6" y="3" width="12" height="18" rx="2.5" />
-                    <path d="M10 17h4" />
-                  </svg>
-                </span>
-                <span className="settings-row__text">
-                  <span className="settings-row__title">{tr("Aplikasi (GitHub)", "App Releases (GitHub)")}</span>
-                  <span className="settings-row__sub">
-                    {tr("Unduh APK Android & versi Desktop", "Download Android APK & Desktop builds")}
-                  </span>
-                </span>
-                <span className="settings-row__trail settings-row__trail--ext" aria-hidden="true">↗</span>
-              </a>
-            </div>
-          </section>
+        <div className="settings-sheet__body" key={page}>
+          {body[page]()}
         </div>
       </div>
     </div>

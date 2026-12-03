@@ -124,6 +124,7 @@ import { SyncModal } from "./components/SyncModal";
 import { completeGoogleSignIn, isGoogleCallback, takeAppAuthReturn } from "./services/google-auth";
 import { claimMicSession } from "./platform/audio-session";
 import { TasmiSheet } from "./components/TasmiSheet";
+import { TilawahSheet } from "./components/TilawahSheet";
 import { TasmiGuide } from "./components/TasmiGuide";
 import { TajweedGuide } from "./components/TajweedGuide";
 import { AboutSources } from "./components/AboutSources";
@@ -224,14 +225,17 @@ export function App({
   const quranApi = useMemo(() => createQuranApi(platform), [platform]);
   // Tasmi' of a declared passage can run on Quran Lab's TajweedFormer instead (web only, with a key).
   const tajweedAvailable = useMemo(() => tajweedFormerAvailable(isTauriDesktop()), []);
+  const tajweedController = useMemo(
+    () => (tajweedAvailable ? createTajweedController() : null),
+    [tajweedAvailable],
+  );
   const tilawaController = useMemo(
     () =>
-      createEngineSwitch(
-        createTilawaController(platform),
-        tajweedAvailable ? createTajweedController() : null,
-        () => userDataRef.current.settings.tasmiEngine === "tajweedformer",
-      ),
-    [platform, tajweedAvailable],
+      createEngineSwitch(createTilawaController(platform), tajweedController, (use) => {
+        const settings = userDataRef.current.settings;
+        return (use === "tasmi" ? settings.tasmiEngine : settings.tilawahEngine) === "tajweedformer";
+      }),
+    [platform, tajweedController],
   );
   const tilawaStorage = useMemo(() => platform.createTilawaStorage(), [platform]);
   const v1GlyphLoader = useMemo(() => createGlyphPageLoader(platform), [platform]);
@@ -315,6 +319,7 @@ export function App({
   const [toast, setToast] = useState<string | null>(null);
 
   const [tasmiSheetOpen, setTasmiSheetOpen] = useState(false);
+  const [tilawahSheetOpen, setTilawahSheetOpen] = useState(false);
   const [tasmiInitialAyah, setTasmiInitialAyah] = useState<AyahKey | null>(null);
   const [tasmiActive, setTasmiActive] = useState(false);
   const [tasmiState, setTasmiState] = useState<TasmiLiveState | null>(null);
@@ -372,14 +377,14 @@ export function App({
   const handleStopTasmiRef = useRef<() => Promise<void>>(async () => {});
   const wordLookupRef = useRef<WordLookupFn>(EMPTY_WORD_LOOKUP);
   const mountedRef = useRef(true);
-  const modalReturnToRef = useRef<"settings" | "tasmi" | "study" | null>(null);
+  const modalReturnToRef = useRef<"settings" | "tasmi" | "tilawah" | "study" | null>(null);
 
   const clearModalReturn = useCallback(() => {
     modalReturnToRef.current = null;
   }, []);
 
   const openChildFrom = useCallback(
-    (parent: "settings" | "tasmi" | "study", openFn: () => void) => {
+    (parent: "settings" | "tasmi" | "tilawah" | "study", openFn: () => void) => {
       modalReturnToRef.current = parent;
       openFn();
     },
@@ -394,6 +399,8 @@ export function App({
       setSettingsOpen(true);
     } else if (returnTo === "tasmi") {
       setTasmiSheetOpen(true);
+    } else if (returnTo === "tilawah") {
+      setTilawahSheetOpen(true);
     } else if (returnTo === "study") {
       setStudyOpen(true);
     }
@@ -1238,10 +1245,10 @@ export function App({
   // Warm the Tasmi' engine only when its sheet opens: loading the 8.5 MB reference, the ORT WASM and
   // the model right after launch froze the iPhone web app while the first page was still drawing.
   useEffect(() => {
-    if (tasmiSheetOpen) {
+    if (tasmiSheetOpen || tilawahSheetOpen) {
       void tilawaController.warmupIfCached();
     }
-  }, [tasmiSheetOpen, tilawaController]);
+  }, [tasmiSheetOpen, tilawahSheetOpen, tilawaController]);
 
   const handleOpenTasmi = useCallback(
     (ayah: AyahKey | null) => {
@@ -1358,7 +1365,8 @@ export function App({
       setTasmiBlurEnabled(mode === "memorization" ? enableBlur : false);
       setPeekedAyah(null);
       setTasmiSheetOpen(false);
-      if (mode === "memorization" && passage) {
+      setTilawahSheetOpen(false);
+      if (passage) {
         const startPage = getPagesForAyah(`${passage.surah}:${passage.fromAyah}`)[0];
         if (startPage && startPage !== rightPage && startPage !== leftPage) {
           navigateToPage(startPage);
@@ -1395,7 +1403,9 @@ export function App({
           }
         };
 
-        if (mode === "free") {
+        if (mode === "free" && passage && tilawaController.startFollow) {
+          await tilawaController.startFollow(passage, onEvent);
+        } else if (mode === "free") {
           await tilawaController.startFree(onEvent);
         } else if (passage) {
           await tilawaController.startMemorization(passage, onEvent);
@@ -1410,9 +1420,12 @@ export function App({
         setTasmiState(null);
         if (abort.signal.aborted) return;
         const message = err instanceof Error ? err.message : trApp("Gagal memulai Tasmi'.", "Failed to start Tasmi'.");
-        if (mode === "free") {
-          // Tilawah starts without the sheet, so its errors surface where the user is looking.
+        if (mode === "free" && !passage) {
+          // Tilawah started without its sheet, so its errors surface where the user is looking.
           showToast(message);
+        } else if (mode === "free") {
+          setTasmiError(message);
+          setTilawahSheetOpen(true);
         } else {
           setTasmiError(message);
           setTasmiSheetOpen(true);
@@ -1436,11 +1449,13 @@ export function App({
     ],
   );
 
-  // Tilawah needs no setup: the mic follows wherever the user starts reading.
-  const handleStartTilawah = useCallback(() => {
+  // Tilawah opens its sheet: where to start, continue from the last session, and which engine follows.
+  const handleOpenTilawah = useCallback(() => {
     clearModalReturn();
-    void startTasmiSession("free", null, false);
-  }, [clearModalReturn, startTasmiSession]);
+    setTasmiError(null);
+    setTasmiSheetOpen(false);
+    setTilawahSheetOpen(true);
+  }, [clearModalReturn]);
 
   const startRandomChallenge = useCallback(
     async (challenge: RandomChallenge, pool: RandomPool, enableBlur: boolean) => {
@@ -1916,7 +1931,7 @@ export function App({
         return;
       }
 
-      if (tasmiSheetOpen) return;
+      if (tasmiSheetOpen || tilawahSheetOpen) return;
 
       if (key === "h") {
         event.preventDefault();
@@ -1941,6 +1956,7 @@ export function App({
     summaryModal.open,
     settingsOpen,
     tasmiSheetOpen,
+    tilawahSheetOpen,
     tasmiActive,
     tasmiState?.mode,
     handleStopTasmi,
@@ -2020,6 +2036,7 @@ export function App({
   useBackClose(downloadsOpen, () => closeChildModal(() => setDownloadsOpen(false)));
   useBackClose(syncOpen, () => closeChildModal(() => setSyncOpen(false)));
   useBackClose(tasmiSheetOpen, () => setTasmiSheetOpen(false));
+  useBackClose(tilawahSheetOpen, () => setTilawahSheetOpen(false));
   useBackClose(tasmiGuideOpen, () => closeChildModal(() => setTasmiGuideOpen(false)));
   useBackClose(summaryModal.open, () =>
     closeChildModal(() => setSummaryModal((prev) => ({ ...prev, open: false }))),
@@ -2045,6 +2062,7 @@ export function App({
   const overlayOpen =
     paletteOpen ||
     tasmiSheetOpen ||
+    tilawahSheetOpen ||
     summaryModal.open ||
     syncOpen ||
     downloadsOpen ||
@@ -2540,7 +2558,7 @@ export function App({
         }
         onChangeTheme={handleChangeTheme}
         onOpenTasmi={() => handleOpenTasmi(null)}
-        onStartTilawah={handleStartTilawah}
+        onStartTilawah={handleOpenTilawah}
         onOpenDownloads={() => {
           clearModalReturn();
           openDownloads("audio");
@@ -2621,6 +2639,7 @@ export function App({
           tajweedPages={tajweedPages}
           tilawaStorage={tilawaStorage}
           onDownloadTilawa={(onProgress, signal) => tilawaController.ensureReady(onProgress, signal)}
+          tajweedModel={tajweedController?.model ?? null}
           onClose={() => closeChildModal(() => setDownloadsOpen(false))}
         />
       )}
@@ -2667,7 +2686,7 @@ export function App({
           revealedSet={isTasmiBlurActive ? tasmiState?.revealedAyahs : revealedSet}
           mistakeAyahs={effectiveMistakeAyahs}
           wordTranslation={userData.settings.wordTranslation && !focusMode}
-          isModalOpen={paletteOpen || tasmiSheetOpen || summaryModal.open || settingsOpen}
+          isModalOpen={paletteOpen || tasmiSheetOpen || tilawahSheetOpen || summaryModal.open || settingsOpen}
           glyphLoader={glyphLoader}
           quranApi={quranApi}
           translationId={userData.settings.translationId}
@@ -2678,7 +2697,7 @@ export function App({
           onTapPage={handleTapPage}
           onToggleFocus={() => setFocusMode((prev) => !prev)}
           onTogglePalette={() => {
-            if (tasmiSheetOpen || summaryModal.open) return;
+            if (tasmiSheetOpen || tilawahSheetOpen || summaryModal.open) return;
             setPaletteTab("search");
             setPaletteOpen((prev) => !prev);
           }}
@@ -2699,7 +2718,7 @@ export function App({
           revealedSet={isTasmiBlurActive ? tasmiState?.revealedAyahs : revealedSet}
           mistakeAyahs={effectiveMistakeAyahs}
           wordTranslation={userData.settings.wordTranslation && !focusMode}
-          isModalOpen={paletteOpen || tasmiSheetOpen || summaryModal.open || settingsOpen}
+          isModalOpen={paletteOpen || tasmiSheetOpen || tilawahSheetOpen || summaryModal.open || settingsOpen}
           getPageImageUrl={getPageImageUrl}
           glyphLoader={glyphLoader}
           onRetryPage={handleRetryPage}
@@ -2710,7 +2729,7 @@ export function App({
           onTapPage={handleTapPage}
           onToggleFocus={() => setFocusMode((prev) => !prev)}
           onTogglePalette={() => {
-            if (tasmiSheetOpen || summaryModal.open) return;
+            if (tasmiSheetOpen || tilawahSheetOpen || summaryModal.open) return;
             setPaletteTab("search");
             setPaletteOpen((prev) => !prev);
           }}
@@ -2734,7 +2753,7 @@ export function App({
           wordTranslation={userData.settings.wordTranslation && !focusMode}
           canGoPrev={canGoPrev}
           canGoNext={canGoNext}
-          isModalOpen={paletteOpen || tasmiSheetOpen || summaryModal.open || settingsOpen}
+          isModalOpen={paletteOpen || tasmiSheetOpen || tilawahSheetOpen || summaryModal.open || settingsOpen}
           getPageImageUrl={getPageImageUrl}
           glyphLoader={glyphLoader}
           onRetryPage={handleRetryPage}
@@ -2745,7 +2764,7 @@ export function App({
           onTapPage={handleTapPage}
           onToggleFocus={() => setFocusMode((prev) => !prev)}
           onTogglePalette={() => {
-            if (tasmiSheetOpen || summaryModal.open) return;
+            if (tasmiSheetOpen || tilawahSheetOpen || summaryModal.open) return;
             setPaletteTab("search");
             setPaletteOpen((prev) => !prev);
           }}
@@ -2819,7 +2838,7 @@ export function App({
         onDownloadSurah={handleDockDownload}
         onOpenStudy={() => handleOpenStudy(activeAyah)}
         onOpenTasmi={() => handleOpenTasmi(null)}
-        onStartTilawah={handleStartTilawah}
+        onStartTilawah={handleOpenTilawah}
       />
 
       <StudyDrawer
@@ -2956,6 +2975,47 @@ export function App({
         />
       )}
 
+      <TilawahSheet
+        open={tilawahSheetOpen}
+        visiblePages={visiblePages}
+        glyphAyahs={glyphAyahs}
+        surahs={localizedSurahs}
+        lastSession={
+          (userData.tilawahHistory ?? []).reduce<TilawahSessionRecord | null>(
+            (newest, rec) => (!newest || rec.startedAt > newest.startedAt ? rec : newest),
+            null,
+          )
+        }
+        historyCount={userData.tilawahHistory?.length ?? 0}
+        loadingProgress={modelLoading}
+        isStarting={tasmiStarting}
+        error={tasmiError}
+        engine={tajweedAvailable ? userData.settings.tilawahEngine : "tilawa"}
+        onChangeEngine={
+          tajweedAvailable
+            ? (engine) => persistUser(userStore.updateSettings({ tilawahEngine: engine }))
+            : undefined
+        }
+        onClose={() => setTilawahSheetOpen(false)}
+        onCancelLoad={handleCancelModelLoad}
+        onStart={(passage) => {
+          clearModalReturn();
+          void startTasmiSession("free", passage, false);
+        }}
+        onOpenHistory={() =>
+          openChildFrom("tilawah", () => {
+            setTilawahSheetOpen(false);
+            setTilawahHistoryOpen(true);
+          })
+        }
+        onOpenGuide={() =>
+          openChildFrom("tilawah", () => {
+            setTilawahSheetOpen(false);
+            setTasmiGuideOpen(true);
+          })
+        }
+      />
+
       <TasmiSheet
         open={tasmiSheetOpen}
         visiblePages={visiblePages}
@@ -2978,7 +3038,7 @@ export function App({
         }
         onClose={() => setTasmiSheetOpen(false)}
         onCancelLoad={handleCancelModelLoad}
-        onStartTilawah={handleStartTilawah}
+        onStartTilawah={handleOpenTilawah}
         onStartMemorization={(passage, enableBlur, kind) => {
           clearModalReturn();
           void startTasmiSession("memorization", passage, enableBlur, kind);
@@ -3021,7 +3081,7 @@ export function App({
           onDelete={(id) => persistUser(userStore.deleteTilawahHistory(id))}
           onStartTilawah={() => {
             setTilawahHistoryOpen(false);
-            handleStartTilawah();
+            handleOpenTilawah();
           }}
         />
       )}

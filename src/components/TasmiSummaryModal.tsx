@@ -23,6 +23,7 @@ import {
 } from "../services/tasmi-logic";
 import type { NewMurajaahInput } from "../services/user-store";
 import { GlassSelect } from "./GlassSelect";
+import { NumberField } from "./NumberField";
 import { useI18n } from "../i18n";
 import { useBackClose } from "../state/useBackClose";
 
@@ -1149,23 +1150,11 @@ export function TasmiSummaryModal({
                     <div className="schedule-form__row">
                       <label className="tasmi-sheet__field">
                         <span>{tr("Dari ayat", "From ayah")}</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={schedMaxAyah}
-                          value={schedFrom}
-                          onChange={(e) => setSchedFrom(Number(e.target.value) || 1)}
-                        />
+                        <NumberField min={1} max={schedMaxAyah} value={schedFrom} onChange={setSchedFrom} />
                       </label>
                       <label className="tasmi-sheet__field">
                         <span>{tr("Sampai ayat", "To ayah")}</span>
-                        <input
-                          type="number"
-                          min={1}
-                          max={schedMaxAyah}
-                          value={schedTo}
-                          onChange={(e) => setSchedTo(Number(e.target.value) || 1)}
-                        />
+                        <NumberField min={1} max={schedMaxAyah} value={schedTo} onChange={setSchedTo} />
                       </label>
                     </div>
                     <GlassSelect

@@ -119,21 +119,40 @@ describe("TajweedFormer engine", () => {
     });
   });
 
-  it("sends Tilawah to Tilawa and a passage to the chosen engine", async () => {
+  it("follows Tilawah from a chosen ayah without judging or reporting it", async () => {
+    const { sdk, reportRecited } = fakeSdk();
+    const ctrl = createTajweedController({ key: "qlk_v1_x", loadSdk: async () => sdk, savedMark: null });
+    const kinds: string[] = [];
+    await ctrl.startFollow!({ surah: 112, fromAyah: 1, toAyah: 1 }, (e) => void kinds.push(e.type));
+    await new Promise((r) => setTimeout(r, 0));
+    const marks = await ctrl.stop();
+    expect(marks).toEqual([]);
+    expect(kinds).not.toContain("checker");
+    expect(kinds).toContain("position");
+    expect(reportRecited).not.toHaveBeenCalled();
+  });
+
+  it("sends each flow to the engine picked for it", async () => {
     const tilawa = fakeEngine();
-    const tajweed = fakeEngine();
-    let want = true;
-    const sw = createEngineSwitch(tilawa, tajweed, () => want);
+    const tajweed = { ...fakeEngine(), startFollow: async () => void tajweed.calls.push("follow") };
+    const want = { tasmi: true, tilawah: false };
+    const sw = createEngineSwitch(tilawa, tajweed, (use) => want[use]);
     await sw.ensureReady(undefined, undefined, false);
-    await sw.startFree(() => {});
+    await sw.startFollow!({ surah: 1, fromAyah: 1, toAyah: 7 }, () => {});
     await sw.stop();
+    // Tilawa finds its own place: a chosen ayah still starts its free reading.
     expect(tilawa.calls).toEqual(["ready", "free", "stop"]);
     await sw.ensureReady(undefined, undefined, true);
     await sw.startMemorization({ surah: 1, fromAyah: 1, toAyah: 7 }, () => {});
     await sw.stop();
     expect(tajweed.calls).toEqual(["ready", "memo", "stop"]);
-    want = false;
+    want.tilawah = true;
+    await sw.startFollow!({ surah: 1, fromAyah: 1, toAyah: 7 }, () => {});
+    expect(tajweed.calls.at(-1)).toBe("follow");
+    want.tasmi = false;
     await sw.startMemorization({ surah: 1, fromAyah: 1, toAyah: 7 }, () => {});
+    // Switching engines stops the one that was listening.
+    expect(tajweed.calls.at(-1)).toBe("stop");
     expect(tilawa.calls.at(-1)).toBe("memo");
   });
 
