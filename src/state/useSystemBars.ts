@@ -37,6 +37,19 @@ export function toHexColor(value: string): string | null {
 }
 
 /**
+ * Puts one `theme-color` meta with the app's own colour in place of the per-system-theme pair from
+ * index.html (a theme picked in Kafi can differ from the phone's). The tag is replaced rather than
+ * edited because Safari on iOS 26 kept tinting its toolbar with the colour it read at load.
+ */
+export function applyThemeColorMeta(color: string, doc: Document = document): void {
+  for (const old of doc.querySelectorAll('meta[name="theme-color"]')) old.remove();
+  const meta = doc.createElement("meta");
+  meta.name = "theme-color";
+  meta.content = color;
+  doc.head.appendChild(meta);
+}
+
+/**
  * The phone's status and navigation bars take the page's own background, so the app reads as one
  * surface up to the screen edge: natively in the Android app, through `theme-color` in browsers
  * and the installed web app. In focus mode the Android app hides the bars altogether.
@@ -62,8 +75,7 @@ export function useSystemBars(theme: ThemeMode, focusMode: boolean): void {
     const raw = getComputedStyle(document.documentElement).getPropertyValue("--bg-canvas");
     const color = toHexColor(raw);
     if (!color) return;
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (meta) meta.content = color;
+    applyThemeColorMeta(color);
     bridge()?.setSystemBars?.(color, theme === "light" || theme === "sepia");
   }, [theme]);
 
