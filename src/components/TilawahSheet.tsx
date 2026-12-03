@@ -346,10 +346,12 @@ export function TilawahSheet({
           )}
 
           <p className="tasmi-sheet__disclaimer">
-            {tr(
-              "Tilawah hanya mengikuti bacaan dan tidak menilai. Untuk setor hafalan, pakai Tasmi'.",
-              "Tilawah only follows your reading and does not check it. To recite from memory, use Tasmi'.",
-            )}
+            {engine === "tajweedformer" && checkTajweed && onChangeCheckTajweed
+              ? tr("Untuk setor hafalan, pakai Tasmi'.", "To recite from memory, use Tasmi'.")
+              : tr(
+                  "Tilawah hanya mengikuti bacaan dan tidak menilai. Untuk setor hafalan, pakai Tasmi'.",
+                  "Tilawah only follows your reading and does not check it. To recite from memory, use Tasmi'.",
+                )}
           </p>
         </div>
 

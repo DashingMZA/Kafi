@@ -9119,3 +9119,14 @@ textarea:focus-visible {
 .pb-toggles:has(.pb-switch--child) > .pb-switch:first-child {
   grid-column: 1 / -1;
 }
+
+/* Phones zoom into a field whose text is under 16px when it gets focus, and the learner then has to
+   zoom back out. On touch screens every text field is 16px, which keeps the page where it was.
+   Pinch zoom stays available. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="button"]):not([type="submit"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
