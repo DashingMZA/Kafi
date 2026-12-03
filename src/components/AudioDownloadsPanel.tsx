@@ -3,6 +3,7 @@ import { GlassSelect } from "./GlassSelect";
 import { getSurahEnglishMeaning } from "../data/surah-names";
 import { useI18n } from "../i18n";
 import type { LoadProgress } from "@tilawa/core";
+import type { TajweedModelStore } from "../services/tajweed-controller";
 import type { ReciterInfo, ResourceInfo, SurahInfo, TafsirInfo } from "../data/types";
 import type { TilawaModelStorage } from "../platform/types";
 import { formatBytes, isSurahComplete } from "../services/audio-downloads";
@@ -35,6 +36,8 @@ export interface AudioDownloadsPanelProps {
   tajweedPages: OfflinePages;
   tilawaStorage: TilawaModelStorage;
   onDownloadTilawa: (onProgress: (p: LoadProgress) => void, signal: AbortSignal) => Promise<void>;
+  /** Quran Lab's TajweedFormer model, where it is offered (the web with a key). */
+  tajweedModel?: TajweedModelStore | null;
   onClose: () => void;
 }
 
@@ -62,6 +65,7 @@ export function AudioDownloadsPanel({
   tajweedPages,
   tilawaStorage,
   onDownloadTilawa,
+  tajweedModel = null,
   onClose,
 }: AudioDownloadsPanelProps) {
   const { lang, isEn, tr } = useI18n();
@@ -76,6 +80,54 @@ export function AudioDownloadsPanel({
   const [tilawaProgress, setTilawaProgress] = useState<LoadProgress | null>(null);
   const [tilawaError, setTilawaError] = useState<string | null>(null);
   const tilawaAbortRef = useRef<AbortController | null>(null);
+  const [tfSaved, setTfSaved] = useState(() => tajweedModel?.isSaved() ?? false);
+  const [tfBusy, setTfBusy] = useState(false);
+  const [tfProgress, setTfProgress] = useState<LoadProgress | null>(null);
+  const [tfError, setTfError] = useState<string | null>(null);
+  const tfAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => tfAbortRef.current?.abort(), []);
+
+  const startTfDownload = () => {
+    if (!tajweedModel || tfBusy) return;
+    const controller = new AbortController();
+    tfAbortRef.current = controller;
+    setTfBusy(true);
+    setTfError(null);
+    setTfProgress(null);
+    void tajweedModel
+      .download((p) => {
+        if (!controller.signal.aborted) setTfProgress(p);
+      }, controller.signal)
+      .then(() => {
+        if (!controller.signal.aborted) setTfSaved(tajweedModel.isSaved());
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setTfError(
+            err instanceof Error ? err.message : tr("Gagal mengunduh model TajweedFormer.", "Failed to download the TajweedFormer model."),
+          );
+        }
+      })
+      .finally(() => {
+        if (tfAbortRef.current === controller) tfAbortRef.current = null;
+        setTfBusy(false);
+        setTfProgress(null);
+      });
+  };
+
+  const removeTfModel = () => {
+    if (!tajweedModel) return;
+    setTfBusy(true);
+    setTfError(null);
+    void tajweedModel
+      .remove()
+      .then(() => setTfSaved(false))
+      .catch((err) =>
+        setTfError(err instanceof Error ? err.message : tr("Model belum bisa dihapus. Coba lagi.", "The model could not be deleted. Try again.")),
+      )
+      .finally(() => setTfBusy(false));
+  };
 
   const refreshTilawa = useCallback(() => {
     void tilawaStorage
@@ -324,6 +376,8 @@ export function AudioDownloadsPanel({
     );
   };
 
+  const tfPct =
+    tfProgress && tfProgress.total > 0 ? Math.min(100, Math.round((tfProgress.loaded / tfProgress.total) * 100)) : null;
   const tilawaSaved = (tilawaKeys?.length ?? 0) > 0;
   const tilawaPct =
     tilawaProgress && tilawaProgress.total && tilawaProgress.total > 0
@@ -377,8 +431,8 @@ export function AudioDownloadsPanel({
             <section className="dl-panel__section">
               <p className="dl-panel__summary">
                 {tr(
-                  "Kelola halaman mushaf dan model AI Tasmi' agar seluruh fitur bisa dipakai tanpa internet.",
-                  "Manage mushaf pages and the Tasmi' AI model so every feature works offline.",
+                  "Simpan halaman mushaf dan mesin pengenal bacaan di perangkat ini supaya tidak perlu diunduh lagi.",
+                  "Save mushaf pages and the recitation engines on this device so they never download again.",
                 )}
                 {storage && (
                   <span className="dl-panel__storage">
@@ -519,7 +573,7 @@ export function AudioDownloadsPanel({
                 <li className="dl-item">
                   <div className="dl-item__main">
                     <div className="dl-item__name">
-                      <span>{tr("Model AI Tasmi'", "Tasmi' AI Model")}</span>
+                      <span>{tr("Mesin Tilawa", "Tilawa engine")}</span>
                       {tilawaSaved && !tilawaBusy && (
                         <span className="dl-item__badge">{tr("Tersimpan", "Saved")}</span>
                       )}
@@ -534,8 +588,8 @@ export function AudioDownloadsPanel({
                           : tilawaSaved
                             ? tr("Siap menyimak hafalan tanpa internet.", "Ready to check recitation offline.")
                             : tr(
-                                "Model pengenalan bacaan untuk fitur Tasmi' (setoran hafalan).",
-                                "Speech recognition model for Tasmi' (memorization recitation check).",
+                                "Model pengenal bacaan untuk Tilawah dan Tasmi'.",
+                                "Recitation recognition model for Tilawah and Tasmi'.",
                               )}
                     </div>
                     {(tilawaBusy || tilawaSaved) && (
@@ -561,7 +615,7 @@ export function AudioDownloadsPanel({
                         type="button"
                         className="dl-btn dl-btn--small dl-btn--ghost"
                         onClick={() => void removeTilawaModel()}
-                        aria-label={tr("Hapus model AI Tasmi'", "Delete Tasmi' AI model")}
+                        aria-label={tr("Hapus mesin Tilawa", "Delete the Tilawa engine")}
                       >
                         {tr("Hapus", "Delete")}
                       </button>
@@ -576,6 +630,70 @@ export function AudioDownloadsPanel({
                     )}
                   </div>
                 </li>
+
+                {tajweedModel && (
+                  <li className="dl-item">
+                    <div className="dl-item__main">
+                      <div className="dl-item__name">
+                        <span>{tr("Mesin TajweedFormer", "TajweedFormer engine")}</span>
+                        {tfSaved && !tfBusy && <span className="dl-item__badge">{tr("Tersimpan", "Saved")}</span>}
+                      </div>
+                      <div className="dl-item__sub">
+                        {tfBusy
+                          ? tfPct !== null
+                            ? tr(`Mengunduh model… ${tfPct}%`, `Downloading model… ${tfPct}%`)
+                            : tr("Menyiapkan TajweedFormer…", "Preparing TajweedFormer…")
+                          : tfError
+                            ? tfError
+                            : tfSaved
+                              ? tr("Tersimpan di perangkat ini untuk Tilawah dan Tasmi'.", "Saved on this device for Tilawah and Tasmi'.")
+                              : tr(
+                                  "Model dari Quran Lab untuk Tilawah dan Tasmi', sekitar 57 MB.",
+                                  "Quran Lab's model for Tilawah and Tasmi', about 57 MB.",
+                                )}
+                      </div>
+                      {(tfBusy || tfSaved) && (
+                        <div className="dl-bar dl-bar--thin" aria-hidden="true">
+                          <div
+                            className={`dl-bar__fill ${tfSaved && !tfBusy ? "dl-bar__fill--done" : ""}`}
+                            style={{ width: `${tfBusy ? (tfPct ?? 15) : 100}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                    <div className="dl-item__actions">
+                      {tfBusy ? (
+                        tfAbortRef.current && (
+                          <button
+                            type="button"
+                            className="dl-btn dl-btn--small dl-btn--ghost"
+                            onClick={() => {
+                              tfAbortRef.current?.abort();
+                              tfAbortRef.current = null;
+                              setTfBusy(false);
+                              setTfProgress(null);
+                            }}
+                          >
+                            {tr("Batal", "Cancel")}
+                          </button>
+                        )
+                      ) : tfSaved ? (
+                        <button
+                          type="button"
+                          className="dl-btn dl-btn--small dl-btn--ghost"
+                          onClick={removeTfModel}
+                          aria-label={tr("Hapus mesin TajweedFormer", "Delete the TajweedFormer engine")}
+                        >
+                          {tr("Hapus", "Delete")}
+                        </button>
+                      ) : (
+                        <button type="button" className="dl-btn dl-btn--small" onClick={startTfDownload}>
+                          {tr("Unduh", "Download")}
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                )}
               </ul>
             </section>
           )}

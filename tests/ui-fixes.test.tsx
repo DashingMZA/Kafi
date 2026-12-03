@@ -881,12 +881,23 @@ describe("Gradual blur and recent pages in search", () => {
       />,
     );
 
-    expect(modalEl.textContent).toContain("Tampilan & Mushaf");
-    expect(modalEl.textContent).toContain("Hafalan & Belajar");
-    expect(modalEl.textContent).toContain("Data & Offline");
-    expect(modalEl.textContent).toContain("Aplikasi");
+    // The first screen lists the groups only; each opens its own page.
+    expect(modalEl.textContent).toContain("Membaca");
+    expect(modalEl.textContent).toContain("Hafalan dan belajar");
+    expect(modalEl.textContent).toContain("Data dan aplikasi");
     expect(modalEl.textContent).toContain("Aktif");
+    expect(modalEl.querySelectorAll('[role="switch"]').length).toBe(0);
 
+    const rowNamed = (text: string) =>
+      Array.from(modalEl.querySelectorAll<HTMLButtonElement>(".settings-row")).find((b) =>
+        b.querySelector(".settings-row__title")?.textContent === text,
+      );
+    const back = () => modalEl.querySelector<HTMLButtonElement>(".settings-sheet__back");
+
+    act(() => {
+      rowNamed("Tampilan")?.click();
+    });
+    expect(modalEl.querySelector(".settings-sheet__crumb")?.textContent).toBe("Pengaturan");
     const enBtn = Array.from(modalEl.querySelectorAll<HTMLButtonElement>('[role="radio"]')).find(
       (b) => b.textContent === "English",
     );
@@ -896,27 +907,35 @@ describe("Gradual blur and recent pages in search", () => {
     });
     expect(onChangeLanguage).toHaveBeenCalledWith("en");
 
+    // Escape on a sub page goes back to the first screen, not out of settings.
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(back()).toBeNull();
+
+    act(() => {
+      rowNamed("Mushaf")?.click();
+    });
     const tajweedSwitch = Array.from(modalEl.querySelectorAll<HTMLButtonElement>('[role="switch"]')).find((b) =>
-      b.textContent?.includes("Tajwid Warna"),
+      b.textContent?.includes("Tajwid warna"),
     );
     act(() => {
       tajweedSwitch?.click();
     });
     expect(onToggleTajweed).toHaveBeenCalledTimes(1);
-
-    const scheduleBtn = Array.from(modalEl.querySelectorAll<HTMLButtonElement>(".settings-row")).find((b) =>
-      b.textContent?.includes("Jadwal Muraja'ah"),
-    );
     act(() => {
-      scheduleBtn?.click();
+      back()?.click();
+    });
+
+    act(() => {
+      rowNamed("Hafalan dan muraja'ah")?.click();
+    });
+    act(() => {
+      rowNamed("Jadwal muraja'ah")?.click();
     });
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onOpenSchedule).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    });
-    expect(onClose).toHaveBeenCalledTimes(2);
 
     // English UI rendering via LanguageProvider
     const enModalEl = mount(
@@ -960,8 +979,8 @@ describe("Gradual blur and recent pages in search", () => {
       </LanguageProvider>,
     );
     expect(enModalEl.textContent).toContain("Settings");
-    expect(enModalEl.textContent).toContain("Display & Mushaf");
-    expect(enModalEl.textContent).toContain("Memorization & Study");
+    expect(enModalEl.textContent).toContain("Display");
+    expect(enModalEl.textContent).toContain("Memorization and study");
   });
 
   it("renders neighboring spread pages in MushafSpread when allPages is provided and expires hidden ayahs after TTL", () => {

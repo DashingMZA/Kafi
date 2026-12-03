@@ -14,8 +14,9 @@ import { ENGINE_HEADS } from "./quranlab-engine";
 import { feedbackForTake } from "./tajweed-feedback";
 
 /**
- * Tasmi' with Quran Lab's TajweedFormer instead of Tilawa: the same calls as the Tilawa controller,
- * for memorization only (Tilawah keeps Tilawa, which can find its place anywhere in the Quran).
+ * Tasmi' and Tilawah with Quran Lab's TajweedFormer instead of Tilawa: the same calls as the Tilawa
+ * controller. TajweedFormer cannot find its place anywhere in the Quran, so its Tilawah starts from an
+ * ayah the learner picks (startFollow) and only follows the place: nothing is judged there.
  *
  * The SDK runs the model inside Quran Lab's frame on the page: it hears and reports what it heard.
  * While the learner recites, tajweed-tracker.ts follows the place from that (no judgement). Once the
@@ -112,11 +113,42 @@ function translateError(err: unknown): Error {
 export interface TajweedControllerOptions {
   key?: string;
   loadSdk?: () => Promise<Sdk>;
+  /** Where the "model saved" mark is kept, so the downloads list can show it without starting the SDK. */
+  savedMark?: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
 }
 
-export function createTajweedController(options: TajweedControllerOptions = {}): TilawaController {
+/** The TajweedFormer model as the offline downloads list sees it. */
+export interface TajweedModelStore {
+  /** Whether this device finished downloading the model (a mark Kafi keeps; the SDK is not started). */
+  isSaved(): boolean;
+  download(onProgress: (p: LoadProgress) => void, signal: AbortSignal): Promise<void>;
+  remove(): Promise<void>;
+}
+
+export type TajweedController = TilawaController & { model: TajweedModelStore };
+
+const SAVED_MARK_KEY = "kafi:tajweedformer:model-saved";
+
+function defaultSavedMark(): TajweedControllerOptions["savedMark"] {
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function createTajweedController(options: TajweedControllerOptions = {}): TajweedController {
   const key = options.key ?? QURANLAB_KEY;
   const loadSdk = options.loadSdk ?? loadHostedSdk;
+  const savedMark = options.savedMark === undefined ? defaultSavedMark() : options.savedMark;
+  const markSaved = (saved: boolean) => {
+    try {
+      if (saved) savedMark?.setItem(SAVED_MARK_KEY, "1");
+      else savedMark?.removeItem(SAVED_MARK_KEY);
+    } catch {
+      // A blocked storage only hides the "saved" badge.
+    }
+  };
 
   let client: TajweedClient | null = null;
   let model: TajweedModel | null = null;
@@ -128,6 +160,8 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
   let lastTokens: Array<{ id: number; lastMs: number }> = [];
   let reading: Promise<void> | null = null;
   let emit: ((e: EngineEvent) => void) | null = null;
+  /** False for Tilawah: the place is followed and nothing is judged or reported. */
+  let judging = true;
 
   async function ready(onProgress?: (p: LoadProgress) => void, signal?: AbortSignal): Promise<TajweedModel> {
     if (model) return model;
@@ -151,6 +185,7 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
         if (!opened.reference) throw Object.assign(new Error("reference"), { code: "reference_missing" });
         await opened.reference.fetch();
         model = opened;
+        markSaved(true);
         return opened;
       })().catch((err) => {
         readyPromise = null;
@@ -197,7 +232,7 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
       const endMs = final.at(-1)?.lastMs ?? 0;
       const position = t.finish(final, endMs);
       if (position) emit?.(position);
-      if (!heads || !passage || !m?.reference) return [];
+      if (!judging || !heads || !passage || !m?.reference) return [];
       // The engine reads the whole take now that it has ended. Without a calibration nothing is judged.
       const fb = await feedbackForTake({
         heads,
@@ -239,45 +274,40 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     },
 
     async startFree() {
-      throw new Error("Tilawah memakai mesin Tilawa.");
+      throw new Error("TajweedFormer perlu ayat awal. Pilih ayat lalu mulai Tilawah lagi.");
     },
 
-    async startMemorization(passage, onEvent) {
-      if (session) await stop();
-      const m = await ready();
-      const expected = await expectedFor(m, passage);
-      tracker = createTajweedTracker(expected, `tajweedformer-${m.version}`);
-      // The engine's thresholds are the take's context: read it right before the take, and name it.
-      takeContext = (await client?.diagnose().catch(() => null))?.context ?? m.defaultContext;
-      passageOfSession = passage;
-      emit = onEvent;
-      onEvent({
-        type: "capabilities",
-        v: 1,
-        modelVersion: `tajweedformer-${m.version}`,
-        referenceVersion: `tajweedformer-${m.version}`,
-        supported: [],
-        unsupported: ["wrong_word", "omitted_word", "added_word", "skipped_passage"],
-      });
-      try {
-        session = await m.listen({ heads: ENGINE_HEADS, context: takeContext });
-      } catch (err) {
-        tracker = null;
-        takeContext = null;
-        emit = null;
-        passageOfSession = null;
-        throw translateError(err);
-      }
-      const current = session;
-      reading = (async () => {
-        for await (const chunk of current.chunks) {
-          if (session !== current) break;
-          onChunk(chunk);
-        }
-      })().catch(() => {});
-    },
+    startMemorization: (passage, onEvent) => start(passage, onEvent, true),
+
+    startFollow: (passage, onEvent) => start(passage, onEvent, false),
 
     stop,
+
+    model: {
+      isSaved() {
+        try {
+          return savedMark?.getItem(SAVED_MARK_KEY) === "1";
+        } catch {
+          return false;
+        }
+      },
+      async download(onProgress, signal) {
+        await ready(onProgress, signal);
+      },
+      async remove() {
+        const s = session;
+        session = null;
+        if (s) await s.cancel().catch(() => {});
+        model = null;
+        readyPromise = null;
+        const sdk = await loadSdk().catch((err) => {
+          throw translateError(err);
+        });
+        client = client ?? (await sdk.TajweedClient.create({ key, appVersion: "0.1.0" }));
+        await client.removeModels();
+        markSaved(false);
+      },
+    },
 
     dispose() {
       const s = session;
@@ -292,32 +322,81 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
       if (c) void c.close().catch(() => {});
     },
   };
+
+  async function start(passage: DeclaredPassage, onEvent: (e: EngineEvent) => void, judge: boolean) {
+    if (session) await stop();
+    const m = await ready();
+    const expected = await expectedFor(m, passage);
+    tracker = createTajweedTracker(expected, `tajweedformer-${m.version}`);
+    // The engine's thresholds are the take's context: read it right before the take, and name it.
+    takeContext = (await client?.diagnose().catch(() => null))?.context ?? m.defaultContext;
+    passageOfSession = passage;
+    judging = judge;
+    emit = onEvent;
+    onEvent({
+      type: "capabilities",
+      v: 1,
+      modelVersion: `tajweedformer-${m.version}`,
+      referenceVersion: `tajweedformer-${m.version}`,
+      supported: [],
+      unsupported: ["wrong_word", "omitted_word", "added_word", "skipped_passage"],
+    });
+    try {
+      session = await m.listen({ heads: ENGINE_HEADS, context: takeContext });
+    } catch (err) {
+      tracker = null;
+      takeContext = null;
+      emit = null;
+      passageOfSession = null;
+      throw translateError(err);
+    }
+    const current = session;
+    reading = (async () => {
+      for await (const chunk of current.chunks) {
+        if (session !== current) break;
+        onChunk(chunk);
+      }
+    })().catch(() => {});
+  }
 }
 
+/** Which flow is asking for an engine: Tasmi' of a declared passage, or Tilawah. */
+export type EngineUse = "tasmi" | "tilawah";
+
 /**
- * One controller for the app: Tilawah always uses Tilawa; a declared passage uses TajweedFormer
- * when the learner picked it and it is available here. `stop` ends whichever engine is listening.
+ * One controller for the app. Each flow (Tasmi', Tilawah) uses TajweedFormer when the learner picked it
+ * for that flow and it is available here, else Tilawa. `stop` ends whichever engine is listening.
  */
 export function createEngineSwitch(
   tilawa: TilawaController,
   tajweed: TilawaController | null,
-  wantsTajweed: () => boolean,
+  wantsTajweed: (use: EngineUse) => boolean,
 ): TilawaController {
   let active: TilawaController | null = null;
-  const forPassage = () => (tajweed && wantsTajweed() ? tajweed : tilawa);
+  const pick = (use: EngineUse) => (tajweed && wantsTajweed(use) ? tajweed : tilawa);
+  const switchTo = async (engine: TilawaController) => {
+    if (active && active !== engine) await active.stop().catch(() => []);
+    active = engine;
+  };
   return {
-    warmupIfCached: () => (forPassage() === tilawa ? tilawa.warmupIfCached() : Promise.resolve()),
+    warmupIfCached: () => (pick("tasmi") === tilawa || pick("tilawah") === tilawa ? tilawa.warmupIfCached() : Promise.resolve()),
     ensureReady: (onProgress, signal, memorization) =>
-      (memorization ? forPassage() : tilawa).ensureReady(onProgress, signal, memorization),
+      pick(memorization ? "tasmi" : "tilawah").ensureReady(onProgress, signal, memorization),
     async startFree(onEvent) {
-      active = tilawa;
+      await switchTo(tilawa);
       await tilawa.startFree(onEvent);
     },
     async startMemorization(passage, onEvent) {
-      const engine = forPassage();
-      if (active && active !== engine) await active.stop().catch(() => []);
-      active = engine;
+      const engine = pick("tasmi");
+      await switchTo(engine);
       await engine.startMemorization(passage, onEvent);
+    },
+    async startFollow(passage, onEvent) {
+      const engine = pick("tilawah");
+      await switchTo(engine);
+      // Tilawa finds its own place, so the chosen ayah only decides where the page opens.
+      if (engine.startFollow) await engine.startFollow(passage, onEvent);
+      else await engine.startFree(onEvent);
     },
     stop() {
       const engine = active;

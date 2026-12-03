@@ -28,6 +28,7 @@ Pembaca Mushaf Madinah 15 baris dan pendamping hafalan Al-Qur'an dengan Tasmi' y
 
 **Tasmi' dan hafalan**
 - Pengenalan bacaan secara langsung dengan model streaming on-device ([`@tilawa/core`](https://tilawa.dev/), ONNX Runtime WebGPU/WASM). Audio tidak dikirim ke server.
+- Di versi web, Tilawah dan Tasmi' juga bisa memakai mesin [TajweedFormer dari Quran Lab](https://sdk.quranlab.ai/). Model berjalan di perangkat dan diunduh sekali, sekitar 57 MB.
 - Penanda kesalahan per kata, Hifz Blur untuk menyembunyikan ayat, latihan ulang kesalahan, dan riwayat sesi.
 - Uji Acak berdasarkan rentang juz atau surah, serta jadwal muraja'ah berbasis *spaced repetition*.
 
@@ -163,7 +164,7 @@ Laporan bug dan usulan fitur dapat diajukan melalui [Issues](https://github.com/
 
 ## Sumber data dan atribusi
 
-Daftar ini juga tersedia di aplikasi melalui menu ☰ → **Tentang & Sumber Data** (`src/data/acknowledgements.ts`).
+Daftar ini juga tersedia di aplikasi melalui **Pengaturan → Tentang aplikasi → Tentang dan sumber** (`src/data/acknowledgements.ts`).
 
 ### Mushaf dan teks
 - **[Kompleks Percetakan Al-Qur'an Raja Fahd (KFGQPC)](https://qurancomplex.gov.sa/)**: halaman Mushaf Madinah 15 baris dan font glyph QCF.
@@ -176,8 +177,9 @@ Daftar ini juga tersedia di aplikasi melalui menu ☰ → **Tentang & Sumber Dat
 ### Murottal
 - **[EveryAyah](https://everyayah.com/)**: audio per ayat dari Mishary Alafasy, Mahmoud Khalil Al-Husary, Abdul Basit, Muhammad Siddiq Al-Minshawi, Abdurrahman As-Sudais, Saad Al-Ghamdi, Maher Al-Muaiqly, Saud Ash-Shuraim, Abu Bakr Ash-Shatri, dan Hani Ar-Rifai.
 
-### Tasmi' dan model
+### Tilawah, Tasmi', dan model
 - **[Tilawa](https://tilawa.dev/)** (`@tilawa/core`, MIT): engine pengenalan bacaan on-device beserta model `spliced-clean` (CC BY 4.0).
+- **[Quran Lab TajweedFormer](https://sdk.quranlab.ai/)** (SDK NPL-1.3): mesin pilihan untuk Tilawah dan Tasmi' di versi web. Kafi memuat SDK yang di-host Quran Lab saat dipakai, jadi kodenya tidak ikut dibundel dengan kode GPL Kafi. Penandaan bacaan memakai engine yang didokumentasikan Quran Lab. Terima kasih kepada Quran Lab, sebuah wakaf, yang menyediakan SDK ini gratis.
 - **[Tarteel `tlog`](https://huggingface.co/datasets/tarteel-ai/tlog)** (CC BY) dan **[QUD Technologies Quranic Universal Ayahs](https://huggingface.co/datasets/QUD-Technologies/quranic-universal-ayahs)** (CC BY): dataset audio pelatihan dan evaluasi.
 - **[Muaalem](https://huggingface.co/obadx/muaalem-model-v3_2)** dan **[`quran-transcript`](https://github.com/obadx/quran-transcript)** (MIT): model guru dan fonemisasi rujukan.
 - **[k2-fsa Icefall](https://github.com/k2-fsa/icefall)** (Apache-2.0): arsitektur streaming Zipformer.

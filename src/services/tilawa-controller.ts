@@ -23,6 +23,11 @@ export interface TilawaController {
   ): Promise<void>;
   startFree(onEvent: (e: EngineEvent) => void): Promise<void>;
   startMemorization(passage: DeclaredPassage, onEvent: (e: EngineEvent) => void): Promise<void>;
+  /**
+   * Tilawah from a chosen ayah: follow the place onward and judge nothing. An engine that can find its
+   * place anywhere (Tilawa) leaves this out and Tilawah uses startFree.
+   */
+  startFollow?(passage: DeclaredPassage, onEvent: (e: EngineEvent) => void): Promise<void>;
   stop(): Promise<CheckerEvent[]>;
   dispose(): void;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { GlassSelect } from "./GlassSelect";
+import { NumberField } from "./NumberField";
 import { useI18n } from "../i18n";
 import type { LoadProgress } from "@tilawa/core";
 import type {
@@ -399,30 +400,28 @@ export function TasmiSheet({
 
                   <label className="tasmi-sheet__field tasmi-sheet__field--num">
                     <span>{tr("Dari ayat", "From ayah")}</span>
-                    <input
-                      type="number"
+                    <NumberField
                       min={1}
                       max={maxAyah}
                       value={fromAyah}
                       disabled={isBusy}
-                      onChange={(e) => {
+                      onChange={(n) => {
                         setSelectedOptionId("custom");
-                        setFromAyah(Number(e.target.value) || 1);
+                        setFromAyah(n);
                       }}
                     />
                   </label>
 
                   <label className="tasmi-sheet__field tasmi-sheet__field--num">
                     <span>{tr("Sampai", "To")}</span>
-                    <input
-                      type="number"
+                    <NumberField
                       min={1}
                       max={maxAyah}
                       value={toAyah}
                       disabled={isBusy}
-                      onChange={(e) => {
+                      onChange={(n) => {
                         setSelectedOptionId("custom");
-                        setToAyah(Number(e.target.value) || 1);
+                        setToAyah(n);
                       }}
                     />
                   </label>
@@ -586,24 +585,22 @@ export function TasmiSheet({
                       <div className="tasmi-sheet__range-row tasmi-sheet__range-row--equal">
                         <label className="tasmi-sheet__field tasmi-sheet__field--num">
                           <span>{tr("Dari ayat", "From ayah")}</span>
-                          <input
-                            type="number"
+                          <NumberField
                             min={1}
                             max={surahByNum.get(randomFromSurah)?.ayahs ?? 286}
                             value={randomFromAyah}
                             disabled={isBusy}
-                            onChange={(e) => setRandomFromAyah(Number(e.target.value) || 1)}
+                            onChange={setRandomFromAyah}
                           />
                         </label>
                         <label className="tasmi-sheet__field tasmi-sheet__field--num">
                           <span>{tr("Sampai", "To")}</span>
-                          <input
-                            type="number"
+                          <NumberField
                             min={1}
                             max={surahByNum.get(randomFromSurah)?.ayahs ?? 286}
                             value={randomToAyah}
                             disabled={isBusy}
-                            onChange={(e) => setRandomToAyah(Number(e.target.value) || 1)}
+                            onChange={setRandomToAyah}
                           />
                         </label>
                       </div>
