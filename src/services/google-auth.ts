@@ -17,6 +17,27 @@ const REGISTERED_ORIGINS = new Set([
   "http://localhost:5173",
 ]);
 
+/**
+ * The Android app cannot be a redirect URI (Google refuses sign-in inside a WebView), so it opens
+ * Google in the phone's browser with Kafi's own callback page. A state starting with this prefix
+ * tells that page the sign-in belongs to the app, which it hands back through `kafi://auth/...`;
+ * the code verifier never leaves the app, so the page cannot finish the sign-in by itself.
+ */
+export const APP_REDIRECT_URI = "https://kafi.zudd.in/auth/callback";
+const APP_STATE_PREFIX = "app.";
+export const APP_RETURN_URL = "kafi://auth/callback";
+
+interface AndroidAuthBridge {
+  openExternal?: (url: string) => void;
+  takeAuthUrl?: () => string;
+}
+
+function androidAuthBridge(): AndroidAuthBridge | null {
+  if (typeof window === "undefined") return null;
+  const bridge = (window as unknown as { KafiAndroid?: AndroidAuthBridge }).KafiAndroid;
+  return bridge && typeof bridge.openExternal === "function" ? bridge : null;
+}
+
 interface PendingSignIn {
   state: string;
   verifier: string;
@@ -43,18 +64,49 @@ function randomToken(bytes = 32): string {
 
 /** Google sign-in works only where Google can send the browser back: Kafi's own web origins. */
 export function canSignInWithGoogle(origin = typeof location !== "undefined" ? location.origin : ""): boolean {
-  return REGISTERED_ORIGINS.has(origin);
+  return REGISTERED_ORIGINS.has(origin) || androidAuthBridge() !== null;
+}
+
+/**
+ * A Google return that the Android app started, landing on the web callback page in the phone's
+ * browser. Inside the app itself it is not a hand-off.
+ */
+export function isAppHandoff(url: URL): boolean {
+  return (
+    isGoogleCallback(url) &&
+    (url.searchParams.get("state") ?? "").startsWith(APP_STATE_PREFIX) &&
+    androidAuthBridge() === null
+  );
+}
+
+/** The `kafi://` link that carries Google's answer from the browser back into the Android app. */
+export function appReturnUrl(url: URL): string {
+  return `${APP_RETURN_URL}${url.search}`;
+}
+
+/** The Google answer the Android app was opened with, once; null when there is none. */
+export function takeAppAuthReturn(): URL | null {
+  const raw = androidAuthBridge()?.takeAuthUrl?.() ?? "";
+  if (!raw) return null;
+  try {
+    return new URL(raw);
+  } catch {
+    return null;
+  }
 }
 
 export function isGoogleCallback(url: URL): boolean {
+  // `kafi://auth/callback` parses with host "auth" and path "/callback".
+  if (url.protocol === "kafi:") return url.host === "auth" && url.pathname === "/callback";
   return url.pathname === GOOGLE_CALLBACK_PATH;
 }
 
 /** Leaves the page for Google's sign-in screen. */
 export async function startGoogleSignIn(): Promise<void> {
-  const redirectUri = `${location.origin}${GOOGLE_CALLBACK_PATH}`;
+  const android = REGISTERED_ORIGINS.has(location.origin) ? null : androidAuthBridge();
+  const redirectUri = android ? APP_REDIRECT_URI : `${location.origin}${GOOGLE_CALLBACK_PATH}`;
   const verifier = randomToken(48);
-  const state = randomToken(16);
+  const state = (android ? APP_STATE_PREFIX : "") + randomToken(16);
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   const pending: PendingSignIn = { state, verifier, redirectUri, startedAt: Date.now() };
   // localStorage, not sessionStorage: an installed iPhone app can come back from Google in a new
@@ -70,7 +122,9 @@ export async function startGoogleSignIn(): Promise<void> {
     state,
     prompt: "select_account",
   });
-  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
+  const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
+  if (android?.openExternal) android.openExternal(authUrl);
+  else location.assign(authUrl);
 }
 
 /**
