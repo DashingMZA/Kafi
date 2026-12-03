@@ -116,7 +116,7 @@ import {
 import { StudyDrawer } from "./components/StudyDrawer";
 import { TranslationReader } from "./components/TranslationReader";
 import { SyncModal } from "./components/SyncModal";
-import { completeGoogleSignIn, isGoogleCallback } from "./services/google-auth";
+import { completeGoogleSignIn, isGoogleCallback, takeAppAuthReturn } from "./services/google-auth";
 import { claimMicSession } from "./platform/audio-session";
 import { TasmiSheet } from "./components/TasmiSheet";
 import { TasmiGuide } from "./components/TasmiGuide";
@@ -505,19 +505,61 @@ export function App({
   );
 
   // Google sends the browser back to /auth/callback after "Sign in with Google". Take the URL once
-  // and put the address back to the app's root before anything else reads it.
+  // and put the address back to the app's root before anything else reads it. The Android app gets
+  // the answer as the kafi:// link it was opened with instead.
   const googleCallbackRef = useRef<URL | null>(null);
-  if (googleCallbackRef.current === null && typeof window !== "undefined") {
+  const googleCallbackTakenRef = useRef(false);
+  if (!googleCallbackTakenRef.current && typeof window !== "undefined") {
+    googleCallbackTakenRef.current = true;
     try {
       const here = new URL(window.location.href);
       if (isGoogleCallback(here)) {
         googleCallbackRef.current = here;
         window.history.replaceState({}, "", "/");
+      } else {
+        googleCallbackRef.current = takeAppAuthReturn();
       }
     } catch {
       // ignore
     }
   }
+
+  /** Trades Google's answer for the account's sync code, then syncs with it. */
+  const finishGoogleSignIn = useCallback(
+    (googleReturn: URL, cfg: SyncConfig | null, data: UserData) => {
+      setSyncOpen(true);
+      setSyncing(true);
+      setSyncError(null);
+      const workerUrl = cfg?.workerUrl || DEFAULT_SYNC_WORKER_URL;
+      void completeGoogleSignIn(googleReturn, workerUrl, cfg?.code ?? null)
+        .then(({ syncCode, email }) => {
+          setSyncing(false);
+          return executeSync({ code: syncCode, workerUrl, googleEmail: email }, data, false);
+        })
+        .catch((err: unknown) => {
+          if (!mountedRef.current) return;
+          setSyncing(false);
+          setSyncError(err instanceof Error ? err.message : String(err));
+          if (cfg) setSyncConfig(cfg);
+        });
+    },
+    [executeSync],
+  );
+
+  // The Android app was already open when the browser handed Google's answer back to it.
+  const syncConfigRef = useRef<SyncConfig | null>(null);
+  syncConfigRef.current = syncConfig;
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const w = window as unknown as { __kafiAuthReturn?: () => void };
+    w.__kafiAuthReturn = () => {
+      const url = takeAppAuthReturn();
+      if (url) finishGoogleSignIn(url, syncConfigRef.current, userDataRef.current);
+    };
+    return () => {
+      w.__kafiAuthReturn = undefined;
+    };
+  }, [finishGoogleSignIn]);
 
   // Open Halaqah modal automatically when launched from an invite link (?halaqah=HLQ-XXXX-XXXX)
   useEffect(() => {
@@ -550,21 +592,7 @@ export function App({
         const googleReturn = googleCallbackRef.current;
         if (googleReturn) {
           googleCallbackRef.current = null;
-          setSyncOpen(true);
-          setSyncing(true);
-          setSyncError(null);
-          const workerUrl = cfg?.workerUrl || DEFAULT_SYNC_WORKER_URL;
-          void completeGoogleSignIn(googleReturn, workerUrl, cfg?.code ?? null)
-            .then(({ syncCode, email }) => {
-              setSyncing(false);
-              return executeSync({ code: syncCode, workerUrl, googleEmail: email }, loaded, false);
-            })
-            .catch((err: unknown) => {
-              if (!mountedRef.current) return;
-              setSyncing(false);
-              setSyncError(err instanceof Error ? err.message : String(err));
-              if (cfg) setSyncConfig(cfg);
-            });
+          finishGoogleSignIn(googleReturn, cfg, loaded);
           return;
         }
         if (cfg) {
@@ -580,7 +608,7 @@ export function App({
     return () => {
       active = false;
     };
-  }, [userStore, platform, audioController, showToast, executeSync, trApp]);
+  }, [userStore, platform, audioController, showToast, executeSync, finishGoogleSignIn, trApp]);
 
   // Debounced background sync whenever local userData changes while connected
   useEffect(() => {

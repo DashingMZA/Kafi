@@ -172,6 +172,25 @@ describe("android-updater", () => {
   });
 });
 
+describe("Google sign-in on Android", () => {
+  it("adds the kafi://auth link to MainActivity and the browser hand-off to the bridge", () => {
+    const xml = patchAndroidManifest(
+      '<manifest><application><activity android:name=".MainActivity"><intent-filter></intent-filter></activity></application></manifest>',
+    );
+    const filter = xml.slice(xml.indexOf('android:name=".MainActivity"'), xml.indexOf("</activity>"));
+    expect(filter).toContain('<data android:scheme="kafi" android:host="auth" />');
+    expect(filter).toContain("android.intent.category.BROWSABLE");
+    expect(patchAndroidManifest(xml)).toBe(xml);
+
+    const activity = patchMainActivity("package com.zuddin.kafi\nclass MainActivity : TauriActivity() {}");
+    expect(activity).toContain("fun openExternal(url: String)");
+    expect(activity).toContain('if (!url.startsWith("https://accounts.google.com/")) return');
+    expect(activity).toContain("fun takeAuthUrl(): String");
+    expect(activity).toContain("override fun onNewIntent(intent: Intent)");
+    expect(activity).toContain("window.__kafiAuthReturn?.()");
+  });
+});
+
 describe("tagged builds compare release tags, not upload times", () => {
   const releases = (tag: string, updatedAt: string) =>
     vi.fn(async () => ({

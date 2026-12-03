@@ -17,7 +17,7 @@ const REQUIRED_PERMISSIONS = [
 ];
 
 const MARKER = "KafiAndroid";
-const PATCH_VERSION_MARKER = "getInsetsIgnoringVisibility";
+const PATCH_VERSION_MARKER = "takeAuthUrl";
 const WORK_RUNTIME_DEP = 'implementation("androidx.work:work-runtime:2.10.0")';
 const PROGUARD_MARKER = "# Kafi WorkManager, Room, and WebView JS bridge keep rules";
 const PROGUARD_RULES = `
@@ -45,6 +45,15 @@ const FILE_PROVIDER_XML = `        <provider
                 android:resource="@xml/file_paths" />
         </provider>`;
 
+const AUTH_LINK_MARKER = 'android:scheme="kafi"';
+/** Google sign-in comes back from the phone's browser as kafi://auth/callback?code=…&state=… */
+const AUTH_LINK_XML = `            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="kafi" android:host="auth" />
+            </intent-filter>`;
+
 const PLAYBACK_SERVICE_MARKER = ".PlaybackService";
 const PLAYBACK_SERVICE_XML = `        <service
             android:name=".PlaybackService"
@@ -67,6 +76,8 @@ const FILE_PATHS_XML = `<?xml version="1.0" encoding="utf-8"?>
  * 3. Keep the WebView's JavaScript running in the background while murottal plays: wry calls
  *    WebView.onPause() when the activity pauses, which freezes the page, so the next ayah would
  *    only start once the app is reopened. A mediaPlayback foreground service keeps the process alive.
+ * 4. Sign in with Google: open Google in the phone's browser (openExternal) and take the
+ *    kafi://auth link it comes back with (takeAuthUrl, window.__kafiAuthReturn).
  * Keeps the generated package line; idempotent.
  */
 export function patchMainActivity(kotlin) {
@@ -113,6 +124,8 @@ class MainActivity : TauriActivity() {
   @Volatile private var playbackActive = false
   @Volatile private var safeTopDp = 0f
   @Volatile private var safeBottomDp = 0f
+  /** The kafi://auth link Google's sign-in came back with, until the page takes it. */
+  @Volatile private var pendingAuthUrl: String? = null
   private val backCallback = object : OnBackPressedCallback(false) {
     override fun handleOnBackPressed() {
       webViewRef?.evaluateJavascript("window.__kafiHandleBack?.()", null)
@@ -141,6 +154,21 @@ class MainActivity : TauriActivity() {
     }
     scheduleUpdateWorker()
     requestNotificationPermissionOnce()
+    captureAuthLink(intent)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    captureAuthLink(intent)
+  }
+
+  /** Keeps a kafi://auth link for the page and tells a page that is already running. */
+  private fun captureAuthLink(intent: Intent?) {
+    val data = intent?.data ?: return
+    if (data.scheme != "kafi" || data.host != "auth") return
+    pendingAuthUrl = data.toString()
+    webViewRef?.evaluateJavascript("window.__kafiAuthReturn?.()", null)
   }
 
   private fun scheduleUpdateWorker() {
@@ -315,6 +343,26 @@ class MainActivity : TauriActivity() {
       }
     }
 
+    /** Opens Google's sign-in page in the phone's browser; Google refuses sign-in in a WebView. */
+    @JavascriptInterface
+    fun openExternal(url: String) {
+      if (!url.startsWith("https://accounts.google.com/")) return
+      runOnUiThread {
+        try {
+          startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Throwable) {
+        }
+      }
+    }
+
+    /** The kafi://auth link the app was opened with, once; "" when there is none. */
+    @JavascriptInterface
+    fun takeAuthUrl(): String {
+      val url = pendingAuthUrl ?: ""
+      pendingAuthUrl = null
+      return url
+    }
+
     @JavascriptInterface
     fun setKeepAwake(on: Boolean) {
       runOnUiThread {
@@ -442,6 +490,13 @@ export function patchAndroidManifest(xml) {
       throw new Error("Invalid AndroidManifest.xml: missing </application> tag");
     }
     next = `${next.slice(0, closeIdx)}${FILE_PROVIDER_XML}\n    ${next.slice(closeIdx)}`;
+  }
+  if (!next.includes(AUTH_LINK_MARKER)) {
+    const activityIdx = next.indexOf('android:name=".MainActivity"');
+    const closeIdx = activityIdx === -1 ? -1 : next.indexOf("</activity>", activityIdx);
+    if (closeIdx !== -1) {
+      next = `${next.slice(0, closeIdx)}${AUTH_LINK_XML.trimStart()}\n        ${next.slice(closeIdx)}`;
+    }
   }
   if (!next.includes(PLAYBACK_SERVICE_MARKER)) {
     const closeIdx = next.lastIndexOf("</application>");

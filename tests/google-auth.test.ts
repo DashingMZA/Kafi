@@ -1,5 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { completeGoogleSignIn, isGoogleCallback } from "../src/services/google-auth";
+import {
+  appReturnUrl,
+  canSignInWithGoogle,
+  completeGoogleSignIn,
+  isAppHandoff,
+  isGoogleCallback,
+  startGoogleSignIn,
+  takeAppAuthReturn,
+} from "../src/services/google-auth";
 import { parseSyncConfig } from "../src/services/sync-service";
 import worker from "../sync-worker/src/index";
 
@@ -106,5 +114,58 @@ describe("sync worker /v1/auth/google", () => {
       env,
     );
     expect(res.status).toBe(400);
+  });
+
+  describe("from the Android app", () => {
+    it("opens Google in the browser with Kafi's web callback and an app state", async () => {
+      const opened: string[] = [];
+      vi.stubGlobal("location", { origin: "http://tauri.localhost", assign: vi.fn() });
+      vi.stubGlobal("window", { KafiAndroid: { openExternal: (u: string) => opened.push(u) } });
+      expect(canSignInWithGoogle("http://tauri.localhost")).toBe(true);
+      await startGoogleSignIn();
+      const google = new URL(opened[0]);
+      expect(google.origin).toBe("https://accounts.google.com");
+      expect(google.searchParams.get("redirect_uri")).toBe("https://kafi.zudd.in/auth/callback");
+      expect(google.searchParams.get("state")).toMatch(/^app\./);
+      const saved = JSON.parse(localStorage.getItem(PENDING_KEY) ?? "{}");
+      expect(saved.state).toBe(google.searchParams.get("state"));
+      expect(saved.redirectUri).toBe("https://kafi.zudd.in/auth/callback");
+      vi.unstubAllGlobals();
+    });
+
+    it("hands an app sign-in from the browser back to the app, and finishes it there", async () => {
+      vi.stubGlobal("window", {});
+      const back = new URL("https://kafi.zudd.in/auth/callback?code=c&state=app.st4te");
+      expect(isAppHandoff(back)).toBe(true);
+      expect(isAppHandoff(new URL("https://kafi.zudd.in/auth/callback?code=c&state=st4te"))).toBe(false);
+      expect(appReturnUrl(back)).toBe("kafi://auth/callback?code=c&state=app.st4te");
+
+      let link = appReturnUrl(back);
+      vi.stubGlobal("window", {
+        KafiAndroid: {
+          openExternal: () => {},
+          takeAuthUrl: () => {
+            const l = link;
+            link = "";
+            return l;
+          },
+        },
+      });
+      // Inside the app the same callback is not a hand-off.
+      expect(isAppHandoff(back)).toBe(false);
+      const url = takeAppAuthReturn();
+      expect(url && isGoogleCallback(url)).toBe(true);
+      expect(takeAppAuthReturn()).toBeNull();
+
+      vi.stubGlobal("localStorage", {
+        getItem: () => JSON.stringify({ ...pending, state: "app.st4te" }),
+        setItem: () => {},
+        removeItem: () => {},
+      });
+      const fetcher = vi.fn(async () => new Response(JSON.stringify({ syncCode: "KAFI-X", email: "" })));
+      const result = await completeGoogleSignIn(url!, "https://w", null, fetcher as unknown as typeof fetch);
+      expect(result.syncCode).toBe("KAFI-X");
+      vi.unstubAllGlobals();
+    });
   });
 });
