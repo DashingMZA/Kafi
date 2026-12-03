@@ -40,6 +40,9 @@ jobs:
           VITE_MUSHAF_BASE_URL: ${{ vars.VITE_MUSHAF_BASE_URL }}
           VITE_ORT_WASM_PATH: ${{ vars.VITE_ORT_WASM_PATH }}
           VITE_SYNC_URL: ${{ vars.VITE_SYNC_URL }}
+          # Optional: Quran Lab web key (public by design, locked to Kafi's origins). Set, it offers
+          # TajweedFormer as a Tasmi' engine; unset, Tasmi' stays on Tilawa.
+          VITE_QURANLAB_KEY: ${{ vars.VITE_QURANLAB_KEY }}
 
       - name: Deploy
         uses: cloudflare/wrangler-action@v3

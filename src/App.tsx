@@ -24,7 +24,7 @@ import type {
   ThemeMode,
   UserData,
 } from "./data/types";
-import { getPlatform } from "./platform";
+import { getPlatform, isTauriDesktop } from "./platform";
 import { createQuranSearch, type RefV2Data } from "./services/arabic-search";
 import { createSilenceAnalyzer } from "./services/audio-trim";
 import { backupFileName, buildBackup, mergeBackup, saveBackupFile } from "./services/backup";
@@ -60,6 +60,11 @@ import {
   type TasmiLiveState,
 } from "./services/tasmi-logic";
 import { createTilawaController } from "./services/tilawa-controller";
+import {
+  createEngineSwitch,
+  createTajweedController,
+  tajweedFormerAvailable,
+} from "./services/tajweed-controller";
 import {
   parseSyncConfig,
   mergeUserData,
@@ -217,7 +222,17 @@ export function App({
   const platform = useMemo(() => getPlatform(), []);
   const userStore = useMemo(() => createUserStore(platform), [platform]);
   const quranApi = useMemo(() => createQuranApi(platform), [platform]);
-  const tilawaController = useMemo(() => createTilawaController(platform), [platform]);
+  // Tasmi' of a declared passage can run on Quran Lab's TajweedFormer instead (web only, with a key).
+  const tajweedAvailable = useMemo(() => tajweedFormerAvailable(isTauriDesktop()), []);
+  const tilawaController = useMemo(
+    () =>
+      createEngineSwitch(
+        createTilawaController(platform),
+        tajweedAvailable ? createTajweedController() : null,
+        () => userDataRef.current.settings.tasmiEngine === "tajweedformer",
+      ),
+    [platform, tajweedAvailable],
+  );
   const tilawaStorage = useMemo(() => platform.createTilawaStorage(), [platform]);
   const v1GlyphLoader = useMemo(() => createGlyphPageLoader(platform), [platform]);
   const tajweedGlyphLoader = useMemo(() => createGlyphPageLoader(platform, "tajweed"), [platform]);
@@ -1356,7 +1371,7 @@ export function App({
           tilawaController.ensureReady((progress) => {
             if (!mountedRef.current || abort.signal.aborted) return;
             setModelLoading(progress);
-          }, abort.signal),
+          }, abort.signal, mode === "memorization"),
         ]);
 
         if (!mountedRef.current || abort.signal.aborted) return;
@@ -1455,7 +1470,7 @@ export function App({
           tilawaController.ensureReady((progress) => {
             if (!mountedRef.current || abort.signal.aborted) return;
             setModelLoading(progress);
-          }, abort.signal),
+          }, abort.signal, true),
         ]);
 
         if (!mountedRef.current || abort.signal.aborted || seq !== randomRoundSeqRef.current) return;
@@ -1618,7 +1633,7 @@ export function App({
           tilawaController.ensureReady((progress) => {
             if (!mountedRef.current || abort.signal.aborted) return;
             setModelLoading(progress);
-          }, abort.signal),
+          }, abort.signal, true),
         ]);
 
         if (!mountedRef.current || abort.signal.aborted || seq !== randomRoundSeqRef.current) return;
@@ -2955,6 +2970,12 @@ export function App({
         error={tasmiError}
         hifzBlurLevel={userData.settings.hifzBlurLevel}
         onChangeHifzBlurLevel={handleChangeHifzBlurLevel}
+        engine={tajweedAvailable ? userData.settings.tasmiEngine : "tilawa"}
+        onChangeEngine={
+          tajweedAvailable
+            ? (engine) => persistUser(userStore.updateSettings({ tasmiEngine: engine }))
+            : undefined
+        }
         onClose={() => setTasmiSheetOpen(false)}
         onCancelLoad={handleCancelModelLoad}
         onStartTilawah={handleStartTilawah}

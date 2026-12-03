@@ -51,6 +51,7 @@ export const DEFAULT_USER_DATA: UserData = {
     wordTranslation: true,
     wordAudioHighlight: true,
     tasmiReadAlong: true,
+    tasmiEngine: "tilawa",
     tajweed: false,
     letterStyle: "1441",
     mistakeSound: false,
@@ -139,6 +140,7 @@ export function normalizeUserData(raw: unknown): UserData {
         : defaults.wordAudioHighlight,
     tasmiReadAlong:
       typeof rawSettings.tasmiReadAlong === "boolean" ? rawSettings.tasmiReadAlong : defaults.tasmiReadAlong,
+    tasmiEngine: rawSettings.tasmiEngine === "tajweedformer" ? "tajweedformer" : "tilawa",
     tajweed: typeof rawSettings.tajweed === "boolean" ? rawSettings.tajweed : defaults.tajweed,
     // Saved before letter styles existed: tajweed on meant the 1441 letters, off meant 1405.
     letterStyle:
