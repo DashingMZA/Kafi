@@ -71,6 +71,39 @@ describe("isCrossOriginHttpUrl", () => {
   });
 });
 
+describe("MushafPage page turns", () => {
+  it("draws a page the loader already has from the first frame, with no blank skeleton", () => {
+    const entry = mushafMap.pages[0];
+    const data = {
+      page: entry.page,
+      fontFamily: "QCFv1-p1",
+      lines: [],
+      rows: [{ kind: "bismillah" as const, line: 1 }],
+    };
+    const loader = {
+      load: vi.fn(() => new Promise<never>(() => {})),
+      prefetch: vi.fn(),
+      peek: vi.fn((page: number) => (page === entry.page ? data : null)),
+      loadAyahPages: vi.fn(),
+    };
+    const el = mount(
+      <MushafPage
+        pageEntry={entry}
+        imageUrl=""
+        selectedAyah={null}
+        playingAyah={null}
+        highlights={{}}
+        bookmarks={new Set()}
+        glyphLoader={loader}
+        onSelectAyah={() => {}}
+        onRetryPage={() => {}}
+      />,
+    );
+    expect(el.querySelector(".mushaf-page__skeleton")).toBeNull();
+    expect(loader.load).not.toHaveBeenCalled();
+  });
+});
+
 describe("MushafPage fallback and crossOrigin", () => {
   it("sets crossOrigin=anonymous only on cross-origin HTTP(S) images and recovers via Coba lagi", () => {
     const onRetryPage = vi.fn();

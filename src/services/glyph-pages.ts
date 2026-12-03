@@ -59,6 +59,11 @@ export interface GlyphPageLoader {
   load(page: number): Promise<GlyphPageData>;
   /** Fire-and-forget warm-up; errors are swallowed. */
   prefetch(page: number): void;
+  /**
+   * A page that has finished loading, fonts included, or null. A page shown from this needs no
+   * empty first frame, which is what made pages flash when turned.
+   */
+  peek?(page: number): GlyphPageData | null;
   /** Maps every AyahKey to the QCF v1 page number(s) where it is printed. */
   loadAyahPages(): Promise<Map<AyahKey, number[]>>;
 }
@@ -236,6 +241,7 @@ export function createGlyphPageLoader(
   variant: GlyphVariant = "v1",
 ): GlyphPageLoader {
   const pending = new Map<number, Promise<GlyphPageData>>();
+  const ready = new Map<number, GlyphPageData>();
   let bundledPages: Promise<Record<string, unknown>> | null = null;
   let variantPages: Promise<Record<string, unknown>> | null = null;
   let ayahPagesIndex: Promise<Map<AyahKey, number[]>> | null = null;
@@ -361,6 +367,7 @@ export function createGlyphPageLoader(
           }),
         );
         for (const family of families) if (family.startsWith("QCFv4T-")) registerTajweedPalette(family);
+        ready.set(page, data);
         return data;
       })
       .catch((err) => {
@@ -375,6 +382,9 @@ export function createGlyphPageLoader(
     load,
     prefetch(page: number) {
       void load(page).catch(() => undefined);
+    },
+    peek(page: number) {
+      return ready.get(page) ?? null;
     },
     loadAyahPages() {
       // Navigation stays on the v1 page index in every variant, matching the page catalog.
