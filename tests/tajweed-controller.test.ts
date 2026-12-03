@@ -85,7 +85,10 @@ function fakeSdk() {
 describe("TajweedFormer engine", () => {
   it("is offered on the web with a key, never in the native apps", () => {
     expect(tajweedFormerAvailable(false, "qlk_v1_abc")).toBe(true);
-    expect(tajweedFormerAvailable(true, "qlk_v1_abc")).toBe(false);
+    expect(tajweedFormerAvailable(true, "qlk_v1_abc", "tauri://localhost")).toBe(false);
+    expect(tajweedFormerAvailable(true, "qlk_v1_abc", "http://tauri.localhost")).toBe(false);
+    expect(tajweedFormerAvailable(true, "qlk_v1_abc", "https://tauri.localhost")).toBe(true);
+    expect(tajweedFormerAvailable(true, "", "https://tauri.localhost")).toBe(false);
     expect(tajweedFormerAvailable(false, "")).toBe(false);
   });
 

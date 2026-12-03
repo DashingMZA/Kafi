@@ -45,6 +45,9 @@ jobs:
         shell: bash
         env:
           VITE_SYNC_URL: ${{ vars.VITE_SYNC_URL }}
+          # Quran Lab web key: Windows runs the page at https://tauri.localhost, which the key lists
+          # (macOS runs it at tauri://localhost, which a web key cannot list, so it keeps Tilawa).
+          VITE_QURANLAB_KEY: ${{ vars.VITE_QURANLAB_KEY }}
         run: >-
           npx tauri build
           --bundles nsis,msi
