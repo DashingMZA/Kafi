@@ -89,21 +89,6 @@ export interface AudioControllerDeps {
    * devices and 0 elsewhere.
    */
   handoverLeadS?: number;
-  /**
-   * Play every ayah through one audio element instead of two alternating ones. Defaults to on
-   * for iPhone and iPad, where only the element that started playing owns the system's Now
-   * Playing session: a second element is not shown in the Dynamic Island, and once the screen is
-   * locked it may not start at all, so murottal stopped after an ayah or two.
-   */
-  singleDeck?: boolean;
-}
-
-/** iPhone, iPad and iPadOS (which reports itself as a Mac with a touch screen). */
-function isAppleMobile(): boolean {
-  if (typeof navigator === "undefined") return false;
-  const ua = navigator.userAgent || "";
-  if (/iPhone|iPad|iPod/.test(ua)) return true;
-  return /Macintosh/.test(ua) && (navigator.maxTouchPoints ?? 0) > 1;
 }
 
 function defaultHandoverLead(): number {
@@ -187,9 +172,8 @@ export function prevAyah(
 
 export function createAudioController(deps: AudioControllerDeps): AudioController {
   const makeAudio = (): AudioElementLike => (deps.createElement ? deps.createElement() : new Audio());
-  const singleDeck = deps.singleDeck ?? isAppleMobile();
   let audio: AudioElementLike = makeAudio();
-  const secondAudio = singleDeck ? audio : makeAudio();
+  const secondAudio = makeAudio();
   // Tests that pass a single shared mock instance via `createElement: () => fakeAudio` get single-deck mode.
   let standby: AudioElementLike | null = secondAudio !== audio ? secondAudio : null;
   const listeners = new Set<(s: AudioState) => void>();
@@ -238,9 +222,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
   guardDeck(audio);
   if (standby) guardDeck(standby);
   const bounds = new Map<string, SilenceBounds>();
-  // With one deck, moving on replaces the file that is playing, so starting early would cut the
-  // end of the recitation.
-  const handoverLead = standby ? (deps.handoverLeadS ?? defaultHandoverLead()) : 0;
+  const handoverLead = deps.handoverLeadS ?? defaultHandoverLead();
 
   function clearEndTimer(): void {
     if (endTimer !== null) {
@@ -596,17 +578,10 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       return;
     }
 
-    // Moving on by itself: the deck is not paused while the next file loads. On iOS a paused
-    // element in a locked phone lets the page go to sleep, and the next ayah never starts.
-    await playAyah(surah, ayah, withBismillah, true);
+    await playAyah(surah, ayah, withBismillah);
   }
 
-  async function playAyah(
-    surah: number,
-    ayah: number,
-    withBismillah = false,
-    continuing = false,
-  ): Promise<void> {
+  async function playAyah(surah: number, ayah: number, withBismillah = false): Promise<void> {
     if (disposed) return;
     claimPlaybackSession();
 
@@ -618,7 +593,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     const abort = new AbortController();
     currentAbort = abort;
 
-    if (!continuing) audio.pause();
+    audio.pause();
     loadedKey = null;
     // The bismillah plays once; the ayah's repeats start when the ayah itself does.
     remainingRepeats = withBismillah
