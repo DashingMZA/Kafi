@@ -8,6 +8,7 @@ import type {
   MurajaahCard,
   PageEntry,
   SurahInfo,
+  TasmiEngine,
   TasmiSessionKind,
 } from "../data/types";
 import {
@@ -35,6 +36,9 @@ export interface TasmiSheetProps {
   error: string | null;
   hifzBlurLevel?: HifzBlurLevel;
   onChangeHifzBlurLevel?: (level: HifzBlurLevel) => void;
+  /** The engine that checks a declared passage; the choice shows only when both are offered. */
+  engine?: TasmiEngine;
+  onChangeEngine?: (engine: TasmiEngine) => void;
   onClose: () => void;
   onCancelLoad: () => void;
   /** Close the sheet and start Tilawah, the follow-along reading mode. */
@@ -80,6 +84,8 @@ export function TasmiSheet({
   error,
   hifzBlurLevel = "full",
   onChangeHifzBlurLevel,
+  engine = "tilawa",
+  onChangeEngine,
   onClose,
   onCancelLoad,
   onStartTilawah,
@@ -645,6 +651,40 @@ export function TasmiSheet({
                 </div>
               </div>
             </>
+          )}
+
+          {onChangeEngine && (
+            <div className="tasmi-sheet__inline">
+              <span className="tasmi-sheet__label">{tr("Mesin", "Engine")}</span>
+              <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Mesin Tasmi'", "Tasmi' engine")}>
+                {(
+                  [
+                    ["tilawa", "Tilawa"],
+                    ["tajweedformer", "TajweedFormer"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    disabled={isBusy}
+                    aria-checked={engine === value}
+                    className={`app-menu__seg ${engine === value ? "app-menu__seg--active" : ""}`}
+                    onClick={() => onChangeEngine(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {onChangeEngine && engine === "tajweedformer" && (
+            <p className="tasmi-sheet__option-scope">
+              {tr(
+                "TajweedFormer dari Quran Lab. Pemakaian pertama mengunduh model sekitar 57 MB. Quran Lab menerima hitungan pemakaian tanpa nama, tanpa rekaman suara. Hasilnya bisa keliru dan tidak menggantikan guru.",
+                "TajweedFormer by Quran Lab. The first use downloads a model of about 57 MB. Quran Lab receives anonymous usage counts, never your voice. Its feedback can be wrong and does not replace a teacher.",
+              )}
+            </p>
           )}
 
           {loadingProgress && (

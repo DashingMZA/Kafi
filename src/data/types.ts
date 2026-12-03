@@ -104,6 +104,8 @@ export type HifzBlurLevel = "full" | "first-word";
  */
 export type LetterStyle = "1405" | "1441";
 
+export type TasmiEngine = "tilawa" | "tajweedformer";
+
 export interface AppSettings {
   language: AppLanguage;
   theme: ThemeMode;
@@ -119,6 +121,8 @@ export interface AppSettings {
   wordAudioHighlight: boolean;
   /** During Tasmi', mark the word being recited and reveal blurred words one by one as they are read. */
   tasmiReadAlong: boolean;
+  /** Which engine checks a declared passage in Tasmi'; TajweedFormer only where it is offered (the web). */
+  tasmiEngine: TasmiEngine;
   /** Color the letters by tajweed rule; only the 1441 letters carry the colors, so it implies them. */
   tajweed: boolean;
   letterStyle: LetterStyle;

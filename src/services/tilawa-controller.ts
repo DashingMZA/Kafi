@@ -15,7 +15,12 @@ import { loadGzippedOrtWasm } from "./ort-wasm";
 export interface TilawaController {
   /** Silently warms up the WASM engine if the model is already cached (never triggers a download). */
   warmupIfCached(): Promise<void>;
-  ensureReady(onProgress?: (p: LoadProgress) => void, signal?: AbortSignal): Promise<void>;
+  /** `memorization`: get the engine a declared passage will use ready (it can differ from Tilawah's). */
+  ensureReady(
+    onProgress?: (p: LoadProgress) => void,
+    signal?: AbortSignal,
+    memorization?: boolean,
+  ): Promise<void>;
   startFree(onEvent: (e: EngineEvent) => void): Promise<void>;
   startMemorization(passage: DeclaredPassage, onEvent: (e: EngineEvent) => void): Promise<void>;
   stop(): Promise<CheckerEvent[]>;
