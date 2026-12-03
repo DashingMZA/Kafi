@@ -66,7 +66,11 @@ export function MushafPage({
   const [imgError, setImgError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
 
-  const [glyphData, setGlyphData] = useState<GlyphPageData | null>(null);
+  // A page already loaded (the neighbours are prefetched) is drawn from the first frame: starting
+  // empty and waiting for load()'s promise showed one blank frame on every page turn.
+  const [glyphData, setGlyphData] = useState<GlyphPageData | null>(
+    () => glyphLoader?.peek?.(pageEntry.page) ?? null,
+  );
   const [glyphFailed, setGlyphFailed] = useState(!glyphLoader);
 
   useEffect(() => {
@@ -80,8 +84,10 @@ export function MushafPage({
       return;
     }
     let cancelled = false;
-    setGlyphData(null);
     setGlyphFailed(false);
+    const loaded = glyphLoader.peek?.(pageEntry.page) ?? null;
+    setGlyphData(loaded);
+    if (loaded) return;
     glyphLoader
       .load(pageEntry.page)
       .then((data) => {
