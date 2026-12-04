@@ -9,14 +9,17 @@ import type {
   MushafMap,
   SurahInfo,
   TasmiSessionRecord,
+  TilawahSessionRecord,
 } from "../data/types";
 import type { GlyphPageLoader } from "../services/glyph-pages";
 import {
   activeExcusedDays,
   computeHafalanProgress,
   computeHafalanStreak,
+  computeTajweedPatternStats,
   toLocalDateKey,
   type HafalanStatus,
+  type TajweedCategoryKey,
 } from "../services/hafalan-stats";
 import { extractDrillAyahs, formatDueLabel, getSabqiCards, murajaahCardId } from "../services/murajaah-srs";
 import {
@@ -40,6 +43,7 @@ export interface TasmiSummaryModalProps {
   summaryOnly?: boolean;
   record: TasmiSessionRecord | null;
   history: TasmiSessionRecord[];
+  tilawahHistory?: TilawahSessionRecord[];
   archivedIds?: Set<string>;
   murajaahCards?: MurajaahCard[];
   archivedMurajaahIds?: Set<string>;
@@ -175,6 +179,7 @@ export function TasmiSummaryModal({
   summaryOnly = false,
   record,
   history,
+  tilawahHistory = [],
   archivedIds,
   murajaahCards = [],
   archivedMurajaahIds,
@@ -230,6 +235,10 @@ export function TasmiSummaryModal({
   const streak = useMemo(
     () => computeHafalanStreak(history, undefined, lang, excusedSet),
     [history, lang, excusedSet],
+  );
+  const tajweedStats = useMemo(
+    () => computeTajweedPatternStats(history, tilawahHistory),
+    [history, tilawahHistory],
   );
   const todayKey = toLocalDateKey(Date.now());
   const todayExcuse = excusedDays?.[todayKey]?.on ? excusedDays[todayKey].reason : null;
@@ -906,6 +915,69 @@ export function TasmiSummaryModal({
                   />
                 )}
               </div>
+
+              {tajweedStats.totalMarks > 0 && (() => {
+                const catLabel = (key: TajweedCategoryKey) =>
+                  key === "madd"
+                    ? tr("Panjang mad", "Madd length")
+                    : key === "qalqalah"
+                      ? "Qalqalah"
+                      : key === "shadda"
+                        ? tr("Syaddah", "Shadda")
+                        : key === "harakat"
+                          ? tr("Harakat", "Vowels")
+                          : tr("Huruf / makhraj", "Letters / makhraj");
+                return (
+                  <div className="tajweed-pattern-card">
+                    <div className="tajweed-pattern-card__head">
+                      <strong>{tr("Pola Tajwid · 30 hari", "Tajweed Patterns · 30 days")}</strong>
+                      <span>
+                        {tr(
+                          `${tajweedStats.totalMarks} catatan · ${tajweedStats.sessionCount} sesi`,
+                          `${tajweedStats.totalMarks} notes · ${tajweedStats.sessionCount} ${tajweedStats.sessionCount === 1 ? "session" : "sessions"}`,
+                        )}
+                      </span>
+                    </div>
+                    <div className="tajweed-pattern-card__bars">
+                      {tajweedStats.categories.map((cat) => (
+                        <div key={cat.key} className="tajweed-pattern-card__row">
+                          <div className="tajweed-pattern-card__row-head">
+                            <span>{catLabel(cat.key)}</span>
+                            <strong>{cat.count}×</strong>
+                          </div>
+                          <div className="tajweed-pattern-card__track" aria-hidden="true">
+                            <div
+                              className="tajweed-pattern-card__fill"
+                              style={{ width: `${Math.max(8, Math.round(cat.share * 100))}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    {tajweedStats.topAyahs.length > 0 && (
+                      <div className="tajweed-pattern-card__ayahs">
+                        <span className="tajweed-pattern-card__ayahs-lbl">
+                          {tr("Sering ditandai:", "Most flagged:")}
+                        </span>
+                        {tajweedStats.topAyahs.map(({ ayah, count }) => {
+                          const [sStr, aStr] = ayah.split(":");
+                          const sName = surahByNum.get(Number(sStr))?.name ?? `Surah ${sStr}`;
+                          return (
+                            <button
+                              key={ayah}
+                              type="button"
+                              className="tajweed-pattern-card__chip"
+                              onClick={() => onJumpToAyah(ayah)}
+                            >
+                              {sName} : {aStr} ({count}×)
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="progress-map__header">
                 <div className="progress-map__summary">

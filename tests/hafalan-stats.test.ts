@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import catalogJson from "../src/data/catalog.json";
 import mushafMapJson from "../src/data/mushaf-map.json";
 import type { Catalog, MurajaahCard, MushafMap, TasmiSessionRecord } from "../src/data/types";
-import { computeHafalanProgress, computeHafalanStreak } from "../src/services/hafalan-stats";
+import { computeHafalanProgress, computeHafalanStreak, computeTajweedPatternStats } from "../src/services/hafalan-stats";
 
 const catalog = catalogJson as unknown as Catalog;
 const mushafMap = mushafMapJson as unknown as MushafMap;
@@ -209,5 +209,65 @@ describe("computeHafalanStreak", () => {
     expect(streak.currentStreak).toBe(0);
     expect(streak.todaySessions).toBe(0);
     expect(streak.totalSessions).toBe(0);
+  });
+});
+
+describe("computeTajweedPatternStats", () => {
+  it("aggregates TajweedFormer marks from both Tasmi and Tilawah within the window and ignores non-tajweed marks", () => {
+    const now = Date.parse("2026-12-01T12:00:00.000Z");
+    const recent = new Date(now - 2 * 86_400_000).toISOString();
+    const old = new Date(now - 45 * 86_400_000).toISOString();
+
+    const stats = computeTajweedPatternStats(
+      [
+        {
+          id: "h1",
+          startedAt: recent,
+          durationSec: 60,
+          surah: 1,
+          fromAyah: 1,
+          toAyah: 7,
+          mistakes: [
+            { id: "m1", errorClass: "heard_madd", surah: 1, ayah: 7 },
+            { id: "m2", errorClass: "heard_qalqalah", surah: 112, ayah: 1 },
+            { id: "m3", errorClass: "wrong_word", surah: 1, ayah: 2 },
+          ],
+        },
+        {
+          id: "h-old",
+          startedAt: old,
+          durationSec: 60,
+          surah: 1,
+          fromAyah: 1,
+          toAyah: 7,
+          mistakes: [{ id: "m-old", errorClass: "heard_shadda", surah: 1, ayah: 2 }],
+        },
+      ],
+      [
+        {
+          id: "t1",
+          startedAt: recent,
+          durationSec: 90,
+          recitedAyahs: 7,
+          firstAyah: "1:1",
+          lastAyah: "1:7",
+          mistakes: [
+            { id: "m4", errorClass: "heard_madd", surah: 1, ayah: 7 },
+            { id: "m5", errorClass: "heard_vowel", surah: 1, ayah: 5 },
+          ],
+        },
+      ],
+      now,
+      30,
+    );
+
+    expect(stats.totalMarks).toBe(4);
+    expect(stats.sessionCount).toBe(2);
+    expect(stats.categories.map((c) => [c.key, c.count])).toEqual([
+      ["madd", 2],
+      ["qalqalah", 1],
+      ["harakat", 1],
+    ]);
+    expect(stats.topAyahs[0]).toEqual({ ayah: "1:7", count: 2 });
   });
 });

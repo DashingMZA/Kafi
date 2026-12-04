@@ -2026,6 +2026,7 @@ export function App({
           recitedAyahs: span.count,
           firstAyah: span.first,
           lastAyah: span.last,
+          ...(finalState.confirmedMistakes.length > 0 ? { mistakes: finalState.confirmedMistakes } : {}),
         };
         persistUser(userStore.addTilawahHistory(record));
       }
@@ -3638,6 +3639,7 @@ export function App({
         summaryOnly={summaryModal.summaryOnly}
         record={summaryModal.record}
         history={userData.tasmiHistory}
+        tilawahHistory={userData.tilawahHistory}
         excusedDays={userData.excusedDays}
         onSetExcusedDay={(dateKey, reason) => persistUser(userStore.setExcusedDay(dateKey, reason))}
         archivedIds={archivedTasmiIds}

@@ -3,7 +3,9 @@ import type {
   Catalog,
   MurajaahCard,
   MushafMap,
+  TasmiMistakeRecord,
   TasmiSessionRecord,
+  TilawahSessionRecord,
 } from "../data/types";
 
 export type HafalanStatus = "none" | "in_progress" | "smooth" | "needs_review";
@@ -391,4 +393,82 @@ export function computeHafalanStreak(
     totalSessions: validSessions,
     weekDays,
   };
+}
+
+export type TajweedCategoryKey = "madd" | "qalqalah" | "shadda" | "harakat" | "huruf";
+
+export interface TajweedCategoryStat {
+  key: TajweedCategoryKey;
+  count: number;
+  /** Fraction of total marks (0..1). */
+  share: number;
+}
+
+export interface TajweedPatternStats {
+  totalMarks: number;
+  sessionCount: number;
+  categories: TajweedCategoryStat[];
+  topAyahs: { ayah: AyahKey; count: number }[];
+}
+
+const TAJWEED_CLASS_TO_CATEGORY: Record<string, TajweedCategoryKey> = {
+  heard_madd: "madd",
+  heard_length: "madd",
+  heard_qalqalah: "qalqalah",
+  heard_shadda: "shadda",
+  heard_vowel: "harakat",
+  heard_letter: "huruf",
+  heard_word: "huruf",
+};
+
+/**
+ * Aggregates TajweedFormer notes across recent Tasmi' and Tilawah sessions so learners can spot
+ * recurring patterns (madd, qalqalah, shadda, harakat, letters/makhraj) over a rolling window.
+ */
+export function computeTajweedPatternStats(
+  tasmiHistory: readonly TasmiSessionRecord[],
+  tilawahHistory: readonly TilawahSessionRecord[] = [],
+  nowMs: number = Date.now(),
+  windowDays: number = 30,
+): TajweedPatternStats {
+  const cutoff = nowMs - windowDays * 86_400_000;
+  const categoryCounts = new Map<TajweedCategoryKey, number>();
+  const ayahCounts = new Map<AyahKey, number>();
+  let totalMarks = 0;
+  let sessionCount = 0;
+
+  const ingest = (startedAt: string, mistakes: readonly TasmiMistakeRecord[] | undefined) => {
+    if (!mistakes || mistakes.length === 0) return;
+    const ts = Date.parse(startedAt);
+    if (!Number.isFinite(ts) || ts < cutoff) return;
+    let matchedInSession = 0;
+    for (const m of mistakes) {
+      const cat = TAJWEED_CLASS_TO_CATEGORY[m.errorClass];
+      if (!cat) continue;
+      matchedInSession += 1;
+      totalMarks += 1;
+      categoryCounts.set(cat, (categoryCounts.get(cat) ?? 0) + 1);
+      const ayahKey: AyahKey = `${m.surah}:${m.ayah}`;
+      ayahCounts.set(ayahKey, (ayahCounts.get(ayahKey) ?? 0) + 1);
+    }
+    if (matchedInSession > 0) sessionCount += 1;
+  };
+
+  for (const s of tasmiHistory) ingest(s.startedAt, s.mistakes);
+  for (const s of tilawahHistory) ingest(s.startedAt, s.mistakes);
+
+  const categories: TajweedCategoryStat[] = Array.from(categoryCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([key, count]) => ({
+      key,
+      count,
+      share: totalMarks > 0 ? count / totalMarks : 0,
+    }));
+
+  const topAyahs = Array.from(ayahCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([ayah, count]) => ({ ayah, count }));
+
+  return { totalMarks, sessionCount, categories, topAyahs };
 }

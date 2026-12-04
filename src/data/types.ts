@@ -198,6 +198,8 @@ export interface TilawahSessionRecord {
   /** First and last ayah heard, in mushaf order. */
   firstAyah: AyahKey;
   lastAyah: AyahKey;
+  /** Optional tajweed notes captured when using TajweedFormer during Tilawah. */
+  mistakes?: TasmiMistakeRecord[];
 }
 
 export interface MurajaahCard {
