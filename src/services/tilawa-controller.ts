@@ -63,9 +63,19 @@ function prepareWebMicrophone(): PreparedMicrophone | null {
   // Lock iOS PWA audio session to play-and-record BEFORE creating AudioContext or requesting mic.
   claimMicSession();
   const context = new AudioCtx();
-  void context.resume().catch(() => {});
+  // iOS Safari/PWA can leave AudioContext.resume() pending forever after a permission prompt or
+  // keyboard blur, which stalls @tilawa/core's `await ctx.resume()`. Bound resume() so listen()
+  // never deadlocks.
+  const rawResume = context.resume.bind(context);
+  context.resume = () =>
+    Promise.race([
+      rawResume().catch(() => {}),
+      new Promise<void>((resolve) => setTimeout(resolve, 1200)),
+    ]);
+  void context.resume();
   const stream = nav.mediaDevices.getUserMedia(WEB_MIC_CONSTRAINTS).then((s) => {
     claimMicSession();
+    void context.resume();
     return s;
   });
   stream.catch(() => {});

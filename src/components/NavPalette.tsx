@@ -130,11 +130,11 @@ export function NavPalette({
       stopVoiceSearch();
       return;
     }
-    // Dismiss iOS software keyboard before claiming the audio session so iOS PWA does not drop the mic.
-    inputRef.current?.blur();
-    onBeforeVoiceSearch?.();
+    // Prepare mic FIRST while the iOS tap gesture is untouched, then pause murottal & blur keyboard.
     claimMicSession();
     tilawaController.prepareMic?.();
+    onBeforeVoiceSearch?.();
+    inputRef.current?.blur();
     setVoiceError(null);
     setVoiceState("loading");
     setVoiceStatus(tr("Menyiapkan pencarian suara…", "Preparing voice search…"));
@@ -155,6 +155,7 @@ export function NavPalette({
       if (abort.signal.aborted) return;
 
       voiceActiveRef.current = true;
+      setVoiceStatus(tr("Membuka mikrofon…", "Opening microphone…"));
       await tilawaController.startFree((event: EngineEvent) => {
         if (abort.signal.aborted || !voiceActiveRef.current) return;
         if (event.type === "position" && event.observed[0]) {
