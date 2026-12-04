@@ -408,7 +408,9 @@ export function createEngineSwitch(
   return {
     warmupIfCached: () => (pick("tasmi") === tilawa || pick("tilawah") === tilawa ? tilawa.warmupIfCached() : Promise.resolve()),
     ensureReady: (onProgress, signal, memorization) =>
-      pick(memorization ? "tasmi" : "tilawah").ensureReady(onProgress, signal, memorization),
+      memorization === undefined
+        ? tilawa.ensureReady(onProgress, signal)
+        : pick(memorization ? "tasmi" : "tilawah").ensureReady(onProgress, signal, memorization),
     async startFree(onEvent) {
       await switchTo(tilawa);
       await tilawa.startFree(onEvent);

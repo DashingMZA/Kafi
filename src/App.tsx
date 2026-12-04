@@ -3391,6 +3391,7 @@ export function App({
         bookmarks={userData.bookmarks}
         notes={userData.notes}
         tilawaController={tilawaController}
+        onBeforeVoiceSearch={() => audioController.pause()}
         onClose={() => setPaletteOpen(false)}
         onJumpToPage={navigateToPage}
         onJumpToAyah={handleJumpToAyah}

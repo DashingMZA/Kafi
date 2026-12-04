@@ -26,6 +26,8 @@ export interface NavPaletteProps {
   notes: Record<AyahKey, string>;
   /** Optional Tasmi' controller enabling on-device voice search in the Cari Ayat tab. */
   tilawaController?: TilawaController;
+  /** Called synchronously before opening the mic (e.g. pause murottal on iOS PWA). */
+  onBeforeVoiceSearch?: () => void;
   onClose: () => void;
   onJumpToPage: (page: number) => void;
   onJumpToAyah: (ayah: AyahKey, opts?: { fromVoice?: boolean }) => void;
@@ -75,6 +77,7 @@ export function NavPalette({
   bookmarks,
   notes,
   tilawaController,
+  onBeforeVoiceSearch,
   onClose,
   onJumpToPage,
   onJumpToAyah,
@@ -121,6 +124,7 @@ export function NavPalette({
       stopVoiceSearch();
       return;
     }
+    onBeforeVoiceSearch?.();
     claimMicSession();
     tilawaController.prepareMic?.();
     setVoiceError(null);
@@ -170,7 +174,7 @@ export function NavPalette({
       }
       stopVoiceSearch();
     }
-  }, [tilawaController, voiceState, stopVoiceSearch, onJumpToAyah, onClose, tr]);
+  }, [tilawaController, onBeforeVoiceSearch, voiceState, stopVoiceSearch, onJumpToAyah, onClose, tr]);
 
   const surahByNumber = useMemo(() => {
     const map = new Map<number, Catalog["surahs"][number]>();

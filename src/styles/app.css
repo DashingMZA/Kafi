@@ -1144,17 +1144,60 @@ textarea:focus-visible {
 }
 
 .ayah-popover__close {
+  position: relative;
   flex-shrink: 0;
   width: 28px;
   height: 28px;
+  padding: 0;
   border: none;
   border-radius: 50%;
   background: var(--bg-subtle);
   color: var(--text-secondary);
+  line-height: 1;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Render text-only × close buttons as a crisp geometric cross so iOS/Android font baselines never shift it off-center. */
+.ayah-popover__close:not(:has(svg)),
+.talaqqi-card__close:not(:has(svg)),
+.today-strip__close:not(:has(svg)),
+.tilawah-history__delete:not(:has(svg)) {
+  position: relative;
+  font-size: 0 !important;
+  line-height: 0;
+}
+
+.ayah-popover__close:not(:has(svg))::before,
+.ayah-popover__close:not(:has(svg))::after,
+.talaqqi-card__close:not(:has(svg))::before,
+.talaqqi-card__close:not(:has(svg))::after,
+.today-strip__close:not(:has(svg))::before,
+.today-strip__close:not(:has(svg))::after,
+.tilawah-history__delete:not(:has(svg))::before,
+.tilawah-history__delete:not(:has(svg))::after {
+  content: "";
+  position: absolute;
+  width: 13px;
+  height: 1.75px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.ayah-popover__close:not(:has(svg))::before,
+.talaqqi-card__close:not(:has(svg))::before,
+.today-strip__close:not(:has(svg))::before,
+.tilawah-history__delete:not(:has(svg))::before {
+  transform: rotate(45deg);
+}
+
+.ayah-popover__close:not(:has(svg))::after,
+.talaqqi-card__close:not(:has(svg))::after,
+.today-strip__close:not(:has(svg))::after,
+.tilawah-history__delete:not(:has(svg))::after {
+  transform: rotate(-45deg);
 }
 
 .ayah-popover__close:hover {
@@ -2173,6 +2216,8 @@ textarea:focus-visible {
   justify-content: center;
   width: 34px;
   height: 34px;
+  padding: 0;
+  line-height: 1;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -2479,7 +2524,7 @@ textarea:focus-visible {
 
 .tasmi-sheet__header-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
@@ -5298,6 +5343,8 @@ textarea:focus-visible {
   justify-content: center;
   width: var(--control-h);
   height: var(--control-h);
+  padding: 0;
+  line-height: 1;
   border: none;
   border-radius: 50%;
   background: transparent;
@@ -5877,8 +5924,13 @@ textarea:focus-visible {
 }
 
 .reader__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 40px;
   height: 40px;
+  padding: 0;
+  line-height: 1;
   border-radius: var(--radius-md);
   border: 1px solid transparent;
   background: transparent;
@@ -6537,9 +6589,13 @@ textarea:focus-visible {
 }
 
 .flow-font-stepper__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 32px;
   min-width: 40px;
   padding: 0 10px;
+  line-height: 1;
   border-radius: var(--radius-pill);
   border: none;
   background: var(--glass-control-bg);
@@ -8538,6 +8594,7 @@ textarea:focus-visible {
   flex: 0 0 auto;
   width: 34px;
   height: 34px;
+  padding: 0;
   margin-left: -6px;
   display: inline-flex;
   align-items: center;
@@ -8585,6 +8642,13 @@ textarea:focus-visible {
   width: 34px;
   height: 34px;
   flex: 0 0 auto;
+}
+
+@media (pointer: coarse) {
+  .settings-sheet__close {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .settings-sheet__body {
@@ -8894,8 +8958,12 @@ textarea:focus-visible {
 
 .tilawah-history__delete {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 34px;
   height: 34px;
+  padding: 0;
   border: none;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -9031,8 +9099,12 @@ textarea:focus-visible {
 
 .talaqqi-card__close {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 36px;
   height: 36px;
+  padding: 0;
   border: none;
   border-radius: 50%;
   background: var(--glass-control-bg);
@@ -9264,8 +9336,12 @@ textarea:focus-visible {
 
 .today-strip__close {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 36px;
   height: 36px;
+  padding: 0;
   border: none;
   border-radius: 50%;
   background: transparent;
