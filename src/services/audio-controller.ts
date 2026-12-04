@@ -100,8 +100,8 @@ function defaultHandoverLead(): number {
 }
 
 export interface AudioController {
-  /** `withBismillah` recites the bismillah first, as when playback moves on into a new surah. */
-  playAyah(surah: number, ayah: number, withBismillah?: boolean): Promise<void>;
+  /** `withBismillah` recites the bismillah first; `stopAfterAyah` stops after this single ayah ends. */
+  playAyah(surah: number, ayah: number, withBismillah?: boolean, stopAfterAyah?: boolean): Promise<void>;
   togglePlay(): void;
   pause(): void;
   /**
@@ -214,6 +214,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
 
   let requestSeq = 0;
   let remainingRepeats = 0;
+  let stopAfterCurrentAyah = false;
   let loadedKey: string | null = null;
   let standbyReady: {
     key: string;
@@ -520,6 +521,15 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       return;
     }
 
+    if (stopAfterCurrentAyah) {
+      stopAfterCurrentAyah = false;
+      clearEndTimer();
+      audio.pause();
+      state = { ...state, isPlaying: false };
+      emit();
+      return;
+    }
+
     const next = followingAyah(surah, ayah);
     if (next) {
       await advanceTo(next.surah, next.ayah, next.bismillah);
@@ -608,11 +618,17 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     await playAyah(surah, ayah, withBismillah);
   }
 
-  async function playAyah(surah: number, ayah: number, withBismillah = false): Promise<void> {
+  async function playAyah(
+    surah: number,
+    ayah: number,
+    withBismillah = false,
+    stopAfterAyah = false,
+  ): Promise<void> {
     if (disposed) return;
     claimPlaybackSession();
 
     const seq = ++requestSeq;
+    stopAfterCurrentAyah = stopAfterAyah;
     clearTalaqqiTimer();
     clearEndTimer();
     abortInFlight();
@@ -622,8 +638,8 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
 
     audio.pause();
     loadedKey = null;
-    // The bismillah plays once; the ayah's repeats start when the ayah itself does.
-    remainingRepeats = withBismillah
+    // The bismillah plays once; single-ayah review plays once; normal playback uses repeatCount.
+    remainingRepeats = withBismillah || stopAfterAyah
       ? 0
       : state.repeatCount === Infinity
         ? Infinity

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { TilawahIcon } from "./CoreModes";
+import { useBackClose } from "../state/useBackClose";
 import { SOURCE_CODE_URL } from "../data/acknowledgements";
 import type {
   AppLanguage,
@@ -287,10 +288,12 @@ export function SettingsModal(props: SettingsModalProps) {
   const { tr } = useI18n();
   const [page, setPage] = useState<Page>("root");
 
-  // Every opening starts at the first screen.
-  useEffect(() => {
-    if (open) setPage("root");
-  }, [open]);
+  const closeSettings = () => {
+    setPage("root");
+    onClose();
+  };
+
+  useBackClose(open && page !== "root", () => setPage("root"));
 
   useEffect(() => {
     if (!open) return;
@@ -298,7 +301,7 @@ export function SettingsModal(props: SettingsModalProps) {
       if (event.key !== "Escape") return;
       event.preventDefault();
       if (page !== "root") setPage("root");
-      else onClose();
+      else closeSettings();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -712,7 +715,7 @@ export function SettingsModal(props: SettingsModalProps) {
   const title = page === "root" ? tr("Pengaturan", "Settings") : pageTitles[page];
 
   return (
-    <div className="settings-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
+    <div className="settings-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={closeSettings}>
       <div className="settings-sheet" onClick={(e) => e.stopPropagation()}>
         <header className="settings-sheet__header">
           {page === "root" ? (
@@ -739,7 +742,7 @@ export function SettingsModal(props: SettingsModalProps) {
             type="button"
             className="ayah-popover__close settings-sheet__close"
             aria-label={tr("Tutup pengaturan", "Close settings")}
-            onClick={onClose}
+            onClick={closeSettings}
           >
             ×
           </button>

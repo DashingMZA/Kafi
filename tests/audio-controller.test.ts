@@ -422,4 +422,30 @@ describe("audio-controller", () => {
     expect(standby.paused).toBe(true);
     expect(active.paused).toBe(false);
   });
+
+  it("stops after one ayah without advancing when stopAfterAyah is true", async () => {
+    const played: string[] = [];
+    const fakeAudio: any = {
+      src: "",
+      playbackRate: 1,
+      paused: true,
+      onended: null,
+      play: vi.fn(async function (this: any) { this.paused = false; played.push(this.src); }),
+      pause: vi.fn(function (this: any) { this.paused = true; }),
+    };
+    const ctrl = createAudioController({
+      surahs: MINI_SURAHS,
+      reciterId: "Alafasy_128kbps",
+      getAudioBlobUrl: async (_r, s, a) => ({ url: `blob:${s}:${a}`, fromCache: true }),
+      createElement: () => fakeAudio,
+    });
+
+    await ctrl.playAyah(1, 2, false, true);
+    expect(played).toEqual(["blob:1:2"]);
+    await fakeAudio.onended?.();
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(played).toEqual(["blob:1:2"]);
+    expect(fakeAudio.paused).toBe(true);
+  });
 });

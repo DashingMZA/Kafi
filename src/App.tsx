@@ -411,24 +411,27 @@ export function App({
   const handleStopTasmiRef = useRef<() => Promise<void>>(async () => {});
   const wordLookupRef = useRef<WordLookupFn>(EMPTY_WORD_LOOKUP);
   const mountedRef = useRef(true);
-  const modalReturnToRef = useRef<"settings" | "tasmi" | "tilawah" | "study" | null>(null);
+  type ModalParent =
+    | "settings"
+    | "tasmi"
+    | "tilawah"
+    | "study"
+    | { kind: "ayah"; selected: { ayah: AyahKey; rect: DOMRect } };
+  const modalReturnStackRef = useRef<ModalParent[]>([]);
 
   const clearModalReturn = useCallback(() => {
-    modalReturnToRef.current = null;
+    modalReturnStackRef.current = [];
   }, []);
 
-  const openChildFrom = useCallback(
-    (parent: "settings" | "tasmi" | "tilawah" | "study", openFn: () => void) => {
-      modalReturnToRef.current = parent;
-      openFn();
-    },
-    [],
-  );
+  const openChildFrom = useCallback((parent: ModalParent, openFn: () => void) => {
+    modalReturnStackRef.current.push(parent);
+    openFn();
+  }, []);
 
   const closeChildModal = useCallback((closeFn: () => void) => {
     closeFn();
-    const returnTo = modalReturnToRef.current;
-    modalReturnToRef.current = null;
+    const returnTo = modalReturnStackRef.current.pop();
+    if (!returnTo) return;
     if (returnTo === "settings") {
       setSettingsOpen(true);
     } else if (returnTo === "tasmi") {
@@ -437,6 +440,8 @@ export function App({
       setTilawahSheetOpen(true);
     } else if (returnTo === "study") {
       setStudyOpen(true);
+    } else if (returnTo.kind === "ayah") {
+      setSelected(returnTo.selected);
     }
   }, []);
 
@@ -979,7 +984,7 @@ export function App({
   }, []);
 
   const handlePlayAyah = useCallback(
-    (ayah: AyahKey) => {
+    (ayah: AyahKey, options?: { singleAyah?: boolean }) => {
       setLastSelectedAyah(ayah);
       if (onPlayAyah) {
         onPlayAyah(ayah);
@@ -988,8 +993,9 @@ export function App({
       const { surah, ayah: ayahNum } = parseAyahKey(ayah);
       // Starting a surah from its first ayah recites the bismillah first, as playback does when it
       // moves on into a new surah. Al-Fatihah counts it as its first ayah; At-Tawbah has none.
-      const withBismillah = ayahNum === 1 && surah !== 1 && surah !== 9;
-      void audioController.playAyah(surah, ayahNum, withBismillah);
+      const single = options?.singleAyah === true;
+      const withBismillah = !single && ayahNum === 1 && surah !== 1 && surah !== 9;
+      void audioController.playAyah(surah, ayahNum, withBismillah, single);
     },
     [onPlayAyah, audioController],
   );
@@ -2492,12 +2498,12 @@ export function App({
 
   useBackClose(paletteOpen, () => setPaletteOpen(false));
   useBackClose(talaqqiReportOpen, () => setTalaqqiReportOpen(false));
-  useBackClose(studyOpen, () => setStudyOpen(false));
+  useBackClose(studyOpen, () => closeChildModal(() => setStudyOpen(false)));
   useBackClose(readerAyah !== null, () => closeChildModal(() => setReaderAyah(null)));
   useBackClose(downloadsOpen, () => closeChildModal(() => setDownloadsOpen(false)));
   useBackClose(syncOpen, () => closeChildModal(() => setSyncOpen(false)));
-  useBackClose(tasmiSheetOpen, () => setTasmiSheetOpen(false));
-  useBackClose(tilawahSheetOpen, () => setTilawahSheetOpen(false));
+  useBackClose(tasmiSheetOpen, () => closeChildModal(() => setTasmiSheetOpen(false)));
+  useBackClose(tilawahSheetOpen, () => closeChildModal(() => setTilawahSheetOpen(false)));
   useBackClose(tasmiGuideOpen, () => closeChildModal(() => setTasmiGuideOpen(false)));
   useBackClose(summaryModal.open, () =>
     closeChildModal(() => setSummaryModal((prev) => ({ ...prev, open: false }))),
@@ -2507,7 +2513,7 @@ export function App({
   useBackClose(tajweedGuideOpen, () => closeChildModal(() => setTajweedGuideOpen(false)));
   useBackClose(aboutOpen, () => closeChildModal(() => setAboutOpen(false)));
   useBackClose(tilawahHistoryOpen, () => closeChildModal(() => setTilawahHistoryOpen(false)));
-  useBackClose(compareAyah !== null, () => setCompareAyah(null));
+  useBackClose(compareAyah !== null, () => closeChildModal(() => setCompareAyah(null)));
   useBackClose(quizOpen, () => closeChildModal(() => setQuizOpen(false)));
   useBackClose(halaqahOpen, () =>
     closeChildModal(() => {
@@ -3254,21 +3260,32 @@ export function App({
           tasmiMistakes={selectedTasmiMistakes}
           onClose={() => setSelected(null)}
           onPlayAyah={(ayah) => {
-            handlePlayAyah(ayah);
-            setSelected(null);
+            if (selectedTasmiMistakes && selectedTasmiMistakes.length > 0) {
+              handlePlayAyah(ayah, { singleAyah: true });
+            } else {
+              handlePlayAyah(ayah);
+              setSelected(null);
+            }
           }}
           onOpenStudy={(ayah) => {
-            handleOpenStudy(ayah);
+            const snap = selected;
             setSelected(null);
+            openChildFrom({ kind: "ayah", selected: snap }, () => handleOpenStudy(ayah));
           }}
           onStartTasmi={(ayah) => {
-            handleOpenTasmi(ayah);
+            const snap = selected;
             setSelected(null);
+            openChildFrom({ kind: "ayah", selected: snap }, () => {
+              setTasmiError(null);
+              setTasmiInitialAyah(ayah);
+              setTasmiSheetOpen(true);
+            });
           }}
           onCompareAudio={(ayah) => {
+            const snap = selected;
             audioController.pause();
-            setCompareAyah(ayah);
             setSelected(null);
+            openChildFrom({ kind: "ayah", selected: snap }, () => setCompareAyah(ayah));
           }}
           onToggleBookmark={handleToggleBookmark}
           onSetHighlight={handleSetHighlight}
@@ -3326,7 +3343,7 @@ export function App({
         isBookmarked={bookmarkSet.has(effectiveStudyAyah)}
         highlightColor={userData.highlights[effectiveStudyAyah] ?? null}
         note={userData.notes[effectiveStudyAyah] ?? ""}
-        onClose={() => setStudyOpen(false)}
+        onClose={() => closeChildModal(() => setStudyOpen(false))}
         onChangeTranslation={handleChangeTranslation}
         onChangeTafsir={handleChangeTafsir}
         onToggleBookmark={handleToggleBookmark}
@@ -3572,7 +3589,7 @@ export function App({
             ? (engine) => persistUser(userStore.updateSettings({ tasmiEngine: engine }))
             : undefined
         }
-        onClose={() => setTasmiSheetOpen(false)}
+        onClose={() => closeChildModal(() => setTasmiSheetOpen(false))}
         onCancelLoad={handleCancelModelLoad}
         onStartTilawah={handleOpenTilawah}
         onStartMemorization={(passage, enableBlur, kind) => {
@@ -3660,10 +3677,7 @@ export function App({
         ayahToPage={mushafMap.ayahToPage}
         onClose={() => closeChildModal(() => setSummaryModal((prev) => ({ ...prev, open: false })))}
         onPlayAyah={(ayah) => {
-          clearModalReturn();
-          setSummaryModal((prev) => ({ ...prev, open: false }));
-          handleJumpToAyah(ayah);
-          handlePlayAyah(ayah);
+          handlePlayAyah(ayah, { singleAyah: true });
         }}
         onJumpToAyah={(ayah) => {
           clearModalReturn();
@@ -3755,7 +3769,7 @@ export function App({
         reciter={reciterById.get(audioState.reciterId) ?? catalog.reciters[0]}
         quranApi={quranApi}
         getArabicText={getAyahArabicText}
-        onClose={() => setCompareAyah(null)}
+        onClose={() => closeChildModal(() => setCompareAyah(null))}
       />
 
       <TextQuizModal
