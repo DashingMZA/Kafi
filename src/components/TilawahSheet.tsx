@@ -258,11 +258,11 @@ export function TilawahSheet({
               </div>
             </div>
           )}
-          <p className="tasmi-sheet__option-scope">
+          <p className="tasmi-sheet__disclaimer">
             {engine === "tajweedformer"
               ? tr(
-                  "Otomatis cek tajwid, mad, qalqalah, & makhraj (unduh ±57 MB sekali).",
-                  "Auto-checks tajweed, madd, qalqalah, & letters (~57 MB once).",
+                  "Otomatis cek tajwid, mad, qalqalah, & makhraj.",
+                  "Auto-checks tajweed, madd, qalqalah, & letters.",
                 )
               : tr(
                   "Mengikuti bacaan dari ayat mana saja tanpa penilaian.",

@@ -876,14 +876,14 @@ export function TasmiSheet({
               </div>
             </div>
           )}
-          {onChangeEngine && engine === "tajweedformer" && (
-            <p className="tasmi-sheet__option-scope">
-              {tr(
-                "Otomatis cek hafalan, tajwid, mad, qalqalah, & makhraj (unduh ±57 MB sekali).",
-                "Auto-checks memory, tajweed, madd, qalqalah, & letters (~57 MB once).",
-              )}
-            </p>
-          )}
+          <p className="tasmi-sheet__disclaimer">
+            {engine === "tajweedformer"
+              ? tr(
+                  "Otomatis cek hafalan, tajwid, mad, qalqalah, & makhraj.",
+                  "Auto-checks memory, tajweed, madd, qalqalah, & letters.",
+                )
+              : tr("Mengecek ketepatan kata/hafalan.", "Checks word and memorization accuracy.")}
+          </p>
 
           {loadingProgress && (
             <div className="tasmi-sheet__progress" role="status" aria-live="polite">
@@ -918,12 +918,6 @@ export function TasmiSheet({
             <div className="tasmi-sheet__error" role="alert">
               {error}
             </div>
-          )}
-
-          {engine !== "tajweedformer" && (
-            <p className="tasmi-sheet__disclaimer">
-              {tr("Mengecek ketepatan kata/hafalan.", "Checks word and memorization accuracy.")}
-            </p>
           )}
 
           <button

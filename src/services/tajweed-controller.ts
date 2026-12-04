@@ -429,7 +429,11 @@ export function createEngineSwitch(
       tajweed?.setTajweedChecks?.(checks);
     },
     prepareMic(memorization) {
-      pick(memorization ? "tasmi" : "tilawah").prepareMic?.(memorization);
+      if (memorization === undefined) {
+        tilawa.prepareMic?.();
+      } else {
+        pick(memorization ? "tasmi" : "tilawah").prepareMic?.(memorization);
+      }
     },
     releasePreparedMic() {
       tilawa.releasePreparedMic?.();

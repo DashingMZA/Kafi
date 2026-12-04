@@ -7,6 +7,7 @@ import {
   type QuranSearch,
   type RefV2Data,
 } from "../services/arabic-search";
+import { claimMicSession } from "../platform/audio-session";
 import type { TilawaController } from "../services/tilawa-controller";
 import { clampPage, MAX_PAGE, MIN_PAGE } from "../state/reader-logic";
 import { getSurahEnglishMeaning } from "../data/surah-names";
@@ -96,6 +97,7 @@ export function NavPalette({
   const stopVoiceSearch = useCallback(() => {
     voiceAbortRef.current?.abort();
     voiceAbortRef.current = null;
+    tilawaController?.releasePreparedMic?.();
     if (voiceActiveRef.current) {
       voiceActiveRef.current = false;
       void tilawaController?.stop().catch(() => undefined);
@@ -119,6 +121,8 @@ export function NavPalette({
       stopVoiceSearch();
       return;
     }
+    claimMicSession();
+    tilawaController.prepareMic?.();
     setVoiceError(null);
     setVoiceState("loading");
     setVoiceStatus(tr("Menyiapkan pencarian suara…", "Preparing voice search…"));
