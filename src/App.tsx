@@ -1333,6 +1333,23 @@ export function App({
     setTasmiError(trApp("Unduhan model dibatalkan.", "Model download cancelled."));
   }, [trApp]);
 
+  const getPromptAudio = useCallback((): HTMLAudioElement => {
+    if (!promptAudioRef.current) {
+      promptAudioRef.current = new Audio();
+    }
+    return promptAudioRef.current;
+  }, []);
+
+  /** Prime the reusable prompt audio element inside a user gesture so later automatic ayahs can play. */
+  const unlockPromptAudio = useCallback(() => {
+    const audio = getPromptAudio();
+    try {
+      audio.load();
+    } catch {
+      // Ignore environments without HTMLMediaElement.load
+    }
+  }, [getPromptAudio]);
+
   const stopPromptAudio = useCallback(() => {
     randomRoundSeqRef.current += 1;
     promptAbortRef.current?.abort();
@@ -1342,8 +1359,6 @@ export function App({
       audio.onended = null;
       audio.onerror = null;
       audio.pause();
-      audio.src = "";
-      promptAudioRef.current = null;
     }
   }, []);
 
@@ -1354,20 +1369,23 @@ export function App({
           resolve();
           return;
         }
-        const audio = new Audio(url);
+        // Reuse the same unlocked HTMLAudioElement across steps so browser/WebView autoplay
+        // allows Ayah 2, 3, ... after mic turns without a new user gesture.
+        const audio = getPromptAudio();
+        audio.onended = null;
+        audio.onerror = null;
+        audio.pause();
+        audio.src = url;
         audio.playbackRate = speed;
-        promptAudioRef.current = audio;
 
         const cleanup = () => {
           audio.onended = null;
           audio.onerror = null;
           signal.removeEventListener("abort", onAbort);
-          if (promptAudioRef.current === audio) promptAudioRef.current = null;
         };
         const onAbort = () => {
           cleanup();
           audio.pause();
-          audio.src = "";
           resolve();
         };
 
@@ -1385,7 +1403,7 @@ export function App({
           reject(err);
         });
       }),
-    [trApp],
+    [getPromptAudio, trApp],
   );
 
   const startTasmiSession = useCallback(
@@ -2040,7 +2058,14 @@ export function App({
               claimPlaybackSession();
               await playSinglePromptAudio(match.url, audioState.speed, promptAbort.signal);
             } catch {
-              // Aborted or playback failed; continue only if still active
+              if (!promptAbort.signal.aborted && mountedRef.current && seq === randomRoundSeqRef.current) {
+                showToast(
+                  trApp(
+                    "Audio qari gagal diputar; lanjut tirukan ayat",
+                    "Could not play reciter audio; continue repeating",
+                  ),
+                );
+              }
             }
           } else {
             showToast(
@@ -2124,10 +2149,11 @@ export function App({
   const handleStartKuttab = useCallback(
     (passage: DeclaredPassage, options: { kuttabChain: boolean; blurOnChain: boolean }) => {
       clearModalReturn();
+      unlockPromptAudio();
       const session = createKuttabSession(passage, options);
       void runKuttabStep(session);
     },
-    [clearModalReturn, runKuttabStep],
+    [clearModalReturn, unlockPromptAudio, runKuttabStep],
   );
 
   const handleKuttabSkipListen = useCallback(() => {
