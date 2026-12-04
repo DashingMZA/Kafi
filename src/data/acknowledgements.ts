@@ -81,7 +81,7 @@ export const SOURCE_GROUPS: SourceGroup[] = [
       {
         name: "Quran Lab — TajweedFormer",
         detail:
-          "Mesin pilihan untuk Tilawah dan Tasmi' di versi web. Model TajweedFormer mendengar bacaan di perangkat, lalu Kafi menandai bagian yang terdengar berbeda dengan engine yang didokumentasikan Quran Lab. Quran Lab adalah wakaf dan menyediakan SDK ini gratis.",
+          "Mesin pilihan untuk Tilawah dan Tasmi' di perangkat. Model TajweedFormer mendengar bacaan di perangkat, lalu Kafi menandai bagian yang terdengar berbeda dengan engine yang didokumentasikan Quran Lab. Quran Lab adalah wakaf dan menyediakan SDK ini gratis.",
         url: "https://sdk.quranlab.ai/",
         license: "NPL-1.3",
       },

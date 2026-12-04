@@ -3,7 +3,6 @@ import type { LoadProgress } from "@tilawa/core";
 import { GlassSelect } from "./GlassSelect";
 import { NumberField } from "./NumberField";
 import { useI18n } from "../i18n";
-import { QalqalahChoice } from "./QalqalahChoice";
 import type { AyahKey, PageEntry, SurahInfo, TasmiEngine, TilawahSessionRecord } from "../data/types";
 import { buildPageTasmiCandidates, type DeclaredPassage } from "../services/tasmi-logic";
 
@@ -21,13 +20,6 @@ export interface TilawahSheetProps {
   /** The engine that follows Tilawah; the choice shows only when both are offered. */
   engine?: TasmiEngine;
   onChangeEngine?: (engine: TasmiEngine) => void;
-  /** With TajweedFormer: read the take once it ends and mark what was heard differently. */
-  checkTajweed?: boolean;
-  onChangeCheckTajweed?: (check: boolean) => void;
-  qalqalahCheck?: boolean;
-  onChangeQalqalahCheck?: (on: boolean) => void;
-  /** This is a native app, where TajweedFormer is not offered: say the check is on the web version. */
-  tajweedWebOnly?: boolean;
   onClose: () => void;
   onCancelLoad: () => void;
   /** Start reading from this ayah onward, to the end of its surah. */
@@ -64,11 +56,6 @@ export function TilawahSheet({
   error,
   engine = "tilawa",
   onChangeEngine,
-  checkTajweed = false,
-  onChangeCheckTajweed,
-  qalqalahCheck = false,
-  onChangeQalqalahCheck,
-  tajweedWebOnly = false,
   onClose,
   onCancelLoad,
   onStart,
@@ -274,65 +261,14 @@ export function TilawahSheet({
           <p className="tasmi-sheet__option-scope">
             {engine === "tajweedformer"
               ? tr(
-                  "TajweedFormer dari Quran Lab mengikuti bacaanmu dari ayat yang kamu pilih sampai akhir surah. Pemakaian pertama mengunduh model sekitar 57 MB. Quran Lab menerima hitungan pemakaian tanpa nama.",
-                  "TajweedFormer by Quran Lab follows your reading from the ayah you pick to the end of the surah. The first use downloads a model of about 57 MB. Quran Lab receives anonymous usage counts.",
+                  "Otomatis cek tajwid, mad, qalqalah, & makhraj (unduh ±57 MB sekali).",
+                  "Auto-checks tajweed, madd, qalqalah, & letters (~57 MB once).",
                 )
               : tr(
-                  "Tilawa mengenali ayat di mana pun kamu mulai membaca, jadi kamu juga boleh pindah ke surah lain.",
-                  "Tilawa recognizes the ayah wherever you start reading, so you can also move to another surah.",
+                  "Mengikuti bacaan dari ayat mana saja tanpa penilaian.",
+                  "Follows your reading from any ayah without checks.",
                 )}
           </p>
-
-          {engine === "tajweedformer" && onChangeCheckTajweed && (
-            <>
-              <div className="tasmi-sheet__inline">
-                <span className="tasmi-sheet__label">{tr("Tajwid", "Tajweed")}</span>
-                <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Cek tajwid", "Tajweed check")}>
-                  {(
-                    [
-                      [false, tr("Tidak dicek", "Not checked")],
-                      [true, tr("Dicek", "Checked")],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <button
-                      key={String(value)}
-                      type="button"
-                      role="radio"
-                      disabled={isBusy}
-                      aria-checked={checkTajweed === value}
-                      className={`app-menu__seg ${checkTajweed === value ? "app-menu__seg--active" : ""}`}
-                      onClick={() => onChangeCheckTajweed(value)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <p className="tasmi-sheet__option-scope">
-                {checkTajweed
-                  ? tr(
-                      "Setelah kamu berhenti, TajweedFormer membaca ulang bacaanmu dan menandai kata yang terdengar berbeda dari teks ayat. Cek tajwid hanya ada di Kafi versi web, belum di aplikasi Android dan desktop.",
-                      "When you stop, TajweedFormer reads your recitation again and marks words that sounded different from the ayah's text. The tajweed check is only on Kafi's web version, not yet in the Android and desktop apps.",
-                    )
-                  : tr(
-                      "Cek tajwid hanya ada di Kafi versi web, belum di aplikasi Android dan desktop.",
-                      "The tajweed check is only on Kafi's web version, not yet in the Android and desktop apps.",
-                    )}
-              </p>
-              {checkTajweed && onChangeQalqalahCheck && (
-                <QalqalahChoice on={qalqalahCheck} disabled={isBusy} onChange={onChangeQalqalahCheck} />
-              )}
-            </>
-          )}
-
-          {tajweedWebOnly && (
-            <p className="tasmi-sheet__option-scope">
-              {tr(
-                "Ingin bacaanmu dicek tajwidnya? Fitur ini hanya ada di Kafi versi web. Buka Kafi di browser HP atau komputer, lalu pilih mesin TajweedFormer.",
-                "Want your tajweed checked? This is only on Kafi's web version. Open Kafi in a phone or computer browser, then pick the TajweedFormer engine.",
-              )}
-            </p>
-          )}
 
           {loadingProgress && (
             <div className="tasmi-sheet__progress" role="status" aria-live="polite">
@@ -362,15 +298,6 @@ export function TilawahSheet({
               {error}
             </div>
           )}
-
-          <p className="tasmi-sheet__disclaimer">
-            {engine === "tajweedformer" && checkTajweed && onChangeCheckTajweed
-              ? tr("Untuk setor hafalan, pakai Hafalan.", "To recite from memory, use Hifz.")
-              : tr(
-                  "Tilawah hanya mengikuti bacaan dan tidak menilai. Untuk setor hafalan, pakai Hafalan.",
-                  "Tilawah only follows your reading and does not check it. To recite from memory, use Hifz.",
-                )}
-          </p>
         </div>
 
         <div className="tasmi-sheet__footer">

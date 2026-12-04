@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { GlassSelect } from "./GlassSelect";
 import { NumberField } from "./NumberField";
 import { useI18n } from "../i18n";
-import { QalqalahChoice } from "./QalqalahChoice";
 import type { LoadProgress } from "@tilawa/core";
 import type {
   AyahKey,
@@ -45,9 +44,6 @@ export interface TasmiSheetProps {
   /** The engine that checks a declared passage; the choice shows only when both are offered. */
   engine?: TasmiEngine;
   onChangeEngine?: (engine: TasmiEngine) => void;
-  /** TajweedFormer's qalqalah check, offered when that engine is picked. */
-  qalqalahCheck?: boolean;
-  onChangeQalqalahCheck?: (on: boolean) => void;
   onClose: () => void;
   onCancelLoad: () => void;
   /** Close the sheet and start Tilawah, the follow-along reading mode. */
@@ -112,8 +108,6 @@ export function TasmiSheet({
   onChangeHifzBlurLevel,
   engine = "tilawa",
   onChangeEngine,
-  qalqalahCheck = false,
-  onChangeQalqalahCheck,
   onClose,
   onCancelLoad,
   onStartTilawah,
@@ -885,13 +879,10 @@ export function TasmiSheet({
           {onChangeEngine && engine === "tajweedformer" && (
             <p className="tasmi-sheet__option-scope">
               {tr(
-                "TajweedFormer dari Quran Lab mendengar bacaanmu di perangkat ini. Pemakaian pertama mengunduh model sekitar 57 MB. Bagian yang terdengar berbeda dari ayat muncul setelah kamu selesai membaca. Penilaian otomatis bisa keliru dan tidak menggantikan guru. Quran Lab menerima hitungan pemakaian tanpa nama, dan sesekali bisa bertanya apakah kamu mau membagikan rekaman bacaan. Pilihannya ada padamu.",
-                "TajweedFormer by Quran Lab listens to your recitation on this device. The first use downloads a model of about 57 MB. What was heard differently from the ayah shows after you finish. Automatic feedback can be wrong and does not replace a teacher. Quran Lab receives anonymous usage counts, and may sometimes ask whether you want to share recordings of your recitation. The choice is yours.",
+                "Otomatis cek hafalan, tajwid, mad, qalqalah, & makhraj (unduh ±57 MB sekali).",
+                "Auto-checks memory, tajweed, madd, qalqalah, & letters (~57 MB once).",
               )}
             </p>
-          )}
-          {onChangeEngine && engine === "tajweedformer" && onChangeQalqalahCheck && (
-            <QalqalahChoice on={qalqalahCheck} disabled={isBusy} onChange={onChangeQalqalahCheck} />
           )}
 
           {loadingProgress && (
@@ -929,12 +920,11 @@ export function TasmiSheet({
             </div>
           )}
 
-          <p className="tasmi-sheet__disclaimer">
-            {tr(
-              "Mengecek ketepatan hafalan/kata; belum menilai tajwid atau makhraj.",
-              "Checks memorization and word accuracy; does not evaluate tajweed or makhraj yet.",
-            )}
-          </p>
+          {engine !== "tajweedformer" && (
+            <p className="tasmi-sheet__disclaimer">
+              {tr("Mengecek ketepatan kata/hafalan.", "Checks word and memorization accuracy.")}
+            </p>
+          )}
 
           <button
             type="button"
