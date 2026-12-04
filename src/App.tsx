@@ -2040,6 +2040,7 @@ export function App({
         setTasmiStarting(false);
 
         if (step.phase === "listen") {
+          showToast(trApp(`Dengarkan ayat ${step.currentAyah}…`, `Listen to ayah ${step.currentAyah}…`));
           const promptAbort = new AbortController();
           promptAbortRef.current = promptAbort;
           const match = await resolvePromptAudio(
@@ -2087,6 +2088,14 @@ export function App({
         }
 
         // `repeat` or `chain`: listen to learner's voice via the memorization engine
+        showToast(
+          step.phase === "repeat"
+            ? trApp(`Sekarang tirukan ayat ${step.currentAyah}`, `Now repeat ayah ${step.currentAyah}`)
+            : trApp(
+                `Sambung hafalan ayat ${step.passage.fromAyah}–${step.passage.toAyah}`,
+                `Now chain ayahs ${step.passage.fromAyah}–${step.passage.toAyah} from memory`,
+              ),
+        );
         claimMicSession();
         const onEvent = (event: EngineEvent) => {
           if (!mountedRef.current || seq !== randomRoundSeqRef.current) return;
