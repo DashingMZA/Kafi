@@ -8,6 +8,7 @@ import type {
   ModelStorage,
   TilawaSession,
 } from "@tilawa/core";
+import type { PreparedMicrophone } from "@tilawa/core/web";
 import type { PlatformAdapter } from "../platform/types";
 import type { DeclaredPassage } from "./tasmi-logic";
 import { loadGzippedOrtWasm } from "./ort-wasm";
@@ -34,8 +35,49 @@ export interface TilawaController {
   ): Promise<void>;
   /** Checks the learner chose beyond the validated ones (TajweedFormer only), such as `qalqalah`. */
   setTajweedChecks?(checks: string[]): void;
+  /** Synchronously unlocks AudioContext & requests mic inside a tap gesture (required on iOS Safari / PWA). */
+  prepareMic?(memorization?: boolean): void;
+  /** Releases an unused prepared microphone if startup was cancelled before listen(). */
+  releasePreparedMic?(): void;
   stop(): Promise<CheckerEvent[]>;
   dispose(): void;
+}
+
+const WEB_MIC_CONSTRAINTS: MediaStreamConstraints = {
+  audio: {
+    channelCount: 1,
+    echoCancellation: false,
+    noiseSuppression: false,
+    autoGainControl: false,
+  },
+};
+
+function prepareWebMicrophone(): PreparedMicrophone | null {
+  const nav = globalThis.navigator;
+  if (!nav?.mediaDevices?.getUserMedia) return null;
+  const AudioCtx =
+    globalThis.AudioContext ??
+    (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  const context = new AudioCtx();
+  void context.resume().catch(() => {});
+  const stream = nav.mediaDevices.getUserMedia(WEB_MIC_CONSTRAINTS);
+  stream.catch(() => {});
+  let released = false;
+  return {
+    context,
+    stream,
+    release() {
+      if (released) return;
+      released = true;
+      void context.close().catch(() => {});
+      void stream
+        .then((s) => {
+          for (const t of s.getTracks()) t.stop();
+        })
+        .catch(() => {});
+    },
+  };
 }
 
 function translateMicError(err: unknown): Error {
@@ -86,7 +128,14 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
   let activeUnsub: (() => void) | null = null;
   let activeWebMic: Microphone | null = null;
   let activeNativeMicStop: (() => Promise<void>) | null = null;
+  let pendingPreparedMic: PreparedMicrophone | null = null;
   let stopPromise: Promise<CheckerEvent[]> | null = null;
+
+  function releasePendingMic(): void {
+    const p = pendingPreparedMic;
+    pendingPreparedMic = null;
+    p?.release();
+  }
 
   function emitProgress(p: LoadProgress): void {
     lastProgress = p;
@@ -228,7 +277,9 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
         }
         activeNativeMicStop = stopNative;
       } else {
-        const mic = await engine.listen(session);
+        const prepared = pendingPreparedMic;
+        pendingPreparedMic = null;
+        const mic = await engine.listen(session, prepared ? { prepared } : undefined);
         if (activeSession !== session) {
           await mic.stop().catch(() => {});
           unsub();
@@ -237,6 +288,7 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
         activeWebMic = mic;
       }
     } catch (err) {
+      releasePendingMic();
       activeSession = null;
       activeUnsub = null;
       activeWebMic = null;
@@ -275,12 +327,28 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
       );
     },
 
+    prepareMic() {
+      if (platform.startNativeMic) return;
+      releasePendingMic();
+      try {
+        pendingPreparedMic = prepareWebMicrophone();
+      } catch {
+        pendingPreparedMic = null;
+      }
+    },
+
+    releasePreparedMic() {
+      releasePendingMic();
+    },
+
     stop() {
+      releasePendingMic();
       return stop();
     },
 
     dispose() {
       // Safe for React StrictMode remounts: tears down resources and resets state cleanly
+      releasePendingMic();
       const session = activeSession;
       const unsub = activeUnsub;
       const webMic = activeWebMic;

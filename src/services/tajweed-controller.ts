@@ -425,6 +425,12 @@ export function createEngineSwitch(
     setTajweedChecks(checks) {
       tajweed?.setTajweedChecks?.(checks);
     },
+    prepareMic(memorization) {
+      pick(memorization ? "tasmi" : "tilawah").prepareMic?.(memorization);
+    },
+    releasePreparedMic() {
+      tilawa.releasePreparedMic?.();
+    },
     stop() {
       const engine = active;
       return engine ? engine.stop() : Promise.resolve([]);

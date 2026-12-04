@@ -1376,9 +1376,10 @@ export function App({
   const handleCancelModelLoad = useCallback(() => {
     tilawaAbortRef.current?.abort();
     tilawaAbortRef.current = null;
+    tilawaController.releasePreparedMic?.();
     setModelLoading(null);
     setTasmiError(trApp("Unduhan model dibatalkan.", "Model download cancelled."));
-  }, [trApp]);
+  }, [trApp, tilawaController]);
 
   const getPromptAudio = useCallback((): HTMLAudioElement => {
     if (!promptAudioRef.current) {
@@ -1464,6 +1465,7 @@ export function App({
       tasmiStartingRef.current = true;
       setTasmiStarting(true);
       claimMicSession();
+      tilawaController.prepareMic?.(mode === "memorization");
 
       // Pause Murottal and any Uji Acak / Error Drill audio before activating Tasmi' mic
       stopPromptAudio();
@@ -1593,6 +1595,7 @@ export function App({
       tasmiStartingRef.current = true;
       setTasmiStarting(true);
       claimMicSession();
+      tilawaController.prepareMic?.(true);
 
       stopPromptAudio();
       const seq = randomRoundSeqRef.current;
@@ -2281,17 +2284,20 @@ export function App({
 
   const handleKuttabSkipListen = useCallback(() => {
     if (!kuttabSession) return;
+    tilawaController.prepareMic?.(true);
     const next = skipKuttabStep(kuttabSession);
     if (next) void runKuttabStep(next);
-  }, [kuttabSession, runKuttabStep]);
+  }, [kuttabSession, runKuttabStep, tilawaController]);
 
   const handleKuttabRepeat = useCallback(() => {
     if (!kuttabSession) return;
+    tilawaController.prepareMic?.(true);
     void runKuttabStep(repeatKuttabStep(kuttabSession));
-  }, [kuttabSession, runKuttabStep]);
+  }, [kuttabSession, runKuttabStep, tilawaController]);
 
   const handleKuttabNext = useCallback(() => {
     if (!kuttabSession) return;
+    tilawaController.prepareMic?.(true);
     const next = skipKuttabStep(kuttabSession);
     if (next) {
       void runKuttabStep(next);
@@ -2299,7 +2305,7 @@ export function App({
       showToast(trApp("Alhamdulillah, sesi Kuttab selesai!", "Alhamdulillah, Kuttab session complete!"));
       void handleStopTasmi();
     }
-  }, [kuttabSession, runKuttabStep, handleStopTasmi, showToast, trApp]);
+  }, [kuttabSession, runKuttabStep, handleStopTasmi, showToast, trApp, tilawaController]);
 
   const handleDrillNext = useCallback(() => {
     if (!errorDrill) return;
