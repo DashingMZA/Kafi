@@ -204,6 +204,7 @@ describe("FlowReader UI", () => {
     const onChangeMode = vi.fn();
     const onSelectAyah = vi.fn();
     const onPeekAyah = vi.fn();
+    const onTapPage = vi.fn();
 
     const el = mount(
       <FlowReader
@@ -227,6 +228,7 @@ describe("FlowReader UI", () => {
         onSelectAyah={onSelectAyah}
         onPeekAyah={onPeekAyah}
         onClearSelection={() => {}}
+        onTapPage={onTapPage}
         onToggleFocus={() => {}}
         onTogglePalette={() => {}}
       />,
@@ -251,12 +253,13 @@ describe("FlowReader UI", () => {
     });
     expect(onPeekAyah).toHaveBeenCalledWith("2:2");
 
-    // Clicking a non-blurred ayah selects it
+    // Single tap on a normal ayah toggles focus instead of opening the ayah card (long-press opens it)
     const normalCard = el.querySelector('[data-flow-page="2"] [data-ayah="2:1"]') as HTMLElement;
     act(() => {
       normalCard.click();
     });
-    expect(onSelectAyah).toHaveBeenCalledWith("2:1", expect.anything(), undefined);
+    expect(onTapPage).toHaveBeenCalledTimes(1);
+    expect(onSelectAyah).not.toHaveBeenCalled();
 
     // Switching to Reading mode
     act(() => {

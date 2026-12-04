@@ -901,7 +901,7 @@ export function FlowReader({
               setTip({ page: pageNum, code, rect: wordEl.getBoundingClientRect(), word: wordKey, touch: true });
               return;
             }
-            if (ayahEl) {
+            if (hasMistake && ayahEl) {
               event.stopPropagation();
               selectFromElement(ayahEl);
               return;
@@ -911,7 +911,7 @@ export function FlowReader({
           }
 
           setTip(null);
-          if (ayahEl) {
+          if (hasMistake && ayahEl) {
             event.stopPropagation();
             selectFromElement(ayahEl);
           } else {

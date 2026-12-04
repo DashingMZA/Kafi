@@ -748,6 +748,24 @@ function AppMenu({
           </div>
         )}
 
+        {readingMode === "mushaf" && (
+          <div className="app-menu__field app-menu__field--row">
+            <span className="app-menu__label">{tr("Pindah", "Turn")}</span>
+            <div className="app-menu__seg-compact">
+              <Segmented
+                label={tr("Pindah halaman", "Page turn")}
+                value={pageNav}
+                options={[
+                  { value: "swipe", label: tr("Geser", "Swipe") },
+                  { value: "scroll", label: tr("Gulir", "Scroll") },
+                  { value: "scroll-page", label: tr("Snap", "Snap") },
+                ]}
+                onChange={onChangePageNav}
+              />
+            </div>
+          </div>
+        )}
+
         {readingMode !== "mushaf" && onChangeFlowFontScale && (
           <div className="app-menu__field app-menu__field--row">
             <span className="app-menu__label">{tr("Ukuran huruf", "Font size")}</span>
@@ -809,39 +827,21 @@ function AppMenu({
             </div>
 
             {readingMode === "mushaf" && (
-              <>
-                <div className="app-menu__field app-menu__field--row">
-                  <span className="app-menu__label">{tr("Pindah", "Turn")}</span>
-                  <div className="app-menu__seg-compact">
-                    <Segmented
-                      label={tr("Pindah halaman", "Page turn")}
-                      value={pageNav}
-                      options={[
-                        { value: "swipe", label: tr("Geser", "Swipe") },
-                        { value: "scroll", label: tr("Gulir", "Scroll") },
-                        { value: "scroll-page", label: tr("Per hal.", "By page") },
-                      ]}
-                      onChange={onChangePageNav}
-                    />
-                  </div>
+              <div className="app-menu__field app-menu__field--row app-menu__group--spread">
+                <span className="app-menu__label">{tr("Halaman", "Layout")}</span>
+                <div className="app-menu__seg-compact">
+                  <Segmented
+                    label={tr("Mode halaman", "Spread mode")}
+                    value={spreadMode}
+                    options={[
+                      { value: "auto", label: tr("Otomatis", "Auto") },
+                      { value: "single", label: tr("1 Halaman", "1 Page") },
+                      { value: "double", label: tr("2 Halaman", "2 Pages") },
+                    ]}
+                    onChange={onChangeSpreadMode}
+                  />
                 </div>
-
-                <div className="app-menu__field app-menu__field--row app-menu__group--spread">
-                  <span className="app-menu__label">{tr("Halaman", "Layout")}</span>
-                  <div className="app-menu__seg-compact">
-                    <Segmented
-                      label={tr("Mode halaman", "Spread mode")}
-                      value={spreadMode}
-                      options={[
-                        { value: "auto", label: tr("Otomatis", "Auto") },
-                        { value: "single", label: tr("1 Halaman", "1 Page") },
-                        { value: "double", label: tr("2 Halaman", "2 Pages") },
-                      ]}
-                      onChange={onChangeSpreadMode}
-                    />
-                  </div>
-                </div>
-              </>
+              </div>
             )}
           </>
         )}
