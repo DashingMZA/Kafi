@@ -134,7 +134,7 @@ import { StudyDrawer } from "./components/StudyDrawer";
 import { TranslationReader } from "./components/TranslationReader";
 import { SyncModal } from "./components/SyncModal";
 import { completeGoogleSignIn, isGoogleCallback, takeAppAuthReturn } from "./services/google-auth";
-import { claimMicSession } from "./platform/audio-session";
+import { claimMicSession, claimPlaybackSession } from "./platform/audio-session";
 import { TasmiSheet } from "./components/TasmiSheet";
 import { TilawahSheet } from "./components/TilawahSheet";
 import { TasmiGuide } from "./components/TasmiGuide";
@@ -1965,9 +1965,8 @@ export function App({
         return;
       }
 
-      const seq = randomRoundSeqRef.current + 1;
-      randomRoundSeqRef.current = seq;
       stopPromptAudio();
+      const seq = randomRoundSeqRef.current;
       audioController.pause();
       setErrorDrill(null);
       setRandomPool(null);
@@ -2038,6 +2037,7 @@ export function App({
 
           if (match) {
             try {
+              claimPlaybackSession();
               await playSinglePromptAudio(match.url, audioState.speed, promptAbort.signal);
             } catch {
               // Aborted or playback failed; continue only if still active
