@@ -758,7 +758,7 @@ function AppMenu({
                 options={[
                   { value: "swipe", label: tr("Geser", "Swipe") },
                   { value: "scroll", label: tr("Gulir", "Scroll") },
-                  { value: "scroll-page", label: tr("Snap", "Snap") },
+                  { value: "scroll-page", label: tr("Per hal.", "By page") },
                 ]}
                 onChange={onChangePageNav}
               />

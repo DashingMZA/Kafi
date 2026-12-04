@@ -333,6 +333,14 @@ textarea:focus-visible {
   height: auto;
 }
 
+.reader-scroll--snap .mushaf-page__num {
+  display: none;
+}
+
+.reader-scroll--snap .glyph-page {
+  inset: 1.5% 1.6%;
+}
+
 .reader-scroll__sheet {
   width: 100%;
   height: 100%;
