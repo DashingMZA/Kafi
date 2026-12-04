@@ -358,153 +358,68 @@ export function TasmiSheet({
           )}
           {mode === "memorization" || mode === "kuttab" ? (
             <>
-              {mode === "kuttab" && (
-                <div className="tasmi-sheet__section">
-                  {manzilDue.length > 0 && (
-                    <button
-                      type="button"
-                      className="tasmi-sheet__murajaah-cta"
-                      disabled={isBusy}
-                      onClick={() =>
-                        onStartMemorization(
-                          {
-                            surah: manzilDue[0].surah,
-                            fromAyah: manzilDue[0].fromAyah,
-                            toAyah: manzilDue[0].toAyah,
-                          },
-                          true,
-                          "murajaah",
-                        )
-                      }
-                    >
-                      <span>
-                        <span className="tasmi-sheet__murajaah-title">
-                          {tr(
-                            `Fase 1 · Muraja'ah Manzil (${manzilDue.length} jatuh tempo)`,
-                            `Phase 1 · Manzil Revision (${manzilDue.length} due)`,
-                          )}
-                        </span>
-                        <span className="tasmi-sheet__murajaah-sub">
-                          {`${surahByNum.get(manzilDue[0].surah)?.name ?? `Surah ${manzilDue[0].surah}`} ${manzilDue[0].fromAyah}–${manzilDue[0].toAyah} · ${tr("opsional sebelum hafalan baru", "optional before new memorization")}`}
-                        </span>
-                      </span>
-                      <span className="tasmi-sheet__murajaah-pill">{tr("Muraja'ah", "Review")}</span>
-                    </button>
-                  )}
-                  <p className="tasmi-sheet__option-scope">
-                    {tr(
-                      "Siklus Kuttab: Talaqqi (dengar qari) → Tikrar (ulang per ayat) → Rabt (sambung berantai) → Setoran Akhir. Setelah lulus, hafalan masuk Sabqi 7 hari.",
-                      "Kuttab cycle: Listen to reciter → Tikrar (repeat per ayah) → Rabt (chain cumulatively) → Final Sabaq. Passing saves it to your 7-day Sabqi.",
-                    )}
-                  </p>
-                  <div className="tasmi-sheet__inline">
-                    <span className="tasmi-sheet__label">{tr("Ulangan", "Repeats")}</span>
-                    <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Intensitas Tikrar dan Rabt", "Tikrar and Rabt intensity")}>
-                      {(
-                        [
-                          ["ringkas", tr("Ringkas", "Quick"), "1× / 1×"],
-                          ["standar", tr("Standar", "Standard"), "5× / 2×"],
-                          ["intensif", tr("Intensif", "Intensive"), "20× / 5×"],
-                        ] as const
-                      ).map(([id, label, counts]) => (
-                        <button
-                          key={id}
-                          type="button"
-                          role="radio"
-                          disabled={isBusy}
-                          aria-checked={kuttabPreset === id}
-                          className={`app-menu__seg ${kuttabPreset === id ? "app-menu__seg--active" : ""}`}
-                          title={tr(
-                            `${KUTTAB_PRESETS[id].tikrarCount}× tikrar per ayat, ${KUTTAB_PRESETS[id].rabtCount}× rabt sambung`,
-                            `${KUTTAB_PRESETS[id].tikrarCount}× repeat per ayah, ${KUTTAB_PRESETS[id].rabtCount}× chain`,
-                          )}
-                          onClick={() => setKuttabPreset(id)}
-                        >
-                          {label} ({counts})
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {reciters && reciters.length > 0 && onChangeReciter && (
-                    <div className="tasmi-sheet__inline">
-                      <span className="tasmi-sheet__label">{tr("Qari", "Reciter")}</span>
-                      <GlassSelect
-                        ariaLabel={tr("Pilih qari", "Choose reciter")}
-                        value={reciterId ?? reciters[0].id}
-                        disabled={isBusy}
-                        options={reciters.map((r) => ({ value: r.id, label: r.name }))}
-                        onChange={onChangeReciter}
-                      />
-                    </div>
-                  )}
-                  {onChangePlaybackSpeed && (
-                    <div className="tasmi-sheet__inline">
-                      <span className="tasmi-sheet__label">{tr("Kecepatan", "Speed")}</span>
-                      <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Kecepatan qari", "Reciter speed")}>
-                        {KUTTAB_SPEEDS.map((rate) => (
-                          <button
-                            key={rate}
-                            type="button"
-                            role="radio"
-                            disabled={isBusy}
-                            aria-checked={playbackSpeed === rate}
-                            className={`app-menu__seg ${playbackSpeed === rate ? "app-menu__seg--active" : ""}`}
-                            onClick={() => onChangePlaybackSpeed(rate)}
-                          >
-                            {rate}×
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={kuttabChain}
-                    disabled={isBusy}
-                    className="pb-switch"
-                    onClick={() => setKuttabChain((v) => !v)}
-                  >
-                    <span>
-                      {tr("Sambung berantai (Rabt)", "Cumulative chaining (Rabt)")}
-                      <small>
-                        {tr("Sambungkan ayat baru dari ayat awal (1 → 2 → 1–2 → …)", "Chain each new ayah from the start (1 → 2 → 1–2 → …)")}
-                      </small>
+              {mode === "kuttab" && manzilDue.length > 0 && (
+                <button
+                  type="button"
+                  className="tasmi-sheet__murajaah-cta"
+                  disabled={isBusy}
+                  onClick={() =>
+                    onStartMemorization(
+                      {
+                        surah: manzilDue[0].surah,
+                        fromAyah: manzilDue[0].fromAyah,
+                        toAyah: manzilDue[0].toAyah,
+                      },
+                      true,
+                      "murajaah",
+                    )
+                  }
+                >
+                  <span>
+                    <span className="tasmi-sheet__murajaah-title">
+                      {tr(
+                        `Muraja'ah dulu (${manzilDue.length} jatuh tempo)`,
+                        `Review Manzil first (${manzilDue.length} due)`,
+                      )}
                     </span>
-                    <span className={`app-menu__switch ${kuttabChain ? "app-menu__switch--on" : ""}`} aria-hidden="true" />
-                  </button>
-                  {manzilDue.length === 0 && sabqiCards.length > 0 && (
-                    <button
-                      type="button"
-                      className="tasmi-sheet__murajaah-cta"
-                      disabled={isBusy}
-                      onClick={() =>
-                        onStartMemorization(
-                          {
-                            surah: sabqiCards[0].surah,
-                            fromAyah: sabqiCards[0].fromAyah,
-                            toAyah: sabqiCards[0].toAyah,
-                          },
-                          true,
-                          "ziyadah",
-                        )
-                      }
-                    >
-                      <span>
-                        <span className="tasmi-sheet__murajaah-title">
-                          {tr(
-                            `Penguatan Sabqi (${sabqiCards.length} hafalan 7 hari terakhir)`,
-                            `Sabqi Consolidation (${sabqiCards.length} from last 7 days)`,
-                          )}
-                        </span>
-                        <span className="tasmi-sheet__murajaah-sub">
-                          {`${surahByNum.get(sabqiCards[0].surah)?.name ?? `Surah ${sabqiCards[0].surah}`} ${sabqiCards[0].fromAyah}–${sabqiCards[0].toAyah}`}
-                        </span>
-                      </span>
-                      <span className="tasmi-sheet__murajaah-pill">{tr("Ulangi", "Review")}</span>
-                    </button>
-                  )}
-                </div>
+                    <span className="tasmi-sheet__murajaah-sub">
+                      {`${surahByNum.get(manzilDue[0].surah)?.name ?? `Surah ${manzilDue[0].surah}`} ${manzilDue[0].fromAyah}–${manzilDue[0].toAyah} · ${tr("opsional", "optional")}`}
+                    </span>
+                  </span>
+                  <span className="tasmi-sheet__murajaah-pill">{tr("Mulai", "Start")}</span>
+                </button>
+              )}
+
+              {mode === "kuttab" && manzilDue.length === 0 && sabqiCards.length > 0 && (
+                <button
+                  type="button"
+                  className="tasmi-sheet__murajaah-cta"
+                  disabled={isBusy}
+                  onClick={() =>
+                    onStartMemorization(
+                      {
+                        surah: sabqiCards[0].surah,
+                        fromAyah: sabqiCards[0].fromAyah,
+                        toAyah: sabqiCards[0].toAyah,
+                      },
+                      true,
+                      "ziyadah",
+                    )
+                  }
+                >
+                  <span>
+                    <span className="tasmi-sheet__murajaah-title">
+                      {tr(
+                        `Ulangi hafalan 7 hari terakhir (${sabqiCards.length})`,
+                        `Reinforce last 7 days (${sabqiCards.length})`,
+                      )}
+                    </span>
+                    <span className="tasmi-sheet__murajaah-sub">
+                      {`${surahByNum.get(sabqiCards[0].surah)?.name ?? `Surah ${sabqiCards[0].surah}`} ${sabqiCards[0].fromAyah}–${sabqiCards[0].toAyah}`}
+                    </span>
+                  </span>
+                  <span className="tasmi-sheet__murajaah-pill">{tr("Ulangi", "Review")}</span>
+                </button>
               )}
 
               {mode === "memorization" && nextMurajaah && (
@@ -632,6 +547,93 @@ export function TasmiSheet({
                   </label>
                 </div>
               </div>
+
+              {mode === "kuttab" && (
+                <div className="tasmi-sheet__section">
+                  <span className="tasmi-sheet__label">{tr("Ritme hafalan", "Memorization pace")}</span>
+                  <div className="kuttab-presets" role="radiogroup" aria-label={tr("Ritme hafalan", "Memorization pace")}>
+                    {(
+                      [
+                        ["ringkas", tr("Ringkas", "Quick"), tr("1× ulang", "1× repeat")],
+                        ["standar", tr("Standar", "Standard"), tr("5× ulang", "5× repeat")],
+                        ["intensif", tr("Intensif", "Intensive"), tr("20× ulang", "20× repeat")],
+                      ] as const
+                    ).map(([id, label, sub]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        role="radio"
+                        disabled={isBusy}
+                        aria-checked={kuttabPreset === id}
+                        className={`kuttab-preset ${kuttabPreset === id ? "kuttab-preset--active" : ""}`}
+                        onClick={() => setKuttabPreset(id)}
+                      >
+                        <strong>{label}</strong>
+                        <span>{sub}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="tasmi-sheet__option-scope">
+                    {kuttabChain
+                      ? tr(
+                          `Dengar qari → ulang ${KUTTAB_PRESETS[kuttabPreset].tikrarCount}× per ayat → sambung ${KUTTAB_PRESETS[kuttabPreset].rabtCount}× → setor akhir.`,
+                          `Listen → repeat ${KUTTAB_PRESETS[kuttabPreset].tikrarCount}× per ayah → chain ${KUTTAB_PRESETS[kuttabPreset].rabtCount}× → final check.`,
+                        )
+                      : tr(
+                          `Dengar qari → ulang ${KUTTAB_PRESETS[kuttabPreset].tikrarCount}× per ayat → setor akhir.`,
+                          `Listen → repeat ${KUTTAB_PRESETS[kuttabPreset].tikrarCount}× per ayah → final check.`,
+                        )}
+                  </p>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={kuttabChain}
+                    disabled={isBusy}
+                    className="pb-switch"
+                    onClick={() => setKuttabChain((v) => !v)}
+                  >
+                    <span>
+                      {tr("Sambung berantai (Rabt)", "Cumulative chaining (Rabt)")}
+                      <small>
+                        {tr("Sambung dari ayat awal tiap selesai 1 ayat", "Chain from the first ayah after each new one")}
+                      </small>
+                    </span>
+                    <span className={`app-menu__switch ${kuttabChain ? "app-menu__switch--on" : ""}`} aria-hidden="true" />
+                  </button>
+                  {reciters && reciters.length > 0 && onChangeReciter && (
+                    <div className="tasmi-sheet__inline">
+                      <span className="tasmi-sheet__label">{tr("Qari", "Reciter")}</span>
+                      <GlassSelect
+                        ariaLabel={tr("Pilih qari", "Choose reciter")}
+                        value={reciterId ?? reciters[0].id}
+                        disabled={isBusy}
+                        options={reciters.map((r) => ({ value: r.id, label: r.name }))}
+                        onChange={onChangeReciter}
+                      />
+                    </div>
+                  )}
+                  {onChangePlaybackSpeed && (
+                    <div className="tasmi-sheet__inline">
+                      <span className="tasmi-sheet__label">{tr("Kecepatan qari", "Reciter speed")}</span>
+                      <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Kecepatan qari", "Reciter speed")}>
+                        {KUTTAB_SPEEDS.map((rate) => (
+                          <button
+                            key={rate}
+                            type="button"
+                            role="radio"
+                            disabled={isBusy}
+                            aria-checked={playbackSpeed === rate}
+                            className={`app-menu__seg ${playbackSpeed === rate ? "app-menu__seg--active" : ""}`}
+                            onClick={() => onChangePlaybackSpeed(rate)}
+                          >
+                            {rate}×
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="tasmi-sheet__inline">
                 <span className="tasmi-sheet__label">{tr("Sembunyikan ayat", "Hide ayahs")}</span>

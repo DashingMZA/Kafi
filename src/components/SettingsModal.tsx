@@ -189,6 +189,13 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z" />
     </Svg>
   ),
+  guide: (
+    <Svg>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.2 9.4a2.8 2.8 0 0 1 5.4.9c0 1.8-2.6 2.4-2.6 3.7" />
+      <path d="M12 17.2h.01" />
+    </Svg>
+  ),
 };
 
 function NavRow({
@@ -603,7 +610,7 @@ export function SettingsModal(props: SettingsModalProps) {
         onClick={openAndClose(onOpenHalaqah)}
       />
       <NavRow
-        icon={ICONS.info}
+        icon={ICONS.guide}
         title={tr("Panduan Tilawah & Hafalan", "Tilawah & Hifz guide")}
         sub={tr("Cara pakai Tilawah, Setor, dan siklus Kuttab", "How Tilawah, Recite, and the Kuttab cycle work")}
         onClick={openAndClose(onOpenGuide)}
