@@ -26,7 +26,7 @@ export function claimPlaybackSession(): void {
   setType("playback");
 }
 
-/** Before the microphone opens: let the browser pick record mode again. */
+/** Before the microphone opens: explicitly request play-and-record so iOS standalone PWA does not drop capture. */
 export function claimMicSession(): void {
-  setType("auto");
+  setType("play-and-record");
 }

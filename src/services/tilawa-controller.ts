@@ -10,6 +10,7 @@ import type {
 } from "@tilawa/core";
 import type { PreparedMicrophone } from "@tilawa/core/web";
 import type { PlatformAdapter } from "../platform/types";
+import { claimMicSession } from "../platform/audio-session";
 import type { DeclaredPassage } from "./tasmi-logic";
 import { loadGzippedOrtWasm } from "./ort-wasm";
 
@@ -59,9 +60,14 @@ function prepareWebMicrophone(): PreparedMicrophone | null {
     globalThis.AudioContext ??
     (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) return null;
+  // Lock iOS PWA audio session to play-and-record BEFORE creating AudioContext or requesting mic.
+  claimMicSession();
   const context = new AudioCtx();
   void context.resume().catch(() => {});
-  const stream = nav.mediaDevices.getUserMedia(WEB_MIC_CONSTRAINTS);
+  const stream = nav.mediaDevices.getUserMedia(WEB_MIC_CONSTRAINTS).then((s) => {
+    claimMicSession();
+    return s;
+  });
   stream.catch(() => {});
   let released = false;
   return {

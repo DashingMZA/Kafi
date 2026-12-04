@@ -8,6 +8,7 @@ import type {
   TajweedSession,
 } from "@quran-lab/tajweedformer";
 import type { DeclaredPassage } from "./tasmi-logic";
+import { claimMicSession } from "../platform/audio-session";
 import type { TilawaController } from "./tilawa-controller";
 import { buildExpected, createTajweedTracker, type AyahUnits, type TajweedTracker } from "./tajweed-tracker";
 import { ENGINE_HEADS } from "./quranlab-engine";
@@ -366,7 +367,9 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
       unsupported: ["wrong_word", "omitted_word", "added_word", "skipped_passage"],
     });
     try {
+      claimMicSession();
       session = await m.listen({ heads: ENGINE_HEADS, context: takeContext });
+      claimMicSession();
     } catch (err) {
       tracker = null;
       takeContext = null;
