@@ -4296,6 +4296,7 @@ textarea:focus-visible {
 
 .app-menu__segmented {
   display: flex;
+  align-items: center;
   gap: 2px;
   padding: 3px;
   border-radius: var(--radius-pill);
@@ -4306,13 +4307,18 @@ textarea:focus-visible {
 
 .app-menu__seg {
   flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 32px;
+  margin: 0;
   padding: 0 6px;
   border: none;
   border-radius: var(--radius-pill);
   background: transparent;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1;
   color: var(--text-secondary);
   white-space: nowrap;
   cursor: pointer;

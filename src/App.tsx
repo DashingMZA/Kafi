@@ -494,7 +494,8 @@ export function App({
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 2400);
+    const durationMs = Math.min(7500, Math.max(4000, 2600 + message.length * 45));
+    toastTimerRef.current = window.setTimeout(() => setToast(null), durationMs);
   }, []);
 
   const trApp = useCallback(

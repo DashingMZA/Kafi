@@ -118,12 +118,20 @@ export function NavPalette({
 
   useEffect(() => stopVoiceSearch, [stopVoiceSearch]);
 
+  const surahByNumber = useMemo(() => {
+    const map = new Map<number, Catalog["surahs"][number]>();
+    for (const s of catalog.surahs) map.set(s.number, s);
+    return map;
+  }, [catalog.surahs]);
+
   const handleToggleVoiceSearch = useCallback(async () => {
     if (!tilawaController) return;
     if (voiceState !== "idle") {
       stopVoiceSearch();
       return;
     }
+    // Dismiss iOS software keyboard before claiming the audio session so iOS PWA does not drop the mic.
+    inputRef.current?.blur();
     onBeforeVoiceSearch?.();
     claimMicSession();
     tilawaController.prepareMic?.();
@@ -147,6 +155,21 @@ export function NavPalette({
       if (abort.signal.aborted) return;
 
       voiceActiveRef.current = true;
+      await tilawaController.startFree((event: EngineEvent) => {
+        if (abort.signal.aborted || !voiceActiveRef.current) return;
+        if (event.type === "position" && event.observed[0]) {
+          const { surah, ayah } = event.observed[0].word;
+          if (event.state === "locked") {
+            stopVoiceSearch();
+            onJumpToAyah(`${surah}:${ayah}`, { fromVoice: true });
+            onClose();
+          } else {
+            const sName = surahByNumber.get(surah)?.name ?? `Surah ${surah}`;
+            setVoiceStatus(tr(`Mengenali ${sName} : ${ayah}…`, `Hearing ${sName} : ${ayah}…`));
+          }
+        }
+      });
+      if (abort.signal.aborted || !voiceActiveRef.current) return;
       setVoiceState("listening");
       setVoiceStatus(
         tr(
@@ -154,16 +177,6 @@ export function NavPalette({
           "Recite part of an ayah… jumps automatically once recognized",
         ),
       );
-
-      await tilawaController.startFree((event: EngineEvent) => {
-        if (abort.signal.aborted || !voiceActiveRef.current) return;
-        if (event.type === "position" && event.state === "locked" && event.observed[0]) {
-          const { surah, ayah } = event.observed[0].word;
-          stopVoiceSearch();
-          onJumpToAyah(`${surah}:${ayah}`, { fromVoice: true });
-          onClose();
-        }
-      });
     } catch (err) {
       if (!abort.signal.aborted) {
         setVoiceError(
@@ -174,13 +187,7 @@ export function NavPalette({
       }
       stopVoiceSearch();
     }
-  }, [tilawaController, onBeforeVoiceSearch, voiceState, stopVoiceSearch, onJumpToAyah, onClose, tr]);
-
-  const surahByNumber = useMemo(() => {
-    const map = new Map<number, Catalog["surahs"][number]>();
-    for (const s of catalog.surahs) map.set(s.number, s);
-    return map;
-  }, [catalog.surahs]);
+  }, [tilawaController, onBeforeVoiceSearch, voiceState, stopVoiceSearch, onJumpToAyah, onClose, surahByNumber, tr]);
 
   useEffect(() => {
     if (!open) return;
