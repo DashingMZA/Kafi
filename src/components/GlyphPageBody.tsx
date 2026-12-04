@@ -58,7 +58,7 @@ export function GlyphPageBody({
   blurLevel = "full",
   revealedSet,
   mistakeAyahs,
-  wordTranslation = true,
+  wordTranslation = false,
   onSelectAyah,
   onPeekAyah,
 }: GlyphPageBodyProps) {
@@ -285,18 +285,25 @@ export function GlyphPageBody({
           onPeekAyah(ayah);
           return;
         }
-        // Touch: a tap shows a word's meaning when word mode is on, and otherwise falls through to
-        // the page, which toggles focus mode. The ayah menu opens on a hold (see useLongPress).
+        // Touch: single tap opens the ayah menu (and mistake notes on marked words). When word
+        // translation is on, tapping an unmarked word shows its meaning instead; long-press still
+        // opens the ayah menu. Tapping empty margin falls through to toggle focus mode.
+        const hasMistake = Boolean(ayah && mistakeAyahs?.has(ayah));
         if (pointerTypeRef.current !== "mouse") {
           if (tip?.touch) {
             event.stopPropagation();
             setTip(null);
             if (tip.word === wordKey) return;
           }
-          if (wordTranslation && el && wordKey && code && words?.has(code)) {
+          if (!hasMistake && wordTranslation && el && wordKey && code && words?.has(code)) {
             event.stopPropagation();
             setHoveredWord(wordKey);
             setTip({ code, rect: el.getBoundingClientRect(), word: wordKey, touch: true });
+            return;
+          }
+          if (el) {
+            event.stopPropagation();
+            selectFromElement(el);
           }
           return;
         }

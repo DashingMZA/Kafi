@@ -51,7 +51,7 @@ export const DEFAULT_USER_DATA: UserData = {
     tafsirId: "equran-id",
     hifzBlur: false,
     hifzBlurLevel: "full",
-    wordTranslation: true,
+    wordTranslation: false,
     wordAudioHighlight: true,
     tasmiReadAlong: true,
     tasmiEngine: "tilawa",

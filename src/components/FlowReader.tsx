@@ -291,7 +291,7 @@ export function FlowReader({
   blurLevel = "full",
   revealedSet,
   mistakeAyahs,
-  wordTranslation = true,
+  wordTranslation = false,
   isModalOpen,
   glyphLoader,
   quranApi,
@@ -876,6 +876,7 @@ export function FlowReader({
             return;
           }
 
+          const hasMistake = Boolean(ayah && mistakeAyahs?.has(ayah));
           if (pointerTypeRef.current !== "mouse") {
             const wordEl = target?.closest<HTMLElement>("[data-word]");
             const wordKey = wordEl?.dataset.word ?? null;
@@ -886,10 +887,23 @@ export function FlowReader({
               setTip(null);
               if (tip.word === wordKey) return;
             }
-            if (wordTranslation && wordEl && wordKey && code && Number.isFinite(pageNum) && wordMap[pageNum]?.has(code)) {
+            if (
+              !hasMistake &&
+              wordTranslation &&
+              wordEl &&
+              wordKey &&
+              code &&
+              Number.isFinite(pageNum) &&
+              wordMap[pageNum]?.has(code)
+            ) {
               event.stopPropagation();
               setHoveredWord(wordKey);
               setTip({ page: pageNum, code, rect: wordEl.getBoundingClientRect(), word: wordKey, touch: true });
+              return;
+            }
+            if (ayahEl) {
+              event.stopPropagation();
+              selectFromElement(ayahEl);
               return;
             }
             (onTapPage ?? onClearSelection)();

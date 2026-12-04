@@ -1140,8 +1140,18 @@ export function App({
   );
 
   const handleToggleTalaqqi = useCallback(
-    (enabled: boolean) => audioController.setTalaqqi(enabled),
-    [audioController],
+    (enabled: boolean) => {
+      audioController.setTalaqqi(enabled);
+      if (enabled) {
+        showToast(
+          trApp(
+            "Talaqqi aktif — audio jeda otomatis tiap ayat untuk menirukan",
+            "Talaqqi on — audio pauses after each ayah for you to repeat",
+          ),
+        );
+      }
+    },
+    [audioController, showToast, trApp],
   );
 
   // Talaqqi turns: the Tasmi' engine listens to each pause, for that ayah only.
@@ -1248,7 +1258,43 @@ export function App({
     const next = !userData.settings.hifzBlur;
     setRevealedSet(new Set());
     persistUser(userStore.updateSettings({ hifzBlur: next }));
-  }, [userData.settings.hifzBlur, userStore, persistUser]);
+    if (next) {
+      showToast(
+        trApp(
+          "Ayat disembunyikan — ketuk ayat untuk mengintip",
+          "Ayahs hidden — tap an ayah to peek",
+        ),
+      );
+    }
+  }, [userData.settings.hifzBlur, userStore, persistUser, showToast, trApp]);
+
+  const handleToggleWordTranslation = useCallback(() => {
+    const next = !userData.settings.wordTranslation;
+    persistUser(userStore.updateSettings({ wordTranslation: next }));
+    if (next) {
+      showToast(
+        trApp(
+          "Arti per kata aktif — ketuk kata untuk artinya, tekan lama untuk menu ayat",
+          "Word translation on — tap a word for its meaning, hold for ayah menu",
+        ),
+      );
+    }
+  }, [userData.settings.wordTranslation, userStore, persistUser, showToast, trApp]);
+
+  const handleToggleFocusMode = useCallback(() => {
+    setFocusMode((prev) => {
+      const next = !prev;
+      if (next) {
+        showToast(
+          trApp(
+            "Mode fokus — ketuk area kosong untuk kembali",
+            "Focus mode — tap empty space to return",
+          ),
+        );
+      }
+      return next;
+    });
+  }, [showToast, trApp]);
 
   const handleToggleBookmark = useCallback(
     (ayah: AyahKey) => {
@@ -1959,7 +2005,13 @@ export function App({
       }
       const ayahs = span?.count ?? 0;
       const marks = finalState.confirmedMistakes.length;
-      const marked = marks > 0 ? trApp(` · ${marks} kata ditandai`, ` · ${marks} ${marks === 1 ? "word" : "words"} marked`) : "";
+      const marked =
+        marks > 0
+          ? trApp(
+              ` · ${marks} kata ditandai — ketuk kata merah untuk lihat catatan`,
+              ` · ${marks} ${marks === 1 ? "word" : "words"} marked — tap a red word to view notes`,
+            )
+          : "";
       showToast(
         (ayahs > 0
           ? trApp(`Tilawah selesai · ${ayahs} ayat`, `Tilawah finished · ${ayahs} ${ayahs === 1 ? "ayah" : "ayahs"}`)
@@ -2890,10 +2942,8 @@ export function App({
           }
         }}
         onChangeHifzBlurLevel={handleChangeHifzBlurLevel}
-        onToggleFocusMode={() => setFocusMode((prev) => !prev)}
-        onToggleWordTranslation={() =>
-          persistUser(userStore.updateSettings({ wordTranslation: !userData.settings.wordTranslation }))
-        }
+        onToggleFocusMode={handleToggleFocusMode}
+        onToggleWordTranslation={handleToggleWordTranslation}
         letterStyle={uses1441Letters ? "1441" : "1405"}
         onChangeLetterStyle={(letterStyle) =>
           persistUser(
@@ -3046,7 +3096,7 @@ export function App({
           onPeekAyah={handlePeekAyah}
           onClearSelection={() => setSelected(null)}
           onTapPage={handleTapPage}
-          onToggleFocus={() => setFocusMode((prev) => !prev)}
+          onToggleFocus={handleToggleFocusMode}
           onTogglePalette={() => {
             if (tasmiSheetOpen || tilawahSheetOpen || summaryModal.open) return;
             setPaletteTab("search");
@@ -3078,7 +3128,7 @@ export function App({
           onPeekAyah={handlePeekAyah}
           onClearSelection={() => setSelected(null)}
           onTapPage={handleTapPage}
-          onToggleFocus={() => setFocusMode((prev) => !prev)}
+          onToggleFocus={handleToggleFocusMode}
           onTogglePalette={() => {
             if (tasmiSheetOpen || tilawahSheetOpen || summaryModal.open) return;
             setPaletteTab("search");
@@ -3113,7 +3163,7 @@ export function App({
           onPeekAyah={handlePeekAyah}
           onClearSelection={() => setSelected(null)}
           onTapPage={handleTapPage}
-          onToggleFocus={() => setFocusMode((prev) => !prev)}
+          onToggleFocus={handleToggleFocusMode}
           onTogglePalette={() => {
             if (tasmiSheetOpen || tilawahSheetOpen || summaryModal.open) return;
             setPaletteTab("search");
@@ -3794,9 +3844,7 @@ export function App({
           }
         }}
         onChangeHifzBlurLevel={handleChangeHifzBlurLevel}
-        onToggleWordTranslation={() =>
-          persistUser(userStore.updateSettings({ wordTranslation: !userData.settings.wordTranslation }))
-        }
+        onToggleWordTranslation={handleToggleWordTranslation}
         onToggleTajweed={() =>
           persistUser(
             userStore.updateSettings(

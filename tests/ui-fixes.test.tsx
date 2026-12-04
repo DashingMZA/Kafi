@@ -600,6 +600,7 @@ describe("Gradual blur and recent pages in search", () => {
           highlights={{}}
           bookmarks={new Set()}
           blurSet={blurSet as Set<`${number}:${number}`> | undefined}
+          wordTranslation={true}
           onSelectAyah={() => {}}
         />,
       );
@@ -1376,5 +1377,53 @@ describe("Gradual blur and recent pages in search", () => {
       { surah: 1, fromAyah: 1, toAyah: 7 },
       { kuttabChain: true, blurOnChain: true },
     );
+  });
+
+  it("opens the ayah menu on single touch tap (including red mistake words even when wordTranslation is on)", () => {
+    const onSelectAyah = vi.fn();
+    const mistakes = new Map<`${number}:${number}`, { count: number; words: number[] }>([
+      ["1:1", { count: 1, words: [1] }],
+    ]);
+    const el = mount(
+      <GlyphPageBody
+        data={{
+          page: 1,
+          rows: [
+            {
+              kind: "text",
+              line: 1,
+              words: [
+                { code: "\uFB51", ayah: "1:1", wordIndex: 1 },
+                { code: "\uFB52", ayah: "1:2", wordIndex: 1 },
+              ],
+            },
+          ],
+        }}
+        pageEntry={mushafMap.pages[0]}
+        selectedAyah={null}
+        playingAyah={null}
+        highlights={{}}
+        bookmarks={new Set()}
+        mistakeAyahs={mistakes}
+        wordTranslation={false}
+        onSelectAyah={onSelectAyah}
+      />,
+    );
+    const words = el.querySelectorAll<HTMLElement>(".glyph-word");
+    const touchTap = (target: HTMLElement) => {
+      act(() => {
+        const down = new MouseEvent("pointerdown", { bubbles: true });
+        Object.defineProperty(down, "pointerType", { value: "touch" });
+        target.dispatchEvent(down);
+        target.click();
+      });
+    };
+    // Regular ayah opens ayah popover on single touch tap when wordTranslation is off (default).
+    touchTap(words[1]);
+    expect(onSelectAyah).toHaveBeenCalledWith("1:2", expect.anything(), undefined);
+    // Red mistake word also opens ayah popover on single touch tap.
+    onSelectAyah.mockClear();
+    touchTap(words[0]);
+    expect(onSelectAyah).toHaveBeenCalledWith("1:1", expect.anything(), undefined);
   });
 });

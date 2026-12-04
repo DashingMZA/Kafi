@@ -267,8 +267,6 @@ export function MushafPage({
                     onPeekAyah(ayahKey);
                     return;
                   }
-                  // A touch tap falls through to the page, which toggles focus mode.
-                  if (pointerTypeRef.current !== "mouse") return;
                   event.stopPropagation();
                   onSelectAyah(ayahKey, event.currentTarget.getBoundingClientRect());
                 }}
