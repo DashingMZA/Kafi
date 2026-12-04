@@ -27,8 +27,18 @@ const STEPS_ID: Step[] = [
     body: "Ketuk Hafalan. Surah dan ayat di halaman yang sedang terbuka sudah terpilih, tinggal atur rentangnya.",
     points: [
       "Setor: setor hafalan dari ayat ke ayat",
-      "Kuttab: dengar qari, ulangi ayat, lalu sambung dari ayat awal sampai hafal penuh",
+      "Kuttab: bimbingan menghafal bertahap dari nol sampai lancar",
       "Uji Acak: Kafi membacakan potongan ayat, kamu melanjutkan",
+    ],
+  },
+  {
+    title: "Cara kerja Siklus Kuttab",
+    body: "Mode Kuttab meniru pola menghafal di halaqah agar hafalan baru cepat menempel dan hafalan lama tidak lupa. Kamu bisa pilih intensitas ulangan (Ringkas, Standar, atau Intensif).",
+    points: [
+      "1. Manzil (pemanasan): muraja'ah hafalan lama yang jatuh tempo sebelum menambah hafalan baru (opsional)",
+      "2. Talaqqi, Tikrar & Rabt: dengar qari, ulangi tiap ayat sambil melihat mushaf (Tikrar), lalu sambung berantai dari ayat awal tanpa melihat (Rabt)",
+      "3. Setoran Akhir (Sabaq): baca penuh rentang hari ini tanpa melihat. Jika ada yang salah, ulangi ayat yang ditandai lalu setor lagi",
+      "4. Sabqi (7 hari terakhir): setelah Setoran Akhir lulus bersih, hafalan otomatis masuk jadwal Sabqi dan kamu diajak menguatkan hafalan 7 hari terakhir",
     ],
   },
   {
@@ -63,8 +73,18 @@ const STEPS_EN: Step[] = [
     body: "Tap Hifz. The surah and ayahs on your open page are already selected, just adjust the range.",
     points: [
       "Recite: recite your passage from memory ayah by ayah",
-      "Kuttab: listen to a reciter, repeat each ayah, then chain from the start until memorized",
+      "Kuttab: guided step-by-step memorization from scratch until fluent",
       "Random: Kafi plays a prompt ayah, and you continue",
+    ],
+  },
+  {
+    title: "How the Kuttab Cycle works",
+    body: "Kuttab follows the classic halaqah rhythm so new verses stick while older memorization stays fresh. Pick your repeat pace (Quick, Standard, or Intensive).",
+    points: [
+      "1. Manzil (warm-up): review older due memorization before starting new ayahs (optional)",
+      "2. Talaqqi, Tikrar & Rabt: listen to the reciter, repeat each ayah while looking at the mushaf (Tikrar), then chain from the first ayah from memory (Rabt)",
+      "3. Final Sabaq: recite today's full passage from memory. If any word is flagged, drill those ayahs and try again",
+      "4. Sabqi (last 7 days): once Final Sabaq passes cleanly, it is saved to your Sabqi schedule and you can reinforce other passages from the last 7 days",
     ],
   },
   {

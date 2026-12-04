@@ -95,7 +95,7 @@ import { AudioDock } from "./components/AudioDock";
 import { TalaqqiReportModal, TalaqqiResultCard } from "./components/TalaqqiReport";
 import { useTalaqqiCheck } from "./state/useTalaqqiCheck";
 import { TodayStrip, dismissTodayStrip, todayStripDismissed } from "./components/TodayStrip";
-import { getDueMurajaahCards, scheduleAdvancedBySession } from "./services/murajaah-srs";
+import { getDueMurajaahCards, murajaahCardId, scheduleAdvancedBySession } from "./services/murajaah-srs";
 import { AudioDownloadsPanel, type DownloadsTab } from "./components/AudioDownloadsPanel";
 import { TasmiLauncher } from "./components/TasmiLauncher";
 import { TilawahHistoryModal } from "./components/TilawahHistoryModal";
@@ -128,6 +128,7 @@ import {
   createKuttabSession,
   currentKuttabStep,
   repeatKuttabStep,
+  skipKuttabStep,
   type KuttabSession,
 } from "./services/kuttab-logic";
 import { StudyDrawer } from "./components/StudyDrawer";
@@ -359,6 +360,8 @@ export function App({
       toAyah: step.passage.toAyah,
       stepNumber: step.stepNumber,
       totalSteps: step.totalSteps,
+      repeatDone: kuttabSession.repeatDone,
+      repeatTarget: step.repeatTarget,
     };
   }, [kuttabSession]);
   const [syncOpen, setSyncOpen] = useState(false);
@@ -1944,6 +1947,7 @@ export function App({
     if (endedKuttab) {
       const onLastStep = endedKuttab.index >= endedKuttab.steps.length - 1;
       if (onLastStep && finalState && finalState.recitedWords.size > 0) {
+        const peekedList = Array.from(tasmiPeekedAyahsRef.current);
         const record: TasmiSessionRecord = {
           id: `tasmi-${Date.now()}`,
           startedAt: new Date(tasmiStartedAtRef.current || Date.now()).toISOString(),
@@ -1954,9 +1958,33 @@ export function App({
           mistakes: finalState.confirmedMistakes,
           recitedAyahs: countRecitedAyahs(finalState),
           recitedWords: finalState.recitedWords.size,
+          ...(peekedList.length > 0 ? { peekedAyahs: peekedList } : {}),
           kind: "ziyadah",
         };
         persistUser(userStore.addTasmiHistory(record));
+        // Clean final setoran commits directly to Sabqi (7-day consolidation schedule).
+        if (finalState.confirmedMistakes.length === 0 && peekedList.length === 0) {
+          const cardId = murajaahCardId(
+            endedKuttab.passage.surah,
+            endedKuttab.passage.fromAyah,
+            endedKuttab.passage.toAyah,
+          );
+          const existingCard = (userDataRef.current.murajaahCards ?? []).find((c) => c.id === cardId);
+          if (existingCard) {
+            persistUser(userStore.markMurajaahReviewed(cardId));
+          } else {
+            persistUser(
+              userStore.addMurajaahCard({
+                surah: endedKuttab.passage.surah,
+                fromAyah: endedKuttab.passage.fromAyah,
+                toAyah: endedKuttab.passage.toAyah,
+                kind: "ziyadah",
+                intervalDays: 1,
+                dueAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+              }),
+            );
+          }
+        }
         clearModalReturn();
         setSummaryModal({ open: true, tab: "progress", summaryOnly: true, record });
       } else {
@@ -2139,14 +2167,24 @@ export function App({
           return;
         }
 
-        // `repeat` or `chain`: listen to learner's voice via the memorization engine
+        // `repeat` (Tikrar), `chain` (Rabt), or `sabaq` (Setoran Akhir): listen via memorization engine
+        const repSuffix =
+          step.repeatTarget > 1 ? ` (${session.repeatDone + 1}/${step.repeatTarget})` : "";
         showToast(
           step.phase === "repeat"
-            ? trApp(`Sekarang tirukan ayat ${step.currentAyah}`, `Now repeat ayah ${step.currentAyah}`)
-            : trApp(
-                `Sambung hafalan ayat ${step.passage.fromAyah}–${step.passage.toAyah}`,
-                `Now chain ayahs ${step.passage.fromAyah}–${step.passage.toAyah} from memory`,
-              ),
+            ? trApp(
+                `Tikrar ayat ${step.currentAyah}${repSuffix}`,
+                `Repeat ayah ${step.currentAyah}${repSuffix}`,
+              )
+            : step.phase === "chain"
+              ? trApp(
+                  `Rabt sambung ${step.passage.fromAyah}–${step.passage.toAyah}${repSuffix}`,
+                  `Chain ayahs ${step.passage.fromAyah}–${step.passage.toAyah}${repSuffix}`,
+                )
+              : trApp(
+                  `Setoran Akhir ${step.passage.fromAyah}–${step.passage.toAyah} tanpa melihat`,
+                  `Final Sabaq ${step.passage.fromAyah}–${step.passage.toAyah} from memory`,
+                ),
         );
         claimMicSession();
         const onEvent = (event: EngineEvent) => {
@@ -2160,12 +2198,28 @@ export function App({
             kuttabStepTimerRef.current = window.setTimeout(() => {
               kuttabStepTimerRef.current = null;
               if (!mountedRef.current || seq !== randomRoundSeqRef.current) return;
+              if (
+                step.phase === "sabaq" &&
+                (next.confirmedMistakes.length > 0 || tasmiPeekedAyahsRef.current.size > 0)
+              ) {
+                showToast(
+                  trApp(
+                    "Setoran Akhir ada catatan — ulangi ayat yang salah lalu setor lagi",
+                    "Final Sabaq had notes — drill the flagged ayahs and try again",
+                  ),
+                );
+                void handleStopTasmiRef.current();
+                return;
+              }
               const nextSession = advanceKuttabSession(session);
               if (nextSession) {
                 void runKuttabStep(nextSession);
               } else {
                 showToast(
-                  trApp("Alhamdulillah, sesi Kuttab selesai!", "Alhamdulillah, Kuttab session complete!"),
+                  trApp(
+                    "Alhamdulillah, Setoran Akhir lulus dan tersimpan ke Sabqi!",
+                    "Alhamdulillah, Final Sabaq passed and saved to Sabqi!",
+                  ),
                 );
                 void handleStopTasmiRef.current();
               }
@@ -2208,7 +2262,16 @@ export function App({
   );
 
   const handleStartKuttab = useCallback(
-    (passage: DeclaredPassage, options: { kuttabChain: boolean; blurOnChain: boolean }) => {
+    (
+      passage: DeclaredPassage,
+      options: {
+        kuttabChain: boolean;
+        blurOnChain: boolean;
+        tikrarCount: number;
+        rabtCount: number;
+        includeSabaq: boolean;
+      },
+    ) => {
       clearModalReturn();
       unlockPromptAudio();
       const session = createKuttabSession(passage, options);
@@ -2219,7 +2282,7 @@ export function App({
 
   const handleKuttabSkipListen = useCallback(() => {
     if (!kuttabSession) return;
-    const next = advanceKuttabSession(kuttabSession);
+    const next = skipKuttabStep(kuttabSession);
     if (next) void runKuttabStep(next);
   }, [kuttabSession, runKuttabStep]);
 
@@ -2230,7 +2293,7 @@ export function App({
 
   const handleKuttabNext = useCallback(() => {
     if (!kuttabSession) return;
-    const next = advanceKuttabSession(kuttabSession);
+    const next = skipKuttabStep(kuttabSession);
     if (next) {
       void runKuttabStep(next);
     } else {
@@ -3853,6 +3916,7 @@ export function App({
           )
         }
         onOpenTilawahHistory={() => openChildFrom("settings", () => setTilawahHistoryOpen(true))}
+        onOpenGuide={() => openChildFrom("settings", () => setTasmiGuideOpen(true))}
         onOpenProgress={() =>
           openChildFrom("settings", () => {
             void ensureWordLookup();

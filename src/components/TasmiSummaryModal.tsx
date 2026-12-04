@@ -18,7 +18,7 @@ import {
   toLocalDateKey,
   type HafalanStatus,
 } from "../services/hafalan-stats";
-import { extractDrillAyahs, formatDueLabel, murajaahCardId } from "../services/murajaah-srs";
+import { extractDrillAyahs, formatDueLabel, getSabqiCards, murajaahCardId } from "../services/murajaah-srs";
 import {
   ERROR_CLASS_LABELS,
   ERROR_CLASS_LABELS_EN,
@@ -407,6 +407,31 @@ export function TasmiSummaryModal({
             )}
           </button>
         )}
+
+        {drillAyahs.length === 0 && targetRecord.kind === "ziyadah" && onStartMurajaahCard && (() => {
+          const currentCardId = murajaahCardId(targetRecord.surah, targetRecord.fromAyah, targetRecord.toAyah);
+          const activeCards = murajaahCards.filter((c) => !archivedMurajaahIds?.has(c.id));
+          const sabqiNext = getSabqiCards(activeCards, Date.now(), 7, currentCardId)[0];
+          if (!sabqiNext) return null;
+          const sabqiSurah = surahByNum.get(sabqiNext.surah)?.name ?? `Surah ${sabqiNext.surah}`;
+          return (
+            <button
+              type="button"
+              className="tasmi-sheet__murajaah-cta"
+              onClick={() => onStartMurajaahCard(sabqiNext)}
+            >
+              <span>
+                <span className="tasmi-sheet__murajaah-title">
+                  {tr("Fase 4 · Penguatan Sabqi (7 hari terakhir)", "Phase 4 · Sabqi Consolidation (last 7 days)")}
+                </span>
+                <span className="tasmi-sheet__murajaah-sub">
+                  {`${sabqiSurah} ${sabqiNext.fromAyah}–${sabqiNext.toAyah}`}
+                </span>
+              </span>
+              <span className="tasmi-sheet__murajaah-pill">{tr("Ulangi", "Review")}</span>
+            </button>
+          );
+        })()}
 
         {halaqahs.length > 0 && onSubmitToHalaqah && (
           <div className="halaqah-submit-row">

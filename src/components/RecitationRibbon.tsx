@@ -25,6 +25,8 @@ export interface KuttabRibbonInfo {
   toAyah: number;
   stepNumber: number;
   totalSteps: number;
+  repeatDone: number;
+  repeatTarget: number;
 }
 
 export interface RecitationRibbonProps {
@@ -111,18 +113,23 @@ export function RecitationRibbon({
                 : kuttab
                   ? kuttab.phase === "listen"
                     ? tr(
-                        `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Dengarkan ayat ${kuttab.toAyah}…`,
+                        `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Talaqqi ayat ${kuttab.toAyah}…`,
                         `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Listen to ayah ${kuttab.toAyah}…`,
                       )
                     : kuttab.phase === "repeat"
                       ? tr(
-                          `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Tirukan ayat ${kuttab.toAyah}`,
-                          `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Repeat ayah ${kuttab.toAyah}`,
+                          `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Tikrar ayat ${kuttab.toAyah}${kuttab.repeatTarget > 1 ? ` (${kuttab.repeatDone + 1}/${kuttab.repeatTarget})` : ""}`,
+                          `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Repeat ayah ${kuttab.toAyah}${kuttab.repeatTarget > 1 ? ` (${kuttab.repeatDone + 1}/${kuttab.repeatTarget})` : ""}`,
                         )
-                      : tr(
-                          `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Sambung ${kuttab.fromAyah}–${kuttab.toAyah}`,
-                          `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Chain ${kuttab.fromAyah}–${kuttab.toAyah}`,
-                        )
+                      : kuttab.phase === "chain"
+                        ? tr(
+                            `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Rabt ${kuttab.fromAyah}–${kuttab.toAyah}${kuttab.repeatTarget > 1 ? ` (${kuttab.repeatDone + 1}/${kuttab.repeatTarget})` : ""}`,
+                            `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Chain ${kuttab.fromAyah}–${kuttab.toAyah}${kuttab.repeatTarget > 1 ? ` (${kuttab.repeatDone + 1}/${kuttab.repeatTarget})` : ""}`,
+                          )
+                        : tr(
+                            `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Setoran Akhir ${kuttab.fromAyah}–${kuttab.toAyah}`,
+                            `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Final Sabaq ${kuttab.fromAyah}–${kuttab.toAyah}`,
+                          )
                   : errorDrill
                     ? errorDrill.phase === "listen"
                       ? tr(

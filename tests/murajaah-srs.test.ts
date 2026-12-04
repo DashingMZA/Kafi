@@ -5,7 +5,9 @@ import {
   backfillMurajaahCards,
   extractDrillAyahs,
   getDueMurajaahCards,
+  getManzilDueCards,
   getNextMurajaahTarget,
+  getSabqiCards,
   scheduleMurajaahReview,
 } from "../src/services/murajaah-srs";
 import { createUserStore } from "../src/services/user-store";
@@ -137,5 +139,29 @@ describe("murajaah-srs", () => {
     const deleted = await store.deleteMurajaahCard(id);
     expect(deleted.murajaahCards).toHaveLength(0);
     expect(deleted.deletedMurajaahIds).toContain(id);
+  });
+
+  it("separates recent 7-day Sabqi cards from due older Manzil cards", () => {
+    const now = Date.parse("2026-11-26T12:00:00.000Z");
+    const recentSabqi = scheduleMurajaahReview(
+      undefined,
+      makeRecord({ surah: 112, fromAyah: 1, toAyah: 4, kind: "ziyadah" }),
+      now - 2 * DAY_MS,
+    );
+    const oldManzilDue = scheduleMurajaahReview(
+      undefined,
+      makeRecord({ surah: 78, fromAyah: 1, toAyah: 40, kind: "murajaah" }),
+      now - 10 * DAY_MS,
+    );
+    const oldManzilNotDue = scheduleMurajaahReview(
+      undefined,
+      makeRecord({ surah: 67, fromAyah: 1, toAyah: 30, kind: "murajaah" }),
+      now - 1000,
+    );
+
+    const all = [recentSabqi, oldManzilDue, oldManzilNotDue];
+    expect(getSabqiCards(all, now).map((c) => c.surah)).toEqual([67, 112]);
+    expect(getSabqiCards(all, now, 7, oldManzilNotDue.id).map((c) => c.surah)).toEqual([112]);
+    expect(getManzilDueCards(all, now).map((c) => c.surah)).toEqual([78]);
   });
 });

@@ -152,6 +152,41 @@ export function getNextMurajaahTarget(
   return [...cards].sort((a, b) => (Date.parse(a.dueAt) || 0) - (Date.parse(b.dueAt) || 0))[0];
 }
 
+/**
+ * Sabqi: recent memorizations from the last `windowDays` (default 7 days) still being consolidated.
+ * Excludes a specific card id when given (e.g. the passage just completed).
+ */
+export function getSabqiCards(
+  cards: readonly MurajaahCard[],
+  nowMs: number = Date.now(),
+  windowDays: number = 7,
+  excludeId?: string,
+): MurajaahCard[] {
+  const cutoff = nowMs - windowDays * DAY_MS;
+  return cards
+    .filter((c) => {
+      if (excludeId && c.id === excludeId) return false;
+      const reviewedMs = Date.parse(c.lastReviewedAt) || 0;
+      if (reviewedMs < cutoff) return false;
+      return c.kind === "ziyadah" || c.stabilityDays <= windowDays;
+    })
+    .sort((a, b) => (Date.parse(b.lastReviewedAt) || 0) - (Date.parse(a.lastReviewedAt) || 0));
+}
+
+/**
+ * Manzil: older memorized passages (`kind === "murajaah"`) that are currently due for revision
+ * before starting new memorization.
+ */
+export function getManzilDueCards(
+  cards: readonly MurajaahCard[],
+  nowMs: number = Date.now(),
+): MurajaahCard[] {
+  return getDueMurajaahCards(
+    cards.filter((c) => c.kind === "murajaah"),
+    nowMs,
+  );
+}
+
 export function formatDueLabel(
   dueAt: string,
   nowMs: number = Date.now(),

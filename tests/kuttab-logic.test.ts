@@ -4,7 +4,9 @@ import {
   buildKuttabSteps,
   createKuttabSession,
   currentKuttabStep,
+  KUTTAB_PRESETS,
   repeatKuttabStep,
+  skipKuttabStep,
 } from "../src/services/kuttab-logic";
 
 describe("kuttab-logic", () => {
@@ -79,5 +81,54 @@ describe("kuttab-logic", () => {
     expect(currentKuttabStep(sChain)?.phase).toBe("chain");
     const stayChain = repeatKuttabStep(sChain);
     expect(stayChain.index).toBe(4);
+  });
+
+  it("supports Tikrar/Rabt repetition counts, keeps Tikrar unblurred, and appends Sabaq", () => {
+    const session = createKuttabSession(
+      { surah: 112, fromAyah: 1, toAyah: 2 },
+      { kuttabChain: true, blurOnChain: true, tikrarCount: 3, rabtCount: 2, includeSabaq: true },
+    );
+    expect(session.steps.map((s) => `${s.phase}:${s.repeatTarget}`)).toEqual([
+      "listen:1",
+      "repeat:3",
+      "listen:1",
+      "repeat:3",
+      "chain:2",
+      "sabaq:1",
+    ]);
+    // Multi-rep Tikrar stays visible; Rabt and Sabaq blur
+    expect(session.steps[1].shouldBlur).toBe(false);
+    expect(session.steps[4].shouldBlur).toBe(true);
+    expect(session.steps[5].shouldBlur).toBe(true);
+
+    // Advance listen -> repeat (rep 0/3 -> 1/3 -> 2/3 -> next step)
+    let cur = advanceKuttabSession(session)!;
+    expect(cur.index).toBe(1);
+    expect(cur.repeatDone).toBe(0);
+    cur = advanceKuttabSession(cur)!;
+    expect(cur.index).toBe(1);
+    expect(cur.repeatDone).toBe(1);
+    // Mid-Tikrar repeat stays on repeat instead of jumping back to listen
+    expect(repeatKuttabStep(cur).index).toBe(1);
+    cur = advanceKuttabSession(cur)!;
+    expect(cur.index).toBe(1);
+    expect(cur.repeatDone).toBe(2);
+    cur = advanceKuttabSession(cur)!;
+    expect(cur.index).toBe(2);
+    expect(cur.repeatDone).toBe(0);
+
+    // skipKuttabStep jumps straight past remaining repetitions
+    const onRepeat2 = advanceKuttabSession(cur)!;
+    expect(onRepeat2.index).toBe(3);
+    const skipped = skipKuttabStep(onRepeat2)!;
+    expect(skipped.index).toBe(4);
+    expect(skipped.repeatDone).toBe(0);
+  });
+
+  it("exposes ringkas, standar, and intensif presets", () => {
+    expect(KUTTAB_PRESETS.ringkas.tikrarCount).toBe(1);
+    expect(KUTTAB_PRESETS.standar.tikrarCount).toBe(5);
+    expect(KUTTAB_PRESETS.intensif.tikrarCount).toBe(20);
+    expect(KUTTAB_PRESETS.intensif.rabtCount).toBe(5);
   });
 });

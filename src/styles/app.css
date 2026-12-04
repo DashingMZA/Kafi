@@ -2533,6 +2533,20 @@ textarea:focus-visible {
   color: var(--text-primary);
 }
 
+.tasmi-sheet__guide-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--glass-control-bg));
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.tasmi-sheet__guide-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 18%, var(--glass-control-bg));
+  color: var(--accent);
+}
+
 .tasmi-sheet__modes {
   display: flex;
   gap: 6px;

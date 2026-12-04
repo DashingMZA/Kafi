@@ -44,6 +44,7 @@ export interface SettingsModalProps {
   onToggleTajweed: () => void;
   onOpenProgress: () => void;
   onOpenTilawahHistory: () => void;
+  onOpenGuide: () => void;
   onOpenSchedule: () => void;
   onOpenQuiz: () => void;
   onOpenHalaqah: () => void;
@@ -263,6 +264,7 @@ export function SettingsModal(props: SettingsModalProps) {
     onToggleTajweed,
     onOpenProgress,
     onOpenTilawahHistory,
+    onOpenGuide,
     onOpenSchedule,
     onOpenQuiz,
     onOpenHalaqah,
@@ -599,6 +601,12 @@ export function SettingsModal(props: SettingsModalProps) {
         sub={tr("Grup setoran dengan kode, tanpa login", "Study circle with a code, no login")}
         status={halaqahConnected ? <span className="settings-row__status">{tr("Aktif", "Active")}</span> : undefined}
         onClick={openAndClose(onOpenHalaqah)}
+      />
+      <NavRow
+        icon={ICONS.info}
+        title={tr("Panduan Tilawah & Hafalan", "Tilawah & Hifz guide")}
+        sub={tr("Cara pakai Tilawah, Setor, dan siklus Kuttab", "How Tilawah, Recite, and the Kuttab cycle work")}
+        onClick={openAndClose(onOpenGuide)}
       />
     </div>
   );

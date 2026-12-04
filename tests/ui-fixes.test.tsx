@@ -1367,7 +1367,7 @@ describe("Gradual blur and recent pages in search", () => {
     act(() => {
       kuttabTab.click();
     });
-    expect(el.textContent).toContain("Metode Kuttab");
+    expect(el.textContent).toContain("Sambung berantai (Rabt)");
     const startBtn = el.querySelector(".tasmi-sheet__start-btn") as HTMLButtonElement;
     expect(startBtn.textContent).toContain("Mulai Kuttab");
     act(() => {
@@ -1375,7 +1375,7 @@ describe("Gradual blur and recent pages in search", () => {
     });
     expect(onStartKuttab).toHaveBeenCalledWith(
       { surah: 1, fromAyah: 1, toAyah: 7 },
-      { kuttabChain: true, blurOnChain: true },
+      { kuttabChain: true, blurOnChain: true, tikrarCount: 5, rabtCount: 2, includeSabaq: true },
     );
   });
 

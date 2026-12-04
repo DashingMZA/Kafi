@@ -17,8 +17,11 @@ import type {
 import {
   formatDueLabel,
   getDueMurajaahCards,
+  getManzilDueCards,
   getNextMurajaahTarget,
+  getSabqiCards,
 } from "../services/murajaah-srs";
+import { KUTTAB_PRESETS, type KuttabPresetId } from "../services/kuttab-logic";
 import {
   buildPageTasmiCandidates,
   type DeclaredPassage,
@@ -56,7 +59,13 @@ export interface TasmiSheetProps {
   ) => void;
   onStartKuttab?: (
     passage: DeclaredPassage,
-    options: { kuttabChain: boolean; blurOnChain: boolean },
+    options: {
+      kuttabChain: boolean;
+      blurOnChain: boolean;
+      tikrarCount: number;
+      rabtCount: number;
+      includeSabaq: boolean;
+    },
   ) => void;
   onStartRandom?: (pool: RandomPool, enableBlur: boolean) => void;
   reciters?: ReciterInfo[];
@@ -135,9 +144,12 @@ export function TasmiSheet({
 
   const dueMurajaah = useMemo(() => getDueMurajaahCards(murajaahCards), [murajaahCards]);
   const nextMurajaah = useMemo(() => getNextMurajaahTarget(murajaahCards), [murajaahCards]);
+  const manzilDue = useMemo(() => getManzilDueCards(murajaahCards), [murajaahCards]);
+  const sabqiCards = useMemo(() => getSabqiCards(murajaahCards), [murajaahCards]);
 
   const [mode, setMode] = useState<"memorization" | "kuttab" | "random">("memorization");
   const [kuttabChain, setKuttabChain] = useState<boolean>(true);
+  const [kuttabPreset, setKuttabPreset] = useState<KuttabPresetId>("standar");
   const [selectedSurah, setSelectedSurah] = useState<number>(1);
   const [fromAyah, setFromAyah] = useState<number>(1);
   const [toAyah, setToAyah] = useState<number>(7);
@@ -272,11 +284,16 @@ export function TasmiSheet({
             </button>
             <button
               type="button"
-              className="tasmi-sheet__history-btn"
+              className="tasmi-sheet__history-btn tasmi-sheet__guide-btn"
               onClick={onOpenGuide}
               disabled={isBusy}
             >
-              {tr("Panduan", "Guide")}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                <path d="M12 17h.01" />
+              </svg>
+              <span>{tr("Panduan", "Guide")}</span>
             </button>
           </div>
         </div>
@@ -343,12 +360,71 @@ export function TasmiSheet({
             <>
               {mode === "kuttab" && (
                 <div className="tasmi-sheet__section">
+                  {manzilDue.length > 0 && (
+                    <button
+                      type="button"
+                      className="tasmi-sheet__murajaah-cta"
+                      disabled={isBusy}
+                      onClick={() =>
+                        onStartMemorization(
+                          {
+                            surah: manzilDue[0].surah,
+                            fromAyah: manzilDue[0].fromAyah,
+                            toAyah: manzilDue[0].toAyah,
+                          },
+                          true,
+                          "murajaah",
+                        )
+                      }
+                    >
+                      <span>
+                        <span className="tasmi-sheet__murajaah-title">
+                          {tr(
+                            `Fase 1 · Muraja'ah Manzil (${manzilDue.length} jatuh tempo)`,
+                            `Phase 1 · Manzil Revision (${manzilDue.length} due)`,
+                          )}
+                        </span>
+                        <span className="tasmi-sheet__murajaah-sub">
+                          {`${surahByNum.get(manzilDue[0].surah)?.name ?? `Surah ${manzilDue[0].surah}`} ${manzilDue[0].fromAyah}–${manzilDue[0].toAyah} · ${tr("opsional sebelum hafalan baru", "optional before new memorization")}`}
+                        </span>
+                      </span>
+                      <span className="tasmi-sheet__murajaah-pill">{tr("Muraja'ah", "Review")}</span>
+                    </button>
+                  )}
                   <p className="tasmi-sheet__option-scope">
                     {tr(
-                      "Tiap ayat dibacakan qari lalu kamu tirukan. Dengan Metode Kuttab, setiap ayat baru langsung disambung dari ayat awal hingga hafal penuh.",
-                      "Each ayah is played by the reciter for you to repeat. With the Kuttab method, each new ayah is chained from the start until recited from memory.",
+                      "Siklus Kuttab: Talaqqi (dengar qari) → Tikrar (ulang per ayat) → Rabt (sambung berantai) → Setoran Akhir. Setelah lulus, hafalan masuk Sabqi 7 hari.",
+                      "Kuttab cycle: Listen to reciter → Tikrar (repeat per ayah) → Rabt (chain cumulatively) → Final Sabaq. Passing saves it to your 7-day Sabqi.",
                     )}
                   </p>
+                  <div className="tasmi-sheet__inline">
+                    <span className="tasmi-sheet__label">{tr("Ulangan", "Repeats")}</span>
+                    <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Intensitas Tikrar dan Rabt", "Tikrar and Rabt intensity")}>
+                      {(
+                        [
+                          ["ringkas", tr("Ringkas", "Quick"), "1× / 1×"],
+                          ["standar", tr("Standar", "Standard"), "5× / 2×"],
+                          ["intensif", tr("Intensif", "Intensive"), "20× / 5×"],
+                        ] as const
+                      ).map(([id, label, counts]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          role="radio"
+                          disabled={isBusy}
+                          aria-checked={kuttabPreset === id}
+                          className={`app-menu__seg ${kuttabPreset === id ? "app-menu__seg--active" : ""}`}
+                          title={tr(
+                            `${KUTTAB_PRESETS[id].tikrarCount}× tikrar per ayat, ${KUTTAB_PRESETS[id].rabtCount}× rabt sambung`,
+                            `${KUTTAB_PRESETS[id].tikrarCount}× repeat per ayah, ${KUTTAB_PRESETS[id].rabtCount}× chain`,
+                          )}
+                          onClick={() => setKuttabPreset(id)}
+                        >
+                          {label} ({counts})
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   {reciters && reciters.length > 0 && onChangeReciter && (
                     <div className="tasmi-sheet__inline">
                       <span className="tasmi-sheet__label">{tr("Qari", "Reciter")}</span>
@@ -390,13 +466,44 @@ export function TasmiSheet({
                     onClick={() => setKuttabChain((v) => !v)}
                   >
                     <span>
-                      {tr("Metode Kuttab", "Kuttab method")}
+                      {tr("Sambung berantai (Rabt)", "Cumulative chaining (Rabt)")}
                       <small>
-                        {tr("Sambung ayat berantai (1 → 2 → 1–2 → …)", "Chain verses cumulatively (1 → 2 → 1–2 → …)")}
+                        {tr("Sambungkan ayat baru dari ayat awal (1 → 2 → 1–2 → …)", "Chain each new ayah from the start (1 → 2 → 1–2 → …)")}
                       </small>
                     </span>
                     <span className={`app-menu__switch ${kuttabChain ? "app-menu__switch--on" : ""}`} aria-hidden="true" />
                   </button>
+                  {manzilDue.length === 0 && sabqiCards.length > 0 && (
+                    <button
+                      type="button"
+                      className="tasmi-sheet__murajaah-cta"
+                      disabled={isBusy}
+                      onClick={() =>
+                        onStartMemorization(
+                          {
+                            surah: sabqiCards[0].surah,
+                            fromAyah: sabqiCards[0].fromAyah,
+                            toAyah: sabqiCards[0].toAyah,
+                          },
+                          true,
+                          "ziyadah",
+                        )
+                      }
+                    >
+                      <span>
+                        <span className="tasmi-sheet__murajaah-title">
+                          {tr(
+                            `Penguatan Sabqi (${sabqiCards.length} hafalan 7 hari terakhir)`,
+                            `Sabqi Consolidation (${sabqiCards.length} from last 7 days)`,
+                          )}
+                        </span>
+                        <span className="tasmi-sheet__murajaah-sub">
+                          {`${surahByNum.get(sabqiCards[0].surah)?.name ?? `Surah ${sabqiCards[0].surah}`} ${sabqiCards[0].fromAyah}–${sabqiCards[0].toAyah}`}
+                        </span>
+                      </span>
+                      <span className="tasmi-sheet__murajaah-pill">{tr("Ulangi", "Review")}</span>
+                    </button>
+                  )}
                 </div>
               )}
 
@@ -847,9 +954,16 @@ export function TasmiSheet({
             disabled={isBusy}
             onClick={() => {
               if (mode === "kuttab" && onStartKuttab) {
+                const preset = KUTTAB_PRESETS[kuttabPreset];
                 onStartKuttab(
                   { surah: selectedSurah, fromAyah: clampedFrom, toAyah: clampedTo },
-                  { kuttabChain, blurOnChain: enableBlur },
+                  {
+                    kuttabChain,
+                    blurOnChain: enableBlur,
+                    tikrarCount: preset.tikrarCount,
+                    rabtCount: preset.rabtCount,
+                    includeSabaq: preset.includeSabaq,
+                  },
                 );
               } else if (mode === "random" && onStartRandom) {
                 const pool: RandomPool =
