@@ -21,7 +21,7 @@ describe("kuttab-logic", () => {
       "chain:1-3",
     ]);
     expect(steps[0].shouldBlur).toBe(false);
-    expect(steps[1].shouldBlur).toBe(false);
+    expect(steps[1].shouldBlur).toBe(true);
     expect(steps[4].shouldBlur).toBe(true);
     expect(steps[4].ayahKey).toBe("112:1");
     expect(steps[7].stepNumber).toBe(8);
@@ -38,7 +38,8 @@ describe("kuttab-logic", () => {
       "listen:12-12",
       "repeat:12-12",
     ]);
-    expect(steps.every((s) => !s.shouldBlur)).toBe(true);
+    expect(steps.filter((s) => s.phase === "listen").every((s) => !s.shouldBlur)).toBe(true);
+    expect(steps.filter((s) => s.phase === "repeat").every((s) => s.shouldBlur)).toBe(true);
   });
 
   it("handles a single-ayah range without an empty chain step", () => {

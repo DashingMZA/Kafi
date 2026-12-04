@@ -61,7 +61,7 @@ export function buildKuttabSteps(
       currentAyah: ayah,
       passage: single,
       ayahKey,
-      shouldBlur: false,
+      shouldBlur: blurOnChain,
     });
     if (kuttabChain && ayah > from) {
       raw.push({
