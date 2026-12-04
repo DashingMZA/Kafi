@@ -5833,8 +5833,16 @@ textarea:focus-visible {
     background: transparent;
   }
 
+  .reader-scroll--snap .mushaf-page {
+    height: min(100cqh, calc(100cqw * 1.95));
+  }
+
   .reader-scroll .glyph-page {
     inset: 1.5% 1.6% 4%;
+  }
+
+  .reader-scroll--snap .glyph-page {
+    inset: 1.5% 1.6%;
   }
 }
 
