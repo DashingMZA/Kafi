@@ -1,5 +1,6 @@
 import type { AyahKey, SurahInfo } from "../data/types";
 import { useI18n } from "../i18n";
+import type { KuttabPhase } from "../services/kuttab-logic";
 import type { TasmiLiveState } from "../services/tasmi-logic";
 
 export interface RandomPromptInfo {
@@ -17,18 +18,31 @@ export interface ErrorDrillInfo {
   totalLoops: number;
 }
 
+export interface KuttabRibbonInfo {
+  phase: KuttabPhase;
+  ayah: AyahKey;
+  fromAyah: number;
+  toAyah: number;
+  stepNumber: number;
+  totalSteps: number;
+}
+
 export interface RecitationRibbonProps {
   state: TasmiLiveState;
   surahs: SurahInfo[];
-  /** Non-null while the Tasmi' engine or microphone is still initializing. */
+  /** Non-null while the Hifz engine or microphone is still initializing. */
   startingStatus?: string | null;
   randomPrompt?: RandomPromptInfo | null;
   errorDrill?: ErrorDrillInfo | null;
+  kuttab?: KuttabRibbonInfo | null;
   onReplayPrompt?: () => void;
   onNextRandom?: () => void;
   onDrillSkipListen?: () => void;
   onDrillRepeat?: () => void;
   onDrillNext?: () => void;
+  onKuttabSkipListen?: () => void;
+  onKuttabRepeat?: () => void;
+  onKuttabNext?: () => void;
   onStop: () => void;
   /** Read-along: mark the recited word on the page and reveal blurred words as they are read. */
   readAlong?: boolean;
@@ -55,11 +69,15 @@ export function RecitationRibbon({
   startingStatus = null,
   randomPrompt,
   errorDrill,
+  kuttab,
   onReplayPrompt,
   onNextRandom,
   onDrillSkipListen,
   onDrillRepeat,
   onDrillNext,
+  onKuttabSkipListen,
+  onKuttabRepeat,
+  onKuttabNext,
   onStop,
   readAlong,
   onToggleReadAlong,
@@ -68,7 +86,7 @@ export function RecitationRibbon({
   const trackerLabels = isEn ? TRACKER_LABELS_EN : TRACKER_LABELS_ID;
 
   const activeWord = state.activeWord;
-  const cueAyah = errorDrill?.ayah ?? randomPrompt?.ayah ?? null;
+  const cueAyah = kuttab?.ayah ?? errorDrill?.ayah ?? randomPrompt?.ayah ?? null;
   const promptParts = cueAyah ? cueAyah.split(":").map(Number) : null;
   const surahNum = activeWord?.surah ?? promptParts?.[0] ?? state.passage?.surah ?? null;
   const surahName =
@@ -81,7 +99,7 @@ export function RecitationRibbon({
           <div className="recitation-ribbon__status">
             <span
               className={`recitation-ribbon__dot recitation-ribbon__dot--${
-                startingStatus || randomPrompt?.playing || errorDrill?.phase === "listen"
+                startingStatus || randomPrompt?.playing || errorDrill?.phase === "listen" || kuttab?.phase === "listen"
                   ? "acquiring"
                   : state.trackerState
               }`}
@@ -90,18 +108,33 @@ export function RecitationRibbon({
             <span className="recitation-ribbon__state-text">
               {startingStatus
                 ? startingStatus
-                : errorDrill
-                  ? errorDrill.phase === "listen"
+                : kuttab
+                  ? kuttab.phase === "listen"
                     ? tr(
-                        `Latih Kesalahan (${errorDrill.index + 1}/${errorDrill.total}) · Dengarkan ${errorDrill.loop}/${errorDrill.totalLoops}…`,
-                        `Mistake Drill (${errorDrill.index + 1}/${errorDrill.total}) · Listen ${errorDrill.loop}/${errorDrill.totalLoops}…`,
+                        `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Dengarkan ayat ${kuttab.toAyah}…`,
+                        `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Listen to ayah ${kuttab.toAyah}…`,
                       )
-                    : `${tr("Latih Kesalahan", "Mistake Drill")} (${errorDrill.index + 1}/${errorDrill.total}) · ${trackerLabels[state.trackerState]}`
-                  : randomPrompt
-                    ? randomPrompt.playing
-                      ? tr("Uji Acak · Membacakan pemicu…", "Random Test · Playing prompt…")
-                      : `${tr("Uji Acak", "Random Test")} · ${trackerLabels[state.trackerState]}`
-                    : `${state.mode === "memorization" ? "Tasmi'" : "Tilawah"} · ${trackerLabels[state.trackerState]}`}
+                    : kuttab.phase === "repeat"
+                      ? tr(
+                          `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Tirukan ayat ${kuttab.toAyah}`,
+                          `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Repeat ayah ${kuttab.toAyah}`,
+                        )
+                      : tr(
+                          `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Sambung ${kuttab.fromAyah}–${kuttab.toAyah}`,
+                          `Kuttab (${kuttab.stepNumber}/${kuttab.totalSteps}) · Chain ${kuttab.fromAyah}–${kuttab.toAyah}`,
+                        )
+                  : errorDrill
+                    ? errorDrill.phase === "listen"
+                      ? tr(
+                          `Latih Kesalahan (${errorDrill.index + 1}/${errorDrill.total}) · Dengarkan ${errorDrill.loop}/${errorDrill.totalLoops}…`,
+                          `Mistake Drill (${errorDrill.index + 1}/${errorDrill.total}) · Listen ${errorDrill.loop}/${errorDrill.totalLoops}…`,
+                        )
+                      : `${tr("Latih Kesalahan", "Mistake Drill")} (${errorDrill.index + 1}/${errorDrill.total}) · ${trackerLabels[state.trackerState]}`
+                    : randomPrompt
+                      ? randomPrompt.playing
+                        ? tr("Uji Acak · Membacakan pemicu…", "Random Test · Playing prompt…")
+                        : `${tr("Uji Acak", "Random Test")} · ${trackerLabels[state.trackerState]}`
+                      : `${state.mode === "memorization" ? tr("Hafalan", "Hifz") : "Tilawah"} · ${trackerLabels[state.trackerState]}`}
             </span>
             {activeWord ? (
               <span className="recitation-ribbon__loc">
@@ -121,13 +154,42 @@ export function RecitationRibbon({
           </div>
 
           <div className="recitation-ribbon__actions">
+            {kuttab && kuttab.phase === "listen" && onKuttabSkipListen && (
+              <button
+                type="button"
+                className="recitation-ribbon__toggle-btn"
+                onClick={onKuttabSkipListen}
+              >
+                {tr("Mulai baca", "Recite now")}
+              </button>
+            )}
+            {kuttab && kuttab.phase !== "listen" && onKuttabRepeat && (
+              <button
+                type="button"
+                className="recitation-ribbon__toggle-btn"
+                onClick={onKuttabRepeat}
+              >
+                {tr("Ulangi", "Repeat")}
+              </button>
+            )}
+            {kuttab && kuttab.phase !== "listen" && onKuttabNext && (
+              <button
+                type="button"
+                className="recitation-ribbon__toggle-btn"
+                onClick={onKuttabNext}
+              >
+                {kuttab.stepNumber < kuttab.totalSteps
+                  ? tr("Lanjut", "Next")
+                  : tr("Selesai", "Finish")}
+              </button>
+            )}
             {errorDrill && errorDrill.phase === "listen" && onDrillSkipListen && (
               <button
                 type="button"
                 className="recitation-ribbon__toggle-btn"
                 onClick={onDrillSkipListen}
               >
-                {tr("Mulai Tasmi'", "Start Tasmi'")}
+                {tr("Mulai Hafalan", "Start Hifz")}
               </button>
             )}
             {errorDrill && errorDrill.phase === "recite" && onDrillRepeat && (

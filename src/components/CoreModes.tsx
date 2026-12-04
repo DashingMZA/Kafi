@@ -51,12 +51,12 @@ export function CoreModes({ variant, onStartTilawah, onOpenTasmi, className = ""
         className="core-modes__btn core-modes__btn--tasmi"
         onClick={onOpenTasmi}
         title={tr(
-          "Tasmi': setor hafalan, Kafi menandai kata yang salah atau terlewat",
-          "Tasmi': recite from memory and Kafi flags missed or wrong words",
+          "Hafalan: setor hafalan, metode Kuttab, atau uji acak",
+          "Hifz: recite from memory, Kuttab method, or random test",
         )}
       >
         <TasmiIcon />
-        <span>Tasmi&apos;</span>
+        <span>{tr("Hafalan", "Hifz")}</span>
       </button>
     </div>
   );

@@ -9,6 +9,7 @@ import type {
   HifzBlurLevel,
   MurajaahCard,
   PageEntry,
+  ReciterInfo,
   SurahInfo,
   TasmiEngine,
   TasmiSessionKind,
@@ -53,7 +54,16 @@ export interface TasmiSheetProps {
     enableBlur: boolean,
     kind?: TasmiSessionKind,
   ) => void;
+  onStartKuttab?: (
+    passage: DeclaredPassage,
+    options: { kuttabChain: boolean; blurOnChain: boolean },
+  ) => void;
   onStartRandom?: (pool: RandomPool, enableBlur: boolean) => void;
+  reciters?: ReciterInfo[];
+  reciterId?: string;
+  onChangeReciter?: (reciterId: string) => void;
+  playbackSpeed?: number;
+  onChangePlaybackSpeed?: (speed: number) => void;
   onOpenHistory: () => void;
   onOpenGuide: () => void;
   streakSummary?: { currentStreak: number; todaySessions: number; todayMinutes: number };
@@ -62,14 +72,16 @@ export interface TasmiSheetProps {
 const STAGE_LABELS_ID: Record<string, string> = {
   model: "Mengunduh model suara offline",
   reference: "Menyiapkan teks rujukan Al-Qur'an",
-  warmup: "Menyiapkan mesin Tasmi'",
+  warmup: "Menyiapkan mesin Hafalan",
 };
 
 const STAGE_LABELS_EN: Record<string, string> = {
   model: "Downloading offline speech model",
   reference: "Preparing Quran reference text",
-  warmup: "Warming up Tasmi' engine",
+  warmup: "Warming up Hifz engine",
 };
+
+const KUTTAB_SPEEDS = [0.75, 1, 1.25] as const;
 
 function formatMb(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -97,7 +109,13 @@ export function TasmiSheet({
   onCancelLoad,
   onStartTilawah,
   onStartMemorization,
+  onStartKuttab,
   onStartRandom,
+  reciters,
+  reciterId,
+  onChangeReciter,
+  playbackSpeed = 1,
+  onChangePlaybackSpeed,
   onOpenHistory,
   onOpenGuide,
   streakSummary,
@@ -118,7 +136,8 @@ export function TasmiSheet({
   const dueMurajaah = useMemo(() => getDueMurajaahCards(murajaahCards), [murajaahCards]);
   const nextMurajaah = useMemo(() => getNextMurajaahTarget(murajaahCards), [murajaahCards]);
 
-  const [mode, setMode] = useState<"memorization" | "random">("memorization");
+  const [mode, setMode] = useState<"memorization" | "kuttab" | "random">("memorization");
+  const [kuttabChain, setKuttabChain] = useState<boolean>(true);
   const [selectedSurah, setSelectedSurah] = useState<number>(1);
   const [fromAyah, setFromAyah] = useState<number>(1);
   const [toAyah, setToAyah] = useState<number>(7);
@@ -217,7 +236,7 @@ export function TasmiSheet({
       className="palette-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={tr("Mulai Tasmi'", "Start Tasmi'")}
+      aria-label={tr("Mulai Hafalan", "Start Hifz")}
       onClick={() => {
         if (!isBusy) onClose();
       }}
@@ -226,7 +245,7 @@ export function TasmiSheet({
         <div className="tasmi-sheet__header tasmi-sheet__header--stacked">
           <div className="tasmi-sheet__header-top">
             <div>
-              <h2 className="tasmi-sheet__title">Tasmi&apos;</h2>
+              <h2 className="tasmi-sheet__title">{tr("Hafalan", "Hifz")}</h2>
               <p className="tasmi-sheet__subtitle">
                 {tr("Suaramu diproses di perangkat", "Your voice is processed on-device")}
               </p>
@@ -247,9 +266,9 @@ export function TasmiSheet({
               className="tasmi-sheet__history-btn"
               onClick={onOpenHistory}
               disabled={isBusy}
-              aria-label={tr("Evaluasi Tasmi'", "Tasmi' Evaluation")}
+              aria-label={tr("Evaluasi Hafalan", "Hifz Evaluation")}
             >
-              {tr("Evaluasi Tasmi'", "Tasmi' Evaluation")}{historyCount > 0 ? ` (${historyCount})` : ""}
+              {tr("Evaluasi Hafalan", "Hifz Evaluation")}{historyCount > 0 ? ` (${historyCount})` : ""}
             </button>
             <button
               type="button"
@@ -262,7 +281,7 @@ export function TasmiSheet({
           </div>
         </div>
 
-        <div className="tasmi-sheet__modes" role="tablist" aria-label={tr("Mode Tasmi'", "Tasmi' Mode")}>
+        <div className="tasmi-sheet__modes" role="tablist" aria-label={tr("Mode Hafalan", "Hifz Mode")}>
           <button
             type="button"
             role="tab"
@@ -273,8 +292,22 @@ export function TasmiSheet({
             disabled={isBusy}
             onClick={() => setMode("memorization")}
           >
-            {tr("Hafalan", "Memorization")}
+            {tr("Setor", "Recite")}
           </button>
+          {onStartKuttab && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "kuttab"}
+              className={`tasmi-sheet__mode-btn ${
+                mode === "kuttab" ? "tasmi-sheet__mode-btn--active" : ""
+              }`}
+              disabled={isBusy}
+              onClick={() => setMode("kuttab")}
+            >
+              Kuttab
+            </button>
+          )}
           <button
             type="button"
             role="tab"
@@ -285,7 +318,7 @@ export function TasmiSheet({
             disabled={isBusy}
             onClick={() => setMode("random")}
           >
-            {tr("Uji Acak", "Random Test")}
+            {tr("Uji Acak", "Random")}
           </button>
         </div>
 
@@ -306,9 +339,68 @@ export function TasmiSheet({
               </span>
             </div>
           )}
-          {mode === "memorization" ? (
+          {mode === "memorization" || mode === "kuttab" ? (
             <>
-              {nextMurajaah && (
+              {mode === "kuttab" && (
+                <div className="tasmi-sheet__section">
+                  <p className="tasmi-sheet__option-scope">
+                    {tr(
+                      "Tiap ayat dibacakan qari lalu kamu tirukan. Dengan Metode Kuttab, setiap ayat baru langsung disambung dari ayat awal hingga hafal penuh.",
+                      "Each ayah is played by the reciter for you to repeat. With the Kuttab method, each new ayah is chained from the start until recited from memory.",
+                    )}
+                  </p>
+                  {reciters && reciters.length > 0 && onChangeReciter && (
+                    <div className="tasmi-sheet__inline">
+                      <span className="tasmi-sheet__label">{tr("Qari", "Reciter")}</span>
+                      <GlassSelect
+                        ariaLabel={tr("Pilih qari", "Choose reciter")}
+                        value={reciterId ?? reciters[0].id}
+                        disabled={isBusy}
+                        options={reciters.map((r) => ({ value: r.id, label: r.name }))}
+                        onChange={onChangeReciter}
+                      />
+                    </div>
+                  )}
+                  {onChangePlaybackSpeed && (
+                    <div className="tasmi-sheet__inline">
+                      <span className="tasmi-sheet__label">{tr("Kecepatan", "Speed")}</span>
+                      <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Kecepatan qari", "Reciter speed")}>
+                        {KUTTAB_SPEEDS.map((rate) => (
+                          <button
+                            key={rate}
+                            type="button"
+                            role="radio"
+                            disabled={isBusy}
+                            aria-checked={playbackSpeed === rate}
+                            className={`app-menu__seg ${playbackSpeed === rate ? "app-menu__seg--active" : ""}`}
+                            onClick={() => onChangePlaybackSpeed(rate)}
+                          >
+                            {rate}×
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={kuttabChain}
+                    disabled={isBusy}
+                    className="pb-switch"
+                    onClick={() => setKuttabChain((v) => !v)}
+                  >
+                    <span>
+                      {tr("Metode Kuttab", "Kuttab method")}
+                      <small>
+                        {tr("Sambung ayat berantai (1 → 2 → 1–2 → …)", "Chain verses cumulatively (1 → 2 → 1–2 → …)")}
+                      </small>
+                    </span>
+                    <span className={`app-menu__switch ${kuttabChain ? "app-menu__switch--on" : ""}`} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+
+              {mode === "memorization" && nextMurajaah && (
                 <button
                   type="button"
                   className="tasmi-sheet__murajaah-cta"
@@ -478,8 +570,8 @@ export function TasmiSheet({
               <div className="tasmi-sheet__free-box">
                 <p>
                   {tr(
-                    "Aplikasi memilih 1 ayat acak lalu membacakannya. Ayat setelahnya disamarkan; lanjutkan bacaannya untuk dicek oleh Tasmi'.",
-                    "The app picks and plays one random ayah. The following ayahs are hidden; continue reciting so Tasmi' can check you.",
+                    "Aplikasi memilih 1 ayat acak lalu membacakannya. Ayat setelahnya disamarkan; lanjutkan bacaannya untuk dicek.",
+                    "The app picks and plays one random ayah. The following ayahs are hidden; continue reciting so Kafi can check you.",
                   )}
                 </p>
               </div>
@@ -659,7 +751,7 @@ export function TasmiSheet({
           {onChangeEngine && (
             <div className="tasmi-sheet__inline">
               <span className="tasmi-sheet__label">{tr("Mesin", "Engine")}</span>
-              <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Mesin Tasmi'", "Tasmi' engine")}>
+              <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Mesin Hafalan", "Hifz engine")}>
                 {(
                   [
                     ["tilawa", "Tilawa"],
@@ -754,7 +846,12 @@ export function TasmiSheet({
             className="tasmi-sheet__start-btn"
             disabled={isBusy}
             onClick={() => {
-              if (mode === "random" && onStartRandom) {
+              if (mode === "kuttab" && onStartKuttab) {
+                onStartKuttab(
+                  { surah: selectedSurah, fromAyah: clampedFrom, toAyah: clampedTo },
+                  { kuttabChain, blurOnChain: enableBlur },
+                );
+              } else if (mode === "random" && onStartRandom) {
                 const pool: RandomPool =
                   randomScopeKind === "juz"
                     ? { kind: "juz", fromJuz: randomFromJuz, toJuz: randomToJuz }
@@ -779,9 +876,11 @@ export function TasmiSheet({
           >
             {isBusy
               ? tr("Menyiapkan...", "Preparing...")
-              : mode === "random"
-                ? tr("Mulai Uji Acak", "Start Random Test")
-                : tr("Mulai Tasmi'", "Start Tasmi'")}
+              : mode === "kuttab"
+                ? tr("Mulai Kuttab", "Start Kuttab")
+                : mode === "random"
+                  ? tr("Mulai Uji Acak", "Start Random Test")
+                  : tr("Mulai Hafalan", "Start Hifz")}
           </button>
         </div>
       </div>

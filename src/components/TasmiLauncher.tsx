@@ -47,7 +47,7 @@ export function TasmiLauncher({
           ref={hintRef}
           className="tasmi-hint"
           role="dialog"
-          aria-label={tr("Kenalan dengan Tilawah dan Tasmi'", "Meet Tilawah and Tasmi'")}
+          aria-label={tr("Kenalan dengan Tilawah dan Hafalan", "Meet Tilawah and Hifz")}
         >
           <strong className="tasmi-hint__title">
             {tr("Kafi menyimak bacaanmu", "Kafi listens as you recite")}
@@ -68,12 +68,12 @@ export function TasmiLauncher({
             <div className="tasmi-hint__mode">
               <dt>
                 <TasmiIcon size={15} />
-                Tasmi&apos;
+                {tr("Hafalan", "Hifz")}
               </dt>
               <dd>
                 {tr(
-                  "Setor hafalan. Kafi menandai kata yang salah atau terlewat.",
-                  "Recite from memory. Kafi flags missed or wrong words.",
+                  "Hafal dengan metode Kuttab atau setor hafalan. Kafi menandai kata yang salah atau terlewat.",
+                  "Memorize with the Kuttab method or recite from memory. Kafi flags missed or wrong words.",
                 )}
               </dd>
             </div>

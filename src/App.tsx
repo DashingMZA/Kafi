@@ -120,8 +120,16 @@ import { usePwaInstall } from "./state/usePwaInstall";
 import {
   RecitationRibbon,
   type ErrorDrillInfo,
+  type KuttabRibbonInfo,
   type RandomPromptInfo,
 } from "./components/RecitationRibbon";
+import {
+  advanceKuttabSession,
+  createKuttabSession,
+  currentKuttabStep,
+  repeatKuttabStep,
+  type KuttabSession,
+} from "./services/kuttab-logic";
 import { StudyDrawer } from "./components/StudyDrawer";
 import { TranslationReader } from "./components/TranslationReader";
 import { SyncModal } from "./components/SyncModal";
@@ -338,6 +346,21 @@ export function App({
   const [randomPool, setRandomPool] = useState<RandomPool | null>(null);
   const [randomPrompt, setRandomPrompt] = useState<RandomPromptInfo | null>(null);
   const [errorDrill, setErrorDrill] = useState<(ErrorDrillInfo & { ayahs: AyahKey[] }) | null>(null);
+  const [kuttabSession, setKuttabSession] = useState<KuttabSession | null>(null);
+  const kuttabStepTimerRef = useRef<number | null>(null);
+  const kuttabRibbon = useMemo<KuttabRibbonInfo | null>(() => {
+    if (!kuttabSession) return null;
+    const step = currentKuttabStep(kuttabSession);
+    if (!step) return null;
+    return {
+      phase: step.phase,
+      ayah: step.ayahKey,
+      fromAyah: step.passage.fromAyah,
+      toAyah: step.passage.toAyah,
+      stepNumber: step.stepNumber,
+      totalSteps: step.totalSteps,
+    };
+  }, [kuttabSession]);
   const [syncOpen, setSyncOpen] = useState(false);
   const [syncConfig, setSyncConfig] = useState<SyncConfig | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -904,7 +927,7 @@ export function App({
   const effectivePlayingAyah =
     playingAyah ??
     (tasmiActive
-      ? (tasmiAyahHighlight ?? errorDrill?.ayah ?? randomPrompt?.ayah ?? null)
+      ? (tasmiAyahHighlight ?? kuttabRibbon?.ayah ?? errorDrill?.ayah ?? randomPrompt?.ayah ?? null)
       : // Only while it sounds: a paused ayah's tint would read as a second, stray highlight.
         audioState.isPlaying || audioState.isLoading || audioState.isTalaqqiPause
         ? audioState.currentAyah
@@ -1382,6 +1405,7 @@ export function App({
       setRandomPool(null);
       setRandomPrompt(null);
       setErrorDrill(null);
+      setKuttabSession(null);
       tasmiSessionKindRef.current = kind;
       tasmiPeekedAyahsRef.current = new Set();
       audioController.pause();
@@ -1508,6 +1532,7 @@ export function App({
       stopPromptAudio();
       const seq = randomRoundSeqRef.current;
       setErrorDrill(null);
+      setKuttabSession(null);
       tasmiSessionKindRef.current = "murajaah";
       tasmiPeekedAyahsRef.current = new Set();
       audioController.pause();
@@ -1822,12 +1847,18 @@ export function App({
       window.clearTimeout(tasmiAutoStopTimerRef.current);
       tasmiAutoStopTimerRef.current = null;
     }
+    if (kuttabStepTimerRef.current !== null) {
+      window.clearTimeout(kuttabStepTimerRef.current);
+      kuttabStepTimerRef.current = null;
+    }
     stopPromptAudio();
     const wasDrill = errorDrill !== null;
+    const endedKuttab = kuttabSession;
     setTasmiActive(false);
     setRandomPool(null);
     setRandomPrompt(null);
     setErrorDrill(null);
+    setKuttabSession(null);
     setPeekedAyah(null);
     const durationSec = Math.max(1, Math.round((Date.now() - tasmiStartedAtRef.current) / 1000));
     try {
@@ -1843,6 +1874,30 @@ export function App({
 
     if (wasDrill) {
       showToast(trApp("Latih Kesalahan selesai", "Mistake Drill finished"));
+      return;
+    }
+
+    if (endedKuttab) {
+      const onLastStep = endedKuttab.index >= endedKuttab.steps.length - 1;
+      if (onLastStep && finalState && finalState.recitedWords.size > 0) {
+        const record: TasmiSessionRecord = {
+          id: `tasmi-${Date.now()}`,
+          startedAt: new Date(tasmiStartedAtRef.current || Date.now()).toISOString(),
+          durationSec,
+          surah: endedKuttab.passage.surah,
+          fromAyah: endedKuttab.passage.fromAyah,
+          toAyah: endedKuttab.passage.toAyah,
+          mistakes: finalState.confirmedMistakes,
+          recitedAyahs: countRecitedAyahs(finalState),
+          recitedWords: finalState.recitedWords.size,
+          kind: "ziyadah",
+        };
+        persistUser(userStore.addTasmiHistory(record));
+        clearModalReturn();
+        setSummaryModal({ open: true, tab: "progress", summaryOnly: true, record });
+      } else {
+        showToast(trApp("Sesi Kuttab selesai", "Kuttab session finished"));
+      }
       return;
     }
 
@@ -1893,9 +1948,209 @@ export function App({
           : trApp("Tilawah selesai", "Tilawah finished")) + marked,
       );
     }
-  }, [stopPromptAudio, errorDrill, tilawaController, userStore, persistUser, showToast, trApp, clearModalReturn]);
+  }, [stopPromptAudio, errorDrill, kuttabSession, tilawaController, userStore, persistUser, showToast, trApp, clearModalReturn]);
 
   handleStopTasmiRef.current = handleStopTasmi;
+
+  const runKuttabStep = useCallback(
+    async (session: KuttabSession) => {
+      if (kuttabStepTimerRef.current !== null) {
+        window.clearTimeout(kuttabStepTimerRef.current);
+        kuttabStepTimerRef.current = null;
+      }
+      const step = currentKuttabStep(session);
+      if (!step) {
+        showToast(trApp("Alhamdulillah, sesi Kuttab selesai!", "Alhamdulillah, Kuttab session complete!"));
+        void handleStopTasmiRef.current();
+        return;
+      }
+
+      const seq = randomRoundSeqRef.current + 1;
+      randomRoundSeqRef.current = seq;
+      stopPromptAudio();
+      audioController.pause();
+      setErrorDrill(null);
+      setRandomPool(null);
+      setRandomPrompt(null);
+      setTasmiError(null);
+      tasmiStartingRef.current = true;
+      setTasmiStarting(true);
+
+      tilawaAbortRef.current?.abort();
+      const abort = new AbortController();
+      tilawaAbortRef.current = abort;
+
+      try {
+        try {
+          await tilawaController.stop();
+        } catch {
+          // Ignore stop errors between Kuttab steps
+        }
+        const [lookup] = await Promise.all([
+          ensureWordLookup(),
+          tilawaController.ensureReady(
+            (progress) => {
+              if (!mountedRef.current || abort.signal.aborted) return;
+              setModelLoading(progress);
+            },
+            abort.signal,
+            true,
+          ),
+        ]);
+        if (!mountedRef.current || abort.signal.aborted || seq !== randomRoundSeqRef.current) return;
+        setModelLoading(null);
+
+        const initial = createTasmiState("memorization", step.passage);
+        tasmiStateRef.current = initial;
+        if (session.index === 0) {
+          tasmiStartedAtRef.current = Date.now();
+          tasmiPeekedAyahsRef.current = new Set();
+        }
+        setLastTasmiMistakes([]);
+        setTasmiState(initial);
+        setPeekedAyah(null);
+        setKuttabSession(session);
+        setTasmiBlurEnabled(step.shouldBlur);
+        setTasmiActive(true);
+        setTasmiSheetOpen(false);
+
+        const page = mushafMap.ayahToPage[step.ayahKey];
+        if (page && page !== rightPage && page !== leftPage) {
+          navigateToPage(page);
+        }
+
+        tasmiStartingRef.current = false;
+        setTasmiStarting(false);
+
+        if (step.phase === "listen") {
+          const promptAbort = new AbortController();
+          promptAbortRef.current = promptAbort;
+          const match = await resolvePromptAudio(
+            step.passage.surah,
+            step.currentAyah,
+            audioState.reciterId,
+            catalog.reciters,
+            platform,
+            quranApi,
+            { signal: promptAbort.signal },
+          );
+          if (!mountedRef.current || promptAbort.signal.aborted || seq !== randomRoundSeqRef.current) return;
+
+          if (match) {
+            try {
+              await playSinglePromptAudio(match.url, audioState.speed, promptAbort.signal);
+            } catch {
+              // Aborted or playback failed; continue only if still active
+            }
+          } else {
+            showToast(
+              trApp(
+                "Audio murottal tidak tersedia offline; langsung tirukan ayat",
+                "Reciter audio unavailable offline; recite directly",
+              ),
+            );
+          }
+
+          if (!mountedRef.current || promptAbort.signal.aborted || seq !== randomRoundSeqRef.current) return;
+          const next = advanceKuttabSession(session);
+          if (next) {
+            void runKuttabStep(next);
+          } else {
+            void handleStopTasmiRef.current();
+          }
+          return;
+        }
+
+        // `repeat` or `chain`: listen to learner's voice via the memorization engine
+        claimMicSession();
+        const onEvent = (event: EngineEvent) => {
+          if (!mountedRef.current || seq !== randomRoundSeqRef.current) return;
+          const base = tasmiStateRef.current ?? initial;
+          const next = reduceTilawaEvent(base, event, lookup);
+          tasmiStateRef.current = next;
+          setTasmiState(next);
+
+          if (kuttabStepTimerRef.current === null && isPassageCompleted(next, lookup)) {
+            kuttabStepTimerRef.current = window.setTimeout(() => {
+              kuttabStepTimerRef.current = null;
+              if (!mountedRef.current || seq !== randomRoundSeqRef.current) return;
+              const nextSession = advanceKuttabSession(session);
+              if (nextSession) {
+                void runKuttabStep(nextSession);
+              } else {
+                showToast(
+                  trApp("Alhamdulillah, sesi Kuttab selesai!", "Alhamdulillah, Kuttab session complete!"),
+                );
+                void handleStopTasmiRef.current();
+              }
+            }, 900);
+          }
+        };
+
+        await tilawaController.startMemorization(step.passage, onEvent);
+      } catch (err) {
+        if (!mountedRef.current || seq !== randomRoundSeqRef.current) return;
+        setModelLoading(null);
+        if (abort.signal.aborted) return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : trApp("Gagal memulai sesi Kuttab.", "Failed to start Kuttab session.");
+        setTasmiError(message);
+        showToast(message);
+      } finally {
+        tasmiStartingRef.current = false;
+        if (mountedRef.current) setTasmiStarting(false);
+      }
+    },
+    [
+      stopPromptAudio,
+      audioController,
+      tilawaController,
+      ensureWordLookup,
+      rightPage,
+      leftPage,
+      navigateToPage,
+      audioState.reciterId,
+      audioState.speed,
+      platform,
+      quranApi,
+      playSinglePromptAudio,
+      showToast,
+      trApp,
+    ],
+  );
+
+  const handleStartKuttab = useCallback(
+    (passage: DeclaredPassage, options: { kuttabChain: boolean; blurOnChain: boolean }) => {
+      clearModalReturn();
+      const session = createKuttabSession(passage, options);
+      void runKuttabStep(session);
+    },
+    [clearModalReturn, runKuttabStep],
+  );
+
+  const handleKuttabSkipListen = useCallback(() => {
+    if (!kuttabSession) return;
+    const next = advanceKuttabSession(kuttabSession);
+    if (next) void runKuttabStep(next);
+  }, [kuttabSession, runKuttabStep]);
+
+  const handleKuttabRepeat = useCallback(() => {
+    if (!kuttabSession) return;
+    void runKuttabStep(repeatKuttabStep(kuttabSession));
+  }, [kuttabSession, runKuttabStep]);
+
+  const handleKuttabNext = useCallback(() => {
+    if (!kuttabSession) return;
+    const next = advanceKuttabSession(kuttabSession);
+    if (next) {
+      void runKuttabStep(next);
+    } else {
+      showToast(trApp("Alhamdulillah, sesi Kuttab selesai!", "Alhamdulillah, Kuttab session complete!"));
+      void handleStopTasmi();
+    }
+  }, [kuttabSession, runKuttabStep, handleStopTasmi, showToast, trApp]);
 
   const handleDrillNext = useCallback(() => {
     if (!errorDrill) return;
@@ -2400,6 +2655,7 @@ export function App({
       tasmiActive ||
       tasmiStarting ||
       errorDrill !== null ||
+      kuttabSession !== null ||
       randomPrompt !== null,
   );
 
@@ -2978,6 +3234,10 @@ export function App({
           startingStatus={tasmiStartingStatus}
           randomPrompt={randomPrompt}
           errorDrill={errorDrill}
+          kuttab={kuttabRibbon}
+          onKuttabSkipListen={kuttabSession ? handleKuttabSkipListen : undefined}
+          onKuttabRepeat={kuttabSession ? handleKuttabRepeat : undefined}
+          onKuttabNext={kuttabSession ? handleKuttabNext : undefined}
           onReplayPrompt={
             randomPrompt && randomPool && tasmiState.passage
               ? () => {
@@ -3181,6 +3441,12 @@ export function App({
           clearModalReturn();
           void startTasmiSession("memorization", passage, enableBlur, kind);
         }}
+        onStartKuttab={handleStartKuttab}
+        reciters={catalog.reciters}
+        reciterId={audioState.reciterId}
+        onChangeReciter={handleChangeReciter}
+        playbackSpeed={audioState.speed}
+        onChangePlaybackSpeed={audioController.setSpeed}
         onStartRandom={(pool, enableBlur) => {
           clearModalReturn();
           const challenge = pickRandomChallenge(pool, localizedCatalog);

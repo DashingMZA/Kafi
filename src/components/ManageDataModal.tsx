@@ -133,7 +133,7 @@ export function ManageDataModal({
   );
 
   const sections: { id: ManageSection; label: string; count: number }[] = [
-    { id: "tasmi", label: "Tasmi'", count: userData.tasmiHistory.length },
+    { id: "tasmi", label: tr("Hafalan", "Hifz"), count: userData.tasmiHistory.length },
     { id: "schedule", label: tr("Jadwal", "Schedule"), count: cards.length },
     { id: "bookmarks", label: tr("Bookmark", "Bookmarks"), count: userData.bookmarks.length },
     { id: "notes", label: tr("Catatan", "Notes"), count: noteEntries.length },
@@ -212,8 +212,8 @@ export function ManageDataModal({
             (visibleTasmi.length === 0 ? (
               <div className="tasmi-summary__empty">
                 {showArchived
-                  ? tr("Tidak ada riwayat Tasmi' di arsip.", "No archived Tasmi' history.")
-                  : tr("Belum ada riwayat Tasmi' aktif.", "No active Tasmi' history yet.")}
+                  ? tr("Tidak ada riwayat Hafalan di arsip.", "No archived Hifz history.")
+                  : tr("Belum ada riwayat Hafalan aktif.", "No active Hifz history yet.")}
               </div>
             ) : (
               <div className="manage-data__list">

@@ -161,7 +161,7 @@ export function AudioDownloadsPanel({
           setTilawaError(
             err instanceof Error
               ? err.message
-              : tr("Gagal mengunduh model AI Tasmi'.", "Failed to download the Tasmi' AI model."),
+              : tr("Gagal mengunduh model AI Hafalan.", "Failed to download the Hifz AI model."),
           );
         }
       })
@@ -582,14 +582,14 @@ export function AudioDownloadsPanel({
                       {tilawaBusy
                         ? tilawaPct !== null
                           ? tr(`Mengunduh model AI… ${tilawaPct}%`, `Downloading AI model… ${tilawaPct}%`)
-                          : tr("Menyiapkan model AI Tasmi'…", "Preparing Tasmi' AI model…")
+                          : tr("Menyiapkan model AI Hafalan…", "Preparing Hifz AI model…")
                         : tilawaError
                           ? tilawaError
                           : tilawaSaved
                             ? tr("Siap menyimak hafalan tanpa internet.", "Ready to check recitation offline.")
                             : tr(
-                                "Model pengenal bacaan untuk Tilawah dan Tasmi'.",
-                                "Recitation recognition model for Tilawah and Tasmi'.",
+                                "Model pengenal bacaan untuk Tilawah dan Hafalan.",
+                                "Recitation recognition model for Tilawah and Hifz.",
                               )}
                     </div>
                     {(tilawaBusy || tilawaSaved) && (
@@ -646,10 +646,10 @@ export function AudioDownloadsPanel({
                           : tfError
                             ? tfError
                             : tfSaved
-                              ? tr("Tersimpan di perangkat ini untuk Tilawah dan Tasmi'.", "Saved on this device for Tilawah and Tasmi'.")
+                              ? tr("Tersimpan di perangkat ini untuk Tilawah dan Hafalan.", "Saved on this device for Tilawah and Hifz.")
                               : tr(
-                                  "Model dari Quran Lab untuk Tilawah dan Tasmi', sekitar 57 MB.",
-                                  "Quran Lab's model for Tilawah and Tasmi', about 57 MB.",
+                                  "Model dari Quran Lab untuk Tilawah dan Hafalan, sekitar 57 MB.",
+                                  "Quran Lab's model for Tilawah and Hifz, about 57 MB.",
                                 )}
                       </div>
                       {(tfBusy || tfSaved) && (

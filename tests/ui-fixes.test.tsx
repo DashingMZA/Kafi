@@ -376,7 +376,7 @@ describe("Full ayah translation inside AyahPopover", () => {
     expect(el.querySelector('[aria-label="Putar murottal dari ayat ini"]')?.textContent).toBe("Putar");
     expect(el.textContent).toContain("Tafsir");
     expect(el.textContent).not.toContain("Tafsir & Terjemahan");
-    expect(el.textContent).toContain("Tasmi' dari sini");
+    expect(el.textContent).toContain("Hafalan dari sini");
 
     const writeText = vi.fn(async () => {});
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -1100,14 +1100,14 @@ describe("Gradual blur and recent pages in search", () => {
         />
       </LanguageProvider>,
     );
-    expect(tsEl.textContent).toContain("Tasmi' Evaluation");
+    expect(tsEl.textContent).toContain("Hifz Evaluation");
     expect(tsEl.textContent).toContain("Guide");
     expect(tsEl.textContent).not.toContain("Text Quiz");
     expect(tsEl.textContent).not.toContain("Session type");
     expect(tsEl.textContent).toContain("Passage");
     expect(tsEl.textContent).toContain("Full surah");
     expect(tsEl.textContent).toContain("Hide ayahs");
-    expect(tsEl.textContent).toContain("Start Tasmi'");
+    expect(tsEl.textContent).toContain("Start Hifz");
     expect(tsEl.textContent).not.toContain("Jenis setoran");
     expect(tsEl.textContent).not.toContain("Cakupan");
 
@@ -1255,7 +1255,7 @@ describe("Gradual blur and recent pages in search", () => {
     });
     const surahDetail = el.querySelector(".progress-detail")!;
     const tasmiBtn = Array.from(surahDetail.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes("Start Tasmi'"),
+      b.textContent?.includes("Start Hifz"),
     );
     expect(tasmiBtn).toBeDefined();
     act(() => {
@@ -1324,5 +1324,57 @@ describe("Gradual blur and recent pages in search", () => {
     const css = fs.readFileSync("src/styles/app.css", "utf8");
     expect(css).toContain(".app-shell:not(.app-shell--plain-1441) .glyph-page--tajweed .glyph-word--playing-word");
     expect(css).toContain(".app-shell.app-shell--plain-1441 .glyph-word--playing-word");
+  });
+
+  it("renders the Kuttab tab inside the Hifz sheet and starts a Kuttab session", () => {
+    const onStartKuttab = vi.fn();
+    const el = mount(
+      <LanguageProvider language="id">
+        <TasmiSheet
+          open
+          visiblePages={[
+            {
+              page: 1,
+              juz: 1,
+              surahs: [1],
+              ayahs: ["1:1", "1:2", "1:3", "1:4", "1:5", "1:6", "1:7"],
+              firstAyah: "1:1",
+              lastAyah: "1:7",
+            },
+          ]}
+          surahs={[{ number: 1, name: "Al-Fatihah", arabicName: "الفاتحة", ayahs: 7, revelation: "Makkiyah", startPage: 1 }]}
+          initialAyah="1:1"
+          historyCount={0}
+          loadingProgress={null}
+          isStarting={false}
+          error={null}
+          onClose={() => {}}
+          onCancelLoad={() => {}}
+          onStartTilawah={() => {}}
+          onStartMemorization={() => {}}
+          onStartKuttab={onStartKuttab}
+          onOpenHistory={() => {}}
+          onOpenGuide={() => {}}
+        />
+      </LanguageProvider>,
+    );
+    expect(el.textContent).toContain("Hafalan");
+    const kuttabTab = Array.from(el.querySelectorAll('[role="tab"]')).find((b) =>
+      b.textContent?.includes("Kuttab"),
+    ) as HTMLButtonElement;
+    expect(kuttabTab).toBeDefined();
+    act(() => {
+      kuttabTab.click();
+    });
+    expect(el.textContent).toContain("Metode Kuttab");
+    const startBtn = el.querySelector(".tasmi-sheet__start-btn") as HTMLButtonElement;
+    expect(startBtn.textContent).toContain("Mulai Kuttab");
+    act(() => {
+      startBtn.click();
+    });
+    expect(onStartKuttab).toHaveBeenCalledWith(
+      { surah: 1, fromAyah: 1, toAyah: 7 },
+      { kuttabChain: true, blurOnChain: true },
+    );
   });
 });

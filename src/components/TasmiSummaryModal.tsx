@@ -530,15 +530,15 @@ export function TasmiSummaryModal({
         className="palette-backdrop"
         role="dialog"
         aria-modal="true"
-        aria-label={tr("Ringkasan Tasmi'", "Tasmi' Summary")}
+        aria-label={tr("Ringkasan Hafalan", "Hifz Summary")}
         onClick={onClose}
       >
         <div className="tasmi-summary" onClick={(e) => e.stopPropagation()}>
           <div className="tasmi-sheet__header">
             <div>
-              <h2 className="tasmi-sheet__title">{tr("Ringkasan Tasmi'", "Tasmi' Summary")}</h2>
+              <h2 className="tasmi-sheet__title">{tr("Ringkasan Hafalan", "Hifz Summary")}</h2>
               <p className="tasmi-sheet__subtitle">
-                {tr("Hasil bacaan Tasmi' yang baru saja selesai", "Result of your completed Tasmi' session")}
+                {tr("Hasil bacaan hafalan yang baru saja selesai", "Result of your completed Hifz session")}
               </p>
             </div>
             <button
@@ -555,7 +555,7 @@ export function TasmiSummaryModal({
               renderSummaryContent(activeRecord)
             ) : (
               <div className="tasmi-summary__empty">
-                {tr("Belum ada sesi Tasmi' yang selesai.", "No completed Tasmi' sessions yet.")}
+                {tr("Belum ada sesi Hafalan yang selesai.", "No completed Hifz sessions yet.")}
               </div>
             )}
           </div>
@@ -569,13 +569,13 @@ export function TasmiSummaryModal({
       className="palette-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={tr("Evaluasi Tasmi'", "Tasmi' Evaluation")}
+      aria-label={tr("Evaluasi Hafalan", "Hifz Evaluation")}
       onClick={onClose}
     >
       <div className="tasmi-summary" onClick={(e) => e.stopPropagation()}>
         <div className="tasmi-sheet__header">
           <div>
-            <h2 className="tasmi-sheet__title">{tr("Evaluasi Tasmi'", "Tasmi' Evaluation")}</h2>
+            <h2 className="tasmi-sheet__title">{tr("Evaluasi Hafalan", "Hifz Evaluation")}</h2>
             <p className="tasmi-sheet__subtitle">
               {tr("Pantau progres hafalan, riwayat setoran, dan jadwal muraja'ah", "Track memorization progress, session history, and revision schedule")}
             </p>
@@ -633,8 +633,8 @@ export function TasmiSummaryModal({
             history.length === 0 ? (
               <div className="tasmi-summary__empty">
                 {tr(
-                  "Riwayat Tasmi' masih kosong. Selesaikan satu sesi untuk menyimpannya di sini.",
-                  "Your Tasmi' history is empty. Finish a session to save it here.",
+                  "Riwayat Hafalan masih kosong. Selesaikan satu sesi untuk menyimpannya di sini.",
+                  "Your Hifz history is empty. Finish a session to save it here.",
                 )}
               </div>
             ) : (
@@ -643,7 +643,7 @@ export function TasmiSummaryModal({
                   <div
                     className="app-menu__segmented tasmi-summary__history-filter"
                     role="tablist"
-                    aria-label={tr("Filter riwayat Tasmi'", "Filter Tasmi' history")}
+                    aria-label={tr("Filter riwayat Hafalan", "Filter Hifz history")}
                   >
                     <button
                       type="button"
@@ -1045,7 +1045,7 @@ export function TasmiSummaryModal({
                           })
                         }
                       >
-                        {tr("Mulai Tasmi'", "Start Tasmi'")}
+                        {tr("Mulai Hafalan", "Start Hifz")}
                       </button>
                     )}
                     <button
@@ -1315,7 +1315,7 @@ export function TasmiSummaryModal({
           className="palette-backdrop tasmi-summary__popup-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={tr("Ringkasan Tasmi'", "Tasmi' Summary")}
+          aria-label={tr("Ringkasan Hafalan", "Hifz Summary")}
           onClick={(e) => {
             e.stopPropagation();
             setPopupRecord(null);
@@ -1324,7 +1324,7 @@ export function TasmiSummaryModal({
           <div className="tasmi-summary" onClick={(e) => e.stopPropagation()}>
             <div className="tasmi-sheet__header">
               <div>
-                <h2 className="tasmi-sheet__title">{tr("Ringkasan Tasmi'", "Tasmi' Summary")}</h2>
+                <h2 className="tasmi-sheet__title">{tr("Ringkasan Hafalan", "Hifz Summary")}</h2>
                 <p className="tasmi-sheet__subtitle">
                   {tr("Tinjau catatan bacaan dan dengarkan murottal untuk koreksi", "Review recitation notes and listen to audio for correction")}
                 </p>

@@ -402,8 +402,8 @@ export function HalaqahModal({
                 </span>
                 <span className="tasmi-sheet__option-scope">
                   {tr(
-                    "Kirim setoran dari Ringkasan setelah selesai Tasmi'",
-                    "Send reports from Summary after finishing Tasmi'",
+                    "Kirim setoran dari Ringkasan setelah selesai Hafalan",
+                    "Send reports from Summary after finishing Hifz",
                   )}
                 </span>
               </div>
@@ -449,7 +449,7 @@ export function HalaqahModal({
                           </div>
                         ) : (
                           <div className="tasmi-sheet__option-scope">
-                            {tr("Belum ada setoran Tasmi'.", "No Tasmi' reports yet.")}
+                            {tr("Belum ada setoran Hafalan.", "No Hifz reports yet.")}
                           </div>
                         )}
                       </div>
