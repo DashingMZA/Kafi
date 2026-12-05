@@ -14,7 +14,7 @@ export const QVP_CDN_BASE = `https://cdn.quran.ws/qvp/${QVP_RELEASE}/`;
 
 const CACHE_BUCKET = "mushaf";
 const MAX_OPEN_PAGES = 10;
-const TAJWEED_LAYER = typeof LAYER?.TAJWEED === "number" ? LAYER.TAJWEED : 1;
+const TAJWEED_LAYER = typeof LAYER?.THEME === "number" ? LAYER.THEME : 10;
 
 export interface TajweedFamily {
   id: string;

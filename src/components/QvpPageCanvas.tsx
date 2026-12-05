@@ -73,26 +73,13 @@ function paintSurahHeaderFrames(
     const y = (h.y0 * view.scale + view.offsetY) * dpr;
     const w = (h.x1 - h.x0) * view.scale * dpr;
     const ht = (h.y1 - h.y0) * view.scale * dpr;
-    const r = Math.min(ht * 0.28, 12 * dpr);
+    const r = Math.min(ht * 0.22, 8 * dpr);
 
-    // Soft illuminated cartouche behind the calligraphic surah title
+    // Subtle theme tint behind the authentic KFGQPC surah header ornament drawn by QvpPage
     ctx.beginPath();
     ctx.roundRect(x, y, w, ht, r);
     ctx.fillStyle = palette.fill;
     ctx.fill();
-    ctx.lineWidth = Math.max(1, 1.25 * dpr);
-    ctx.strokeStyle = palette.stroke;
-    ctx.stroke();
-
-    // Inner double-line frame
-    const inset = 3 * dpr;
-    if (w > inset * 4 && ht > inset * 4) {
-      ctx.beginPath();
-      ctx.roundRect(x + inset, y + inset, w - inset * 2, ht - inset * 2, Math.max(2, r - inset * 0.5));
-      ctx.lineWidth = Math.max(0.75, 0.75 * dpr);
-      ctx.strokeStyle = palette.stroke;
-      ctx.stroke();
-    }
   }
 
   ctx.restore();
@@ -299,8 +286,8 @@ export function QvpPageCanvas({
       }
 
       const layout = qvpPage.layout({
-        width: size.w,
-        height: size.h,
+        viewportW: size.w,
+        viewportH: size.h,
         padTop: 8,
         padBottom: 8,
         padLeft: 8,
