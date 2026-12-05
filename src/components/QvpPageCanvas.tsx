@@ -258,7 +258,8 @@ function paintSurahHeaderFrames(
 
 /**
  * Softly blurs hidden (Hifz) words directly on the canvas using a true smooth Gaussian blur
- * (`ctx.filter = "blur(7px)"`) matching Alpha 11's soft blur aesthetic with zero pixelation.
+ * (`ctx.filter = "blur(7px)"`) with uniform line height across the page and zero horizontal bleed
+ * into adjacent ayah medallions.
  */
 function paintHifzBlurRegions(
   canvas: HTMLCanvasElement,
@@ -286,7 +287,6 @@ function paintHifzBlurRegions(
     bctx.drawImage(canvas, 0, 0);
     bctx.filter = "none";
   } else {
-    // Fallback for engines without Canvas2D filter: soft 2-step downscale/upscale.
     const fallbackCtx = bctx as CanvasRenderingContext2D;
     const tmp = document.createElement("canvas");
     tmp.width = Math.max(16, Math.round(canvas.width / (4 * dpr)));
@@ -302,21 +302,65 @@ function paintHifzBlurRegions(
     }
   }
 
+  // Group word boxes into printed lines and give every line the exact same uniform height.
+  const lines: Array<{
+    midY: number;
+    avgH: number;
+    boxes: Array<{ x0: number; y0: number; x1: number; y1: number }>;
+  }> = [];
+  for (const b of boxes) {
+    const h = b.y1 - b.y0;
+    if (h <= 0 || b.x1 <= b.x0) continue;
+    const midY = (b.y0 + b.y1) / 2;
+    let line = lines.find((l) => Math.abs(l.midY - midY) <= Math.max(h, l.avgH) * 0.5);
+    if (!line) {
+      line = { midY, avgH: h, boxes: [] };
+      lines.push(line);
+    }
+    line.boxes.push(b);
+    const n = line.boxes.length;
+    line.midY += (midY - line.midY) / n;
+    line.avgH += (h - line.avgH) / n;
+  }
+
+  const lineHeights = lines
+    .map((l) => {
+      let top = Infinity;
+      let bottom = -Infinity;
+      for (const b of l.boxes) {
+        if (b.y0 < top) top = b.y0;
+        if (b.y1 > bottom) bottom = b.y1;
+      }
+      return bottom - top;
+    })
+    .filter((h) => h > 0)
+    .sort((a, b) => a - b);
+  const uniformLineH =
+    lineHeights.length > 0 ? lineHeights[Math.floor(lineHeights.length / 2)] : 0;
+
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const pad = Math.round(2 * dpr);
-  for (const b of boxes) {
-    const px = Math.max(0, Math.floor((view.offsetX + b.x0 * view.scale) * dpr) - pad);
-    const py = Math.max(0, Math.floor((view.offsetY + b.y0 * view.scale) * dpr) - pad);
-    const px1 = Math.min(canvas.width, Math.ceil((view.offsetX + b.x1 * view.scale) * dpr) + pad);
-    const py1 = Math.min(canvas.height, Math.ceil((view.offsetY + b.y1 * view.scale) * dpr) + pad);
-    const pw = px1 - px;
+  for (const line of lines) {
+    const halfH = uniformLineH / 2;
+    const py = Math.max(0, Math.floor((view.offsetY + (line.midY - halfH) * view.scale) * dpr));
+    const py1 = Math.min(
+      canvas.height,
+      Math.ceil((view.offsetY + (line.midY + halfH) * view.scale) * dpr),
+    );
     const ph = py1 - py;
-    if (pw <= 0 || ph <= 0) continue;
+    if (ph <= 0) continue;
 
-    ctx.fillStyle = surface;
-    ctx.fillRect(px, py, pw, ph);
-    ctx.drawImage(blurred, px, py, pw, ph, px, py, pw, ph);
+    for (const b of line.boxes) {
+      // Zero horizontal padding so adjacent ayah medallions are never clipped.
+      const px = Math.max(0, Math.floor((view.offsetX + b.x0 * view.scale) * dpr));
+      const px1 = Math.min(canvas.width, Math.ceil((view.offsetX + b.x1 * view.scale) * dpr));
+      const pw = px1 - px;
+      if (pw <= 0) continue;
+
+      ctx.fillStyle = surface;
+      ctx.fillRect(px, py, pw, ph);
+      ctx.drawImage(blurred, px, py, pw, ph, px, py, pw, ph);
+    }
   }
   ctx.restore();
 }
@@ -445,6 +489,7 @@ export function QvpPageCanvas({
             padBottom: 2,
             padLeft: 1,
             padRight: 1,
+            fillHeight: size.h / size.w > 1.5,
             surahFrames: false,
           });
           return;
@@ -565,6 +610,7 @@ export function QvpPageCanvas({
         padBottom: 2,
         padLeft: 1,
         padRight: 1,
+        fillHeight: size.h / size.w > 1.5,
         surahFrames: false,
       });
 

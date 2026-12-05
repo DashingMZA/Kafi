@@ -71,7 +71,7 @@
   left: 0;
   right: 0;
   width: 100%;
-  font-size: clamp(78px, 26cqi, 150px);
+  font-size: clamp(52px, 19cqi, 106px);
   line-height: 1;
   font-weight: 400;
   padding-top: 0;
@@ -6198,16 +6198,16 @@ textarea:focus-visible {
 @media (max-width: 640px) and (orientation: portrait) {
   .reader-stage {
     align-items: flex-start;
-    padding-top: calc(50px + var(--safe-top));
-    padding-bottom: calc(58px + var(--core-modes-row) + var(--safe-bottom));
+    padding-top: calc(46px + var(--safe-top));
+    padding-bottom: calc(54px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
 
   /* Focus only hides the bars: the pages stay exactly where they are, in every reading mode. */
   .app-shell--focus .reader-stage {
-    padding-top: calc(50px + var(--safe-top));
-    padding-bottom: calc(58px + var(--core-modes-row) + var(--safe-bottom));
+    padding-top: calc(46px + var(--safe-top));
+    padding-bottom: calc(54px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
@@ -6645,8 +6645,8 @@ textarea:focus-visible {
      the fifteen lines get room between them. Focus only hides the bars; the page does not move. */
   .reader-stage:not(.reader-scroll),
   .app-shell--focus .reader-stage:not(.reader-scroll) {
-    padding-top: calc(50px + var(--safe-top));
-    padding-bottom: calc(58px + var(--core-modes-row) + var(--safe-bottom));
+    padding-top: calc(46px + var(--safe-top));
+    padding-bottom: calc(54px + var(--core-modes-row) + var(--safe-bottom));
   }
 
   .reader-stage:not(.reader-scroll) .mushaf-spread {
@@ -6657,8 +6657,8 @@ textarea:focus-visible {
     aspect-ratio: auto;
     height: clamp(
       calc(100vw * 1020 / 699),
-      calc(var(--reader-vh, 100dvh) - 108px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
-      calc(100vw * 1.98)
+      calc(var(--reader-vh, 100dvh) - 100px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
+      calc(100vw * 2.02)
     );
   }
 
