@@ -31,6 +31,7 @@ import {
 import type { NewMurajaahInput } from "../services/user-store";
 import { GlassSelect } from "./GlassSelect";
 import { NumberField } from "./NumberField";
+import { wbwWordAudioUrl } from "../services/quran-teacher";
 import { useI18n } from "../i18n";
 import { useBackClose } from "../state/useBackClose";
 
@@ -533,7 +534,51 @@ export function TasmiSummaryModal({
                     </div>
                   ) : null}
 
+                  {/* Detailed heard -> expected correction breakdown (AlKetab style) */}
+                  {(m.heardCount !== undefined && m.expectedCounts && m.expectedCounts.length > 0) ||
+                  m.wordText ||
+                  (m.word && words[m.word - 1]) ? (
+                    <div className="tasmi-summary__detail">
+                      {m.heardCount !== undefined && m.expectedCounts && m.expectedCounts.length > 0 ? (
+                        <span>
+                          {tr("Terdengar", "Heard")}{" "}
+                          <strong>
+                            {m.heardCount} {tr("harakat", "counts")}
+                          </strong>{" "}
+                          → {tr("Seharusnya", "Expected")}{" "}
+                          <strong>
+                            {m.expectedCounts.join("–")} {tr("harakat", "counts")}
+                          </strong>
+                        </span>
+                      ) : (
+                        <span>
+                          {tr("Seharusnya", "Expected")}:{" "}
+                          <bdi className="tasmi-summary__detail-word" dir="rtl" lang="ar">
+                            {m.wordText || (m.word ? words[m.word - 1] : "")}
+                          </bdi>
+                        </span>
+                      )}
+                      {m.unverified && (
+                        <span className="tasmi-summary__unverified">
+                          {tr("Perlu dicek ulang", "Needs review")}
+                        </span>
+                      )}
+                    </div>
+                  ) : null}
+
                   <div className="tasmi-summary__mistake-actions">
+                    {m.word && m.word > 0 && (
+                      <button
+                        type="button"
+                        className="tasmi-summary__play-btn"
+                        onClick={() => {
+                          const audio = new Audio(wbwWordAudioUrl(m.surah, m.ayah, m.word!));
+                          void audio.play().catch(() => undefined);
+                        }}
+                      >
+                        {tr("🔊 Kata Benar", "🔊 Correct Word")}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="tasmi-summary__play-btn"

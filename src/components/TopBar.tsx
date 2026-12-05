@@ -735,7 +735,7 @@ function AppMenu({
               options={[
                 { value: "mushaf", label: "Mushaf" },
                 { value: "translation", label: tr("Terjemahan", "Translation") },
-                { value: "reading", label: tr("Bacaan", "Reading") },
+                { value: "reading", label: tr("Mengalir", "Flow") },
               ]}
               onChange={(next) => {
                 onChangeReadingMode(next);

@@ -761,7 +761,7 @@ export function FlowReader({
               [
                 ["mushaf", "Mushaf"],
                 ["translation", tr("Terjemahan", "Translation")],
-                ["reading", tr("Bacaan", "Reading")],
+                ["reading", tr("Mengalir", "Flow")],
               ] as const
             ).map(([value, label]) => (
               <button

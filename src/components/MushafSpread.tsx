@@ -365,7 +365,7 @@ export function MushafSpread({
                   side="left"
                   selectedAyah={null}
                   locatedAyah={null}
-                  playingAyah={playingAyah}
+                  playingAyah={null}
                   highlights={highlights}
                   bookmarks={bookmarks}
                   blurSet={blurSet}
@@ -387,7 +387,7 @@ export function MushafSpread({
                 side={isDouble ? "right" : "single"}
                 selectedAyah={null}
                 locatedAyah={null}
-                playingAyah={playingAyah}
+                playingAyah={null}
                 highlights={highlights}
                 bookmarks={bookmarks}
                 blurSet={blurSet}
@@ -470,7 +470,7 @@ export function MushafSpread({
                   side="left"
                   selectedAyah={null}
                   locatedAyah={null}
-                  playingAyah={playingAyah}
+                  playingAyah={null}
                   highlights={highlights}
                   bookmarks={bookmarks}
                   blurSet={blurSet}
@@ -492,7 +492,7 @@ export function MushafSpread({
                 side={isDouble ? "right" : "single"}
                 selectedAyah={null}
                 locatedAyah={null}
-                playingAyah={playingAyah}
+                playingAyah={null}
                 highlights={highlights}
                 bookmarks={bookmarks}
                 blurSet={blurSet}

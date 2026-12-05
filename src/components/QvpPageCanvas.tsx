@@ -28,11 +28,12 @@ function getQalunLayers() {
   return cachedQalunLayers;
 }
 
+/** @quran.ws/engine rgba() requires #RRGGBBAA hex strings (CSS rgba() parses as 0). */
 const HIGHLIGHT_BANDS: Record<HighlightColor, { light: string; dark: string }> = {
-  amber: { light: "rgba(245, 158, 11, 0.22)", dark: "rgba(251, 191, 36, 0.22)" },
-  emerald: { light: "rgba(16, 185, 129, 0.20)", dark: "rgba(52, 211, 153, 0.22)" },
-  sky: { light: "rgba(14, 165, 233, 0.20)", dark: "rgba(56, 189, 248, 0.22)" },
-  rose: { light: "rgba(244, 63, 94, 0.20)", dark: "rgba(251, 113, 133, 0.22)" },
+  amber: { light: "#f59e0b38", dark: "#fbbf2438" },
+  emerald: { light: "#10b98133", dark: "#34d39938" },
+  sky: { light: "#0ea5e933", dark: "#38bdf838" },
+  rose: { light: "#f43f5e33", dark: "#fb718538" },
 };
 
 const THEME_INK: Record<ThemeMode, string> = {
@@ -322,7 +323,8 @@ export function QvpPageCanvas({
     const qvpPage = readyPage;
     if (!canvas || !qvpPage || size.w <= 0 || size.h <= 0) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    // Cap at 2x DPR so iPhone 3x Retina renders 2.25x faster during swipes while staying crisp.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const targetW = Math.round(size.w * dpr);
     const targetH = Math.round(size.h * dpr);
     if (canvas.width !== targetW) canvas.width = targetW;
@@ -357,7 +359,7 @@ export function QvpPageCanvas({
         if (Number.isInteger(s) && Number.isInteger(a)) {
           qvpPage.highlight(T.ayah(s, a), {
             mode: "band",
-            band: isDark ? "rgba(56, 189, 248, 0.24)" : "rgba(14, 165, 233, 0.18)",
+            band: isDark ? "#38bdf83d" : "#0ea5e92e",
             radius: 4,
           });
         }
@@ -367,7 +369,7 @@ export function QvpPageCanvas({
         if (Number.isInteger(s) && Number.isInteger(a)) {
           qvpPage.highlight(T.ayah(s, a), {
             mode: "band",
-            band: isDark ? "rgba(52, 211, 153, 0.22)" : "rgba(21, 112, 93, 0.14)",
+            band: isDark ? "#34d39938" : "#15705d24",
             radius: 4,
           });
         }
@@ -379,7 +381,7 @@ export function QvpPageCanvas({
         if (Number.isInteger(s) && Number.isInteger(a)) {
           qvpPage.highlight(T.ayah(s, a), {
             mode: "band",
-            band: isDark ? "rgba(16, 185, 129, 0.22)" : "rgba(16, 185, 129, 0.15)",
+            band: isDark ? "#10b9813d" : "#10b98129",
             radius: 4,
           });
           if (playingWordRange) {
@@ -392,7 +394,7 @@ export function QvpPageCanvas({
             if (activeIndices.length > 0) {
               qvpPage.highlight(T.words(activeIndices), {
                 mode: "both",
-                band: isDark ? "rgba(250, 204, 21, 0.26)" : "rgba(250, 204, 21, 0.36)",
+                band: isDark ? "#facc1547" : "#facc155c",
                 ink: isDark ? "#facc15" : "#b45309",
                 radius: 4,
               });
@@ -409,7 +411,7 @@ export function QvpPageCanvas({
           if (badge.wholeAyah || badge.words.length === 0) {
             qvpPage.highlight(T.ayah(s, a), {
               mode: "band",
-              band: isDark ? "rgba(248, 113, 113, 0.24)" : "rgba(220, 38, 38, 0.16)",
+              band: isDark ? "#f871713d" : "#dc262629",
               radius: 4,
             });
           } else {
@@ -420,7 +422,7 @@ export function QvpPageCanvas({
             if (indices.length > 0) {
               qvpPage.highlight(T.words(indices), {
                 mode: "band",
-                band: isDark ? "rgba(248, 113, 113, 0.32)" : "rgba(220, 38, 38, 0.22)",
+                band: isDark ? "#f8717152" : "#dc262638",
                 radius: 4,
               });
             }
@@ -450,10 +452,10 @@ export function QvpPageCanvas({
       const layout = qvpPage.layout({
         viewportW: size.w,
         viewportH: size.h,
-        padTop: showWebFrame ? 16 : 8,
-        padBottom: showWebFrame ? 16 : 8,
-        padLeft: showWebFrame ? 16 : 8,
-        padRight: showWebFrame ? 16 : 8,
+        padTop: showWebFrame ? 16 : 2,
+        padBottom: showWebFrame ? 16 : 2,
+        padLeft: showWebFrame ? 16 : 1,
+        padRight: showWebFrame ? 16 : 1,
         surahFrames: false,
       });
       const view: QvpView = {
@@ -521,6 +523,27 @@ export function QvpPageCanvas({
     <div
       ref={containerRef}
       className="qvp-page-canvas-wrap"
+      onTouchStart={(e) => {
+        if (e.touches.length > 1) {
+          movedRef.current = true;
+          cancelLongPress();
+          return;
+        }
+        const t = e.touches[0];
+        if (t) {
+          movedRef.current = false;
+          downPosRef.current = { x: t.clientX, y: t.clientY, id: -1 };
+        }
+      }}
+      onTouchMove={(e) => {
+        const start = downPosRef.current;
+        const t = e.touches[0];
+        if (!start || !t) return;
+        if (Math.abs(t.clientX - start.x) > 6 || Math.abs(t.clientY - start.y) > 6) {
+          movedRef.current = true;
+          cancelLongPress();
+        }
+      }}
       onPointerDown={(e) => {
         if (!e.isPrimary) {
           movedRef.current = true;
@@ -542,35 +565,37 @@ export function QvpPageCanvas({
             longPressedRef.current = true;
             onPeekAyah(res.ayahKey);
           }
-        }, 420);
+        }, 440);
       }}
       onPointerMove={(e) => {
         const start = downPosRef.current;
-        if (!start || start.id !== e.pointerId) return;
-        const dx = Math.abs(e.clientX - start.x);
-        const dy = Math.abs(e.clientY - start.y);
-        if (dx > 8 || dy > 8) {
+        if (!start) return;
+        if (Math.abs(e.clientX - start.x) > 6 || Math.abs(e.clientY - start.y) > 6) {
           movedRef.current = true;
           cancelLongPress();
         }
       }}
-      onPointerUp={(e) => {
+      onPointerUp={() => {
         cancelLongPress();
-        const start = downPosRef.current;
-        downPosRef.current = null;
+      }}
+      onClick={(e) => {
+        cancelLongPress();
         if (longPressedRef.current) {
           longPressedRef.current = false;
           return;
         }
-        if (movedRef.current || !start || start.id !== e.pointerId) {
+        if (movedRef.current) {
           movedRef.current = false;
           return;
         }
-        if (Math.abs(e.clientX - start.x) > 8 || Math.abs(e.clientY - start.y) > 8) {
+        const start = downPosRef.current;
+        downPosRef.current = null;
+        if (start && (Math.abs(e.clientX - start.x) > 6 || Math.abs(e.clientY - start.y) > 6)) {
           return;
         }
         const res = resolveHit(e.clientX, e.clientY);
         if (res) {
+          e.stopPropagation();
           onSelectAyah(res.ayahKey, res.anchorRect, res.selectedWord);
         }
       }}

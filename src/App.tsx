@@ -110,6 +110,12 @@ import { NavPalette, type PaletteTab } from "./components/NavPalette";
 import { createGlyphPageLoader } from "./services/glyph-pages";
 import { createQvpMushafLoader } from "./services/qvp-mushaf";
 import {
+  createQuranTeacherController,
+  type TeacherMistakeKind,
+  type TeacherUiState,
+} from "./services/quran-teacher";
+import { TeacherRingOrb } from "./components/TeacherRingOrb";
+import {
   createWordSegmentLoader,
   findActiveWordRange,
   type WordSegment,
@@ -286,6 +292,17 @@ export function App({
   const qvpLoader = useMemo(() => createQvpMushafLoader(platform), [platform]);
   useEffect(() => () => qvpLoader.dispose(), [qvpLoader]);
 
+  const teacherController = useMemo(() => createQuranTeacherController(), []);
+  const [teacherState, setTeacherState] = useState<TeacherUiState>({
+    active: false,
+    mood: "calm",
+    caption: "",
+    stage: "idle",
+    energy: 0,
+  });
+  useEffect(() => teacherController.subscribe(setTeacherState), [teacherController]);
+  useEffect(() => () => teacherController.stop(), [teacherController]);
+
   const audioController = useMemo(
     () =>
       createAudioController({
@@ -307,6 +324,31 @@ export function App({
   );
 
   const [userData, setUserData] = useState<UserData>(DEFAULT_USER_DATA);
+
+  // Dynamically sync iOS Safari & mobile browser URL bar color to the active Kafi theme.
+  useEffect(() => {
+    const THEME_META_COLOR: Record<ThemeMode, string> = {
+      light: "#faf8f3",
+      sepia: "#f4ead5",
+      dark: "#14181b",
+      black: "#000000",
+    };
+    const color = THEME_META_COLOR[userData.settings.theme] ?? "#14181b";
+    document.querySelectorAll('meta[name="theme-color"]').forEach((el, idx) => {
+      if (idx === 0) {
+        el.removeAttribute("media");
+        el.setAttribute("content", color);
+      } else {
+        el.remove();
+      }
+    });
+    if (!document.querySelector('meta[name="theme-color"]')) {
+      const meta = document.createElement("meta");
+      meta.name = "theme-color";
+      meta.content = color;
+      document.head.appendChild(meta);
+    }
+  }, [userData.settings.theme]);
   useEffect(() => {
     tilawaController.setTajweedChecks?.(["qalqalah"]);
   }, [tilawaController]);
@@ -917,6 +959,47 @@ export function App({
     surahSegments,
     audioController,
   ]);
+
+  const lastTasmiActiveRef = useRef(false);
+  const lastTeacherMistakeCountRef = useRef(0);
+  useEffect(() => {
+    const wasActive = lastTasmiActiveRef.current;
+    lastTasmiActiveRef.current = tasmiActive;
+    if (tasmiActive && !wasActive) {
+      lastTeacherMistakeCountRef.current = tasmiState?.confirmedMistakes.length ?? 0;
+      void teacherController.greet();
+    } else if (!tasmiActive && wasActive) {
+      lastTeacherMistakeCountRef.current = 0;
+      teacherController.stop();
+    }
+  }, [tasmiActive, tasmiState?.confirmedMistakes.length, teacherController]);
+
+  useEffect(() => {
+    if (!tasmiActive || !tasmiState) return;
+    const count = tasmiState.confirmedMistakes.length;
+    if (count <= lastTeacherMistakeCountRef.current) return;
+    lastTeacherMistakeCountRef.current = count;
+    const latest = tasmiState.confirmedMistakes[count - 1];
+    if (!latest) return;
+    const kindMap: Record<string, TeacherMistakeKind> = {
+      heard_vowel: "haraka",
+      heard_length: "maddShort",
+      heard_madd: "maddShort",
+      heard_qalqalah: "qalqalah",
+      heard_letter: "word",
+      heard_word: "word",
+      heard_shadda: "haraka",
+      omitted_word: "skipped",
+      skipped_passage: "skipped",
+    };
+    const kind: TeacherMistakeKind = kindMap[latest.errorClass] ?? "word";
+    void teacherController.handleMistakeHold({
+      surah: latest.surah,
+      ayah: latest.ayah,
+      word: latest.word ?? 1,
+      kind,
+    });
+  }, [tasmiActive, tasmiState, teacherController]);
 
   // Sync open StudyDrawer only when active playing ayah actually changes
   useEffect(() => {
@@ -3456,6 +3539,13 @@ export function App({
         onJumpToPage={navigateToPage}
         onJumpToAyah={handleJumpToAyah}
         onToggleBookmark={handleToggleBookmark}
+      />
+
+      <TeacherRingOrb
+        state={teacherState}
+        analyser={teacherController.getAnalyser()}
+        onSkip={() => teacherController.skipCorrection()}
+        onClose={() => teacherController.stop()}
       />
 
       {(tasmiActive || tasmiStarting) && tasmiState && (

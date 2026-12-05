@@ -312,7 +312,7 @@ export function SettingsModal(props: SettingsModalProps) {
   const readingModeOptions: { value: ReadingMode; label: string }[] = [
     { value: "mushaf", label: "Mushaf" },
     { value: "translation", label: tr("Terjemahan", "Translation") },
-    { value: "reading", label: tr("Bacaan", "Reading") },
+    { value: "reading", label: tr("Mengalir", "Flow") },
   ];
 
   const pageNavOptions: { value: PageNavMode; label: string }[] = [
