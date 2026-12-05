@@ -43,7 +43,7 @@ jobs:
         run: |
           node -e 'const fs=require("fs"); const p="src-tauri/tauri.conf.json"; const c=JSON.parse(fs.readFileSync(p,"utf8")); c.build.beforeBuildCommand="npm run build"; c.bundle.resources=[]; fs.writeFileSync(p, JSON.stringify(c,null,2));'
           npx tauri ios init --ci
-          npx tauri icon public/icons/icon-512.png --ios-color "#136f5a"
+          npx tauri icon public/icons/icon-512.png --ios-color "#0a1614"
           INFO_PLIST=$(find src-tauri/gen/apple -name "Info.plist" -path "*iOS*" | head -n 1)
           if [ -n "$INFO_PLIST" ]; then
             /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'Kafi membutuhkan mikrofon untuk fitur Tasmi hafalan Al-Quran.'" "$INFO_PLIST" \
