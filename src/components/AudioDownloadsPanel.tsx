@@ -62,7 +62,7 @@ export function AudioDownloadsPanel({
   activeTranslationId,
   activeTafsirId,
   textDownloads,
-  offlinePages,
+  offlinePages: _offlinePages,
   tajweedPages,
   tilawaStorage,
   onDownloadTilawa,
@@ -449,74 +449,6 @@ export function AudioDownloadsPanel({
                 )}
               </p>
               <ul className="dl-list">
-                <li className="dl-item">
-                  <div className="dl-item__main">
-                    <div className="dl-item__name">
-                      <span>{tr("Huruf Madinah 1405 (604 halaman)", "Madinah 1405 Script (604 pages)")}</span>
-                      {(offlinePages.bundled || offlinePages.status === "done") && (
-                        <span className="dl-item__badge">{tr("Siap offline", "Ready offline")}</span>
-                      )}
-                    </div>
-                    <div className="dl-item__sub">
-                      {offlinePages.bundled
-                        ? tr("Sudah termasuk di dalam paket aplikasi ini.", "Included in this app bundle.")
-                        : !offlinePages.supported
-                          ? tr("Cache halaman offline tidak didukung di browser ini.", "Offline page caching is not supported in this browser.")
-                          : offlinePages.status === "running"
-                            ? tr(
-                                `Mengunduh ${offlinePages.done}/${offlinePages.total} halaman…`,
-                                `Downloading ${offlinePages.done}/${offlinePages.total} pages…`,
-                              )
-                            : offlinePages.status === "done"
-                              ? tr(
-                                  `Semua ${offlinePages.total} halaman tersimpan offline.`,
-                                  `All ${offlinePages.total} pages saved offline.`,
-                                )
-                              : offlinePages.status === "error"
-                                ? tr(
-                                    `Sebagian gagal (${offlinePages.done}/${offlinePages.total}). Coba lagi.`,
-                                    `Some pages failed (${offlinePages.done}/${offlinePages.total}). Try again.`,
-                                  )
-                                : offlinePages.done > 0
-                                  ? tr(
-                                      `${offlinePages.done}/${offlinePages.total} halaman tersimpan. Unduh sisanya (±47 MB total) agar mushaf bisa dibaca tanpa internet.`,
-                                      `${offlinePages.done}/${offlinePages.total} pages saved. Download the rest (~47 MB total) to read offline.`,
-                                    )
-                                  : tr(
-                                      "Simpan semua 604 halaman huruf 1405 (±47 MB) untuk dibaca tanpa internet.",
-                                      "Save all 604 pages of the 1405 script (~47 MB) for offline reading.",
-                                    )}
-                    </div>
-                    {!offlinePages.bundled && offlinePages.supported && (
-                      <div className="dl-bar dl-bar--thin" aria-hidden="true">
-                        <div
-                          className={`dl-bar__fill ${offlinePages.status === "done" ? "dl-bar__fill--done" : ""}`}
-                          style={{
-                            width: `${offlinePages.total ? Math.min(100, (offlinePages.done / offlinePages.total) * 100) : 0}%`,
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-                  {!offlinePages.bundled && offlinePages.supported && offlinePages.status !== "done" && (
-                    <div className="dl-item__actions">
-                      <button
-                        type="button"
-                        className={`dl-btn dl-btn--small ${offlinePages.status === "running" ? "dl-btn--ghost" : ""}`}
-                        onClick={offlinePages.toggle}
-                      >
-                        {offlinePages.status === "running"
-                          ? tr("Batal", "Cancel")
-                          : offlinePages.status === "error"
-                            ? tr("Coba lagi", "Retry")
-                            : offlinePages.done > 0
-                              ? tr("Lanjutkan", "Resume")
-                              : tr("Unduh", "Download")}
-                      </button>
-                    </div>
-                  )}
-                </li>
-
                 <li className="dl-item">
                   <div className="dl-item__main">
                     <div className="dl-item__name">

@@ -76,6 +76,13 @@ const THEME_INK: Record<ThemeMode, string> = {
   black: "#f2f5f7",
 };
 
+const HIFZ_MASK_STYLE: Record<ThemeMode, { fill: string; border: string }> = {
+  light: { fill: "#e6efec", border: "#c7dcd5" },
+  sepia: { fill: "#e8dfd0", border: "#d2c5ae" },
+  dark: { fill: "#1a2b27", border: "#2b433d" },
+  black: { fill: "#14221f", border: "#243934" },
+};
+
 const QALUN_PALETTE: Record<
   ThemeMode,
   Record<string, string> & { frameTeal: string; frameGold: string }
@@ -269,6 +276,96 @@ function paintSurahHeaderFrames(
   ctx.restore();
 }
 
+interface MaskBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/**
+ * Merges per-word mask boxes on the same line into continuous, uniform-height, theme-matched bars
+ * so hidden ayahs look neat and unbroken while leaving ayah medallions & unmasked words clear.
+ */
+function paintHifzMaskBars(
+  ctx: CanvasRenderingContext2D,
+  boxes: MaskBox[],
+  view: QvpView,
+  dpr: number,
+  theme: ThemeMode,
+): void {
+  if (!boxes || boxes.length === 0) return;
+
+  // Group boxes into horizontal lines by vertical midpoint proximity.
+  const lines: Array<{ midY: number; avgH: number; boxes: MaskBox[] }> = [];
+  for (const b of boxes) {
+    const h = b.y1 - b.y0;
+    if (h <= 0 || b.x1 <= b.x0) continue;
+    const midY = (b.y0 + b.y1) / 2;
+    let line = lines.find((l) => Math.abs(l.midY - midY) <= Math.max(h, l.avgH) * 0.45);
+    if (!line) {
+      line = { midY, avgH: h, boxes: [] };
+      lines.push(line);
+    }
+    line.boxes.push(b);
+    const n = line.boxes.length;
+    line.midY = line.midY + (midY - line.midY) / n;
+    line.avgH = line.avgH + (h - line.avgH) / n;
+  }
+
+  const style = HIFZ_MASK_STYLE[theme];
+  ctx.save();
+  ctx.setTransform(
+    dpr * view.scale,
+    0,
+    0,
+    dpr * view.scale,
+    dpr * view.offsetX,
+    dpr * view.offsetY,
+  );
+  ctx.fillStyle = style.fill;
+  ctx.strokeStyle = style.border;
+  ctx.lineWidth = Math.max(0.75, 0.9 / Math.max(view.scale, 0.5));
+
+  for (const line of lines) {
+    line.boxes.sort((a, b) => a.x0 - b.x0);
+    // Uniform line band height with clean breathing room between lines.
+    let lineTop = Infinity;
+    let lineBottom = -Infinity;
+    for (const b of line.boxes) {
+      if (b.y0 < lineTop) lineTop = b.y0;
+      if (b.y1 > lineBottom) lineBottom = b.y1;
+    }
+    const lineH = lineBottom - lineTop;
+    const padY = lineH * 0.12;
+    const barY = lineTop + padY;
+    const barH = Math.max(4, lineH - padY * 2);
+    const maxMergeGap = lineH * 0.62;
+    const radius = Math.min(4, barH * 0.18);
+
+    // Merge consecutive boxes whose gap is normal inter-word spacing (leave ayah medallions open).
+    const runs: Array<{ x0: number; x1: number }> = [];
+    for (const b of line.boxes) {
+      const prev = runs[runs.length - 1];
+      if (prev && b.x0 - prev.x1 <= maxMergeGap) {
+        if (b.x1 > prev.x1) prev.x1 = b.x1;
+      } else {
+        runs.push({ x0: b.x0, x1: b.x1 });
+      }
+    }
+
+    for (const run of runs) {
+      const w = run.x1 - run.x0;
+      if (w <= 0) continue;
+      ctx.beginPath();
+      ctx.roundRect(run.x0, barY, w, barH, radius);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 export function QvpPageCanvas({
   page,
   loader,
@@ -356,8 +453,8 @@ export function QvpPageCanvas({
     const qvpPage = readyPage;
     if (!canvas || !qvpPage || size.w <= 0 || size.h <= 0) return;
 
-    // Cap at 2x DPR so iPhone 3x Retina renders 2.25x faster during swipes while staying crisp.
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Use full native Retina DPR (up to 3x on iPhone) for razor-sharp HD calligraphy.
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const targetW = Math.round(size.w * dpr);
     const targetH = Math.round(size.h * dpr);
     if (canvas.width !== targetW) canvas.width = targetW;
@@ -379,9 +476,12 @@ export function QvpPageCanvas({
       if (cached) {
         const ctx = canvas.getContext("2d");
         if (ctx) {
+          // Reset transform to identity! CanvasRenderer.draw leaves a scaled/offset transform on ctx,
+          // which would double-zoom and shift the cached bitmap if not reset before drawImage.
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.clearRect(0, 0, targetW, targetH);
           ctx.drawImage(cached, 0, 0);
-          // Ensure layout is current for hitTestView on tap.
+          // Ensure layout is current for hitTestView on hold/tap.
           qvpPage.layout({
             viewportW: size.w,
             viewportH: size.h,
@@ -495,9 +595,9 @@ export function QvpPageCanvas({
         }
       }
 
-      // Hifz blur/mask
+      // Hifz mask: collect word boxes via "block" then switch to "hide" so we draw neat continuous bars.
+      const maskedIndices: number[] = [];
       if (blurSet && blurSet.size > 0) {
-        const maskedIndices: number[] = [];
         for (const key of blurSet) {
           if (revealedSet?.has(key)) continue;
           const [s, a] = key.split(":").map(Number);
@@ -509,7 +609,7 @@ export function QvpPageCanvas({
           }
         }
         if (maskedIndices.length > 0) {
-          qvpPage.mask(T.words(maskedIndices), "blur");
+          qvpPage.mask(T.words(maskedIndices), "block");
         }
       }
 
@@ -522,6 +622,14 @@ export function QvpPageCanvas({
         padRight: showWebFrame ? 16 : 1,
         surahFrames: false,
       });
+
+      let customMaskBoxes: MaskBox[] = [];
+      if (maskedIndices.length > 0) {
+        customMaskBoxes = qvpPage.maskBoxesView() as MaskBox[];
+        qvpPage.unmask();
+        qvpPage.mask(T.words(maskedIndices), "hide");
+      }
+
       const view: QvpView = {
         scale: layout.fitScale,
         offsetX: layout.fitX,
@@ -536,10 +644,14 @@ export function QvpPageCanvas({
         lastBaseSigRef.current = baseSig;
       }
       renderer.draw(qvpPage, view, dpr);
+      if (customMaskBoxes.length > 0) {
+        paintHifzMaskBars(renderer.ctx, customMaskBoxes, view, dpr, theme);
+      }
       paintSurahHeaderFrames(renderer.ctx, qvpPage, view, dpr, theme);
       if (showWebFrame) {
         paintWebPageFrame(renderer.ctx, canvas.width, canvas.height, dpr, theme);
       }
+      renderer.ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (!hasOverlays) {
         storeStaticCanvas(staticKey, canvas);
       }
@@ -612,7 +724,7 @@ export function QvpPageCanvas({
         }
       }}
       onPointerDown={(e) => {
-        if (!e.isPrimary) {
+        if (!e.isPrimary || e.button > 0) {
           movedRef.current = true;
           cancelLongPress();
           return;
@@ -620,19 +732,19 @@ export function QvpPageCanvas({
         longPressedRef.current = false;
         movedRef.current = false;
         downPosRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
-        if (!onPeekAyah) return;
         const cx = e.clientX;
         const cy = e.clientY;
         cancelLongPress();
+        // Ayah popover opens ONLY on hold (long press), never on single tap.
         longPressTimerRef.current = window.setTimeout(() => {
           longPressTimerRef.current = null;
           if (movedRef.current) return;
           const res = resolveHit(cx, cy);
           if (res) {
             longPressedRef.current = true;
-            onPeekAyah(res.ayahKey);
+            onSelectAyah(res.ayahKey, res.anchorRect, res.selectedWord);
           }
-        }, 440);
+        }, 450);
       }}
       onPointerMove={(e) => {
         const start = downPosRef.current;
@@ -645,10 +757,15 @@ export function QvpPageCanvas({
       onPointerUp={() => {
         cancelLongPress();
       }}
+      onContextMenu={(e) => {
+        // Prevent browser context menu on touch hold so the ayah popover stays unobstructed.
+        e.preventDefault();
+      }}
       onClick={(e) => {
         cancelLongPress();
         if (longPressedRef.current) {
           longPressedRef.current = false;
+          e.stopPropagation();
           return;
         }
         if (movedRef.current) {
@@ -660,10 +777,13 @@ export function QvpPageCanvas({
         if (start && (Math.abs(e.clientX - start.x) > 6 || Math.abs(e.clientY - start.y) > 6)) {
           return;
         }
-        const res = resolveHit(e.clientX, e.clientY);
-        if (res) {
-          e.stopPropagation();
-          onSelectAyah(res.ayahKey, res.anchorRect, res.selectedWord);
+        // Single tap on a hidden (Hifz blurred) ayah peeks it; otherwise bubble to toggle focus / close popover.
+        if (onPeekAyah && blurSet && blurSet.size > 0) {
+          const res = resolveHit(e.clientX, e.clientY);
+          if (res && blurSet.has(res.ayahKey) && !revealedSet?.has(res.ayahKey)) {
+            e.stopPropagation();
+            onPeekAyah(res.ayahKey);
+          }
         }
       }}
       onPointerCancel={() => {

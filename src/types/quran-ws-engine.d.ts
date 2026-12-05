@@ -89,6 +89,7 @@ declare module "@quran.ws/engine" {
     clearHighlights(): void;
     mask(target: unknown, mode?: "hide" | "block" | "blur"): void;
     maskOptions(opts: Record<string, unknown>): void;
+    maskBoxesView(): Array<{ id: number; x0: number; y0: number; x1: number; y1: number; radius: number; color: number }>;
     unmask(): void;
     hitTestView(viewX: number, viewY: number, opts?: Record<string, unknown>): QvpHit | null;
   }
