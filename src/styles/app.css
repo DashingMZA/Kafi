@@ -30,6 +30,7 @@
   width: 100%;
   max-width: 560px;
   aspect-ratio: 863.429 / 100;
+  container-type: inline-size;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -70,7 +71,7 @@
   left: 0;
   right: 0;
   width: 100%;
-  font-size: clamp(24px, 5.2vw, 34px);
+  font-size: clamp(32px, 10.6cqi, 60px);
   line-height: 1;
   font-weight: 400;
   padding-top: 0;
@@ -423,7 +424,7 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 62px 52px 80px;
+  padding: 58px 52px 68px;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: hidden;
@@ -432,7 +433,7 @@ textarea:focus-visible {
 }
 
 .app-shell--focus .reader-stage {
-  padding: 20px 52px 20px;
+  padding: 8px 52px 8px;
 }
 
 /* Only wide screens dock the study drawer beside the page; narrower ones lay it over the page,
@@ -925,7 +926,12 @@ textarea:focus-visible {
   box-shadow: inset 0 -2px 0 var(--mistake-badge);
 }
 .glyph-word--blurred {
-  filter: blur(7px);
+  color: transparent !important;
+  text-shadow: none;
+  filter: none;
+  background: var(--hifz-cover-bg) !important;
+  border-radius: 0;
+  user-select: none;
 }
 
 /* Read-along (Tasmi'): the recited word carries the spoken-word color plus a soft box, and words hidden by the
@@ -6161,16 +6167,16 @@ textarea:focus-visible {
 @media (max-width: 640px) and (orientation: portrait) {
   .reader-stage {
     align-items: flex-start;
-    padding-top: calc(56px + var(--safe-top));
-    padding-bottom: calc(66px + var(--core-modes-row) + var(--safe-bottom));
+    padding-top: calc(50px + var(--safe-top));
+    padding-bottom: calc(58px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
 
   /* Focus only hides the bars: the pages stay exactly where they are, in every reading mode. */
   .app-shell--focus .reader-stage {
-    padding-top: calc(56px + var(--safe-top));
-    padding-bottom: calc(66px + var(--core-modes-row) + var(--safe-bottom));
+    padding-top: calc(50px + var(--safe-top));
+    padding-bottom: calc(58px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
@@ -6608,8 +6614,8 @@ textarea:focus-visible {
      the fifteen lines get room between them. Focus only hides the bars; the page does not move. */
   .reader-stage:not(.reader-scroll),
   .app-shell--focus .reader-stage:not(.reader-scroll) {
-    padding-top: calc(56px + var(--safe-top));
-    padding-bottom: calc(66px + var(--core-modes-row) + var(--safe-bottom));
+    padding-top: calc(50px + var(--safe-top));
+    padding-bottom: calc(58px + var(--core-modes-row) + var(--safe-bottom));
   }
 
   .reader-stage:not(.reader-scroll) .mushaf-spread {
@@ -6620,8 +6626,8 @@ textarea:focus-visible {
     aspect-ratio: auto;
     height: clamp(
       calc(100vw * 1020 / 699),
-      calc(var(--reader-vh, 100dvh) - 122px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
-      calc(100vw * 1.95)
+      calc(var(--reader-vh, 100dvh) - 108px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
+      calc(100vw * 1.98)
     );
   }
 
@@ -7077,7 +7083,7 @@ textarea:focus-visible {
   overflow-x: hidden;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
-  padding: calc(114px + var(--safe-top)) 16px calc(108px + var(--core-modes-row) + var(--safe-bottom));
+  padding: calc(102px + var(--safe-top)) 16px calc(70px + var(--core-modes-row) + var(--safe-bottom));
   transition: padding 220ms ease;
 }
 
@@ -7173,7 +7179,10 @@ textarea:focus-visible {
 .flow-bismillah--ayah.glyph-word--blurred,
 .flow-ayah-card__bismillah.glyph-word--blurred {
   color: transparent !important;
-  text-shadow: 0 0 10px var(--text-muted);
+  text-shadow: none;
+  filter: none;
+  background: var(--hifz-cover-bg) !important;
+  border-radius: 0;
   user-select: none;
 }
 
@@ -7200,7 +7209,10 @@ textarea:focus-visible {
 
 .flow-word.glyph-word--blurred {
   color: transparent !important;
-  text-shadow: 0 0 10px var(--text-muted);
+  text-shadow: none;
+  filter: none;
+  background: var(--hifz-cover-bg) !important;
+  border-radius: 0;
   user-select: none;
 }
 
@@ -7313,8 +7325,11 @@ textarea:focus-visible {
 }
 
 .flow-ayah-card__translation--blurred {
-  filter: blur(7px);
-  opacity: 0.35;
+  color: transparent;
+  filter: none;
+  opacity: 1;
+  background: var(--hifz-cover-bg);
+  border-radius: 4px;
   user-select: none;
 }
 

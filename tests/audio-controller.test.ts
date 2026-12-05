@@ -493,4 +493,58 @@ describe("audio-controller", () => {
     expect(decks[0].muted).toBe(false);
     expect(events[events.length - 1]).toBe("play:blob:1:1:muted=false");
   });
+
+  it("plays same-reciter 1:1 Bismillah before surah ayah 1 when gapless surah has no ayah-0 timing", async () => {
+    const playedUrls: string[] = [];
+    const fakeAudio: any = {
+      src: "",
+      playbackRate: 1,
+      paused: true,
+      muted: false,
+      currentTime: 0,
+      onended: null,
+      ontimeupdate: null,
+      onplaying: null,
+      onloadedmetadata: null,
+      play: vi.fn(async function (this: any) {
+        this.paused = false;
+        playedUrls.push(this.src);
+      }),
+      pause: vi.fn(function (this: any) {
+        this.paused = true;
+      }),
+    };
+    const makeTimings = (surah: number) => ({
+      surah,
+      durationMs: 10000,
+      byAyah: new Map([[1, { ayah: 1, startMs: 0, endMs: 3000 }]]),
+      ordered: [{ ayah: 1, startMs: 0, endMs: 3000 }],
+      bismillahStartMs: null,
+      wordSegments: new Map(),
+    });
+    const ctrl = createAudioController({
+      surahs: MINI_SURAHS,
+      reciterId: "mp3quran_1",
+      getAudioBlobUrl: async (_r, s, a) => ({ url: `blob:${s}:${a}`, fromCache: true }),
+      getGaplessSurah: async (_r, surah) => ({
+        url: `https://cdn.mp3quran.net/test/${String(surah).padStart(3, "0")}.mp3`,
+        fromCache: false,
+        timings: makeTimings(surah),
+      }),
+      createElement: () => fakeAudio,
+    });
+
+    await ctrl.playAyah(2, 1, true);
+    expect(playedUrls).toEqual(["https://cdn.mp3quran.net/test/001.mp3"]);
+
+    // Advance past 1:1 endMs -> transitions automatically to surah 2 ayah 1
+    fakeAudio.currentTime = 3.1;
+    fakeAudio.ontimeupdate?.();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(playedUrls).toEqual([
+      "https://cdn.mp3quran.net/test/001.mp3",
+      "https://cdn.mp3quran.net/test/002.mp3",
+    ]);
+    ctrl.dispose();
+  });
 });

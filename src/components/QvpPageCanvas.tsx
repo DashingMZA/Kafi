@@ -76,11 +76,12 @@ const THEME_INK: Record<ThemeMode, string> = {
   black: "#f2f5f7",
 };
 
-const HIFZ_MASK_STYLE: Record<ThemeMode, { fill: string; border: string }> = {
-  light: { fill: "#e6efec", border: "#c7dcd5" },
-  sepia: { fill: "#e8dfd0", border: "#d2c5ae" },
-  dark: { fill: "#1a2b27", border: "#2b433d" },
-  black: { fill: "#14221f", border: "#243934" },
+/** 100% opaque highlight band used to cover hidden (Hifz) ayahs with identical dimensions to highlights. */
+const HIFZ_MASK_BAND: Record<ThemeMode, string> = {
+  light: "#d7ebe3ff",
+  sepia: "#e0d8c7ff",
+  dark: "#18332cff",
+  black: "#122923ff",
 };
 
 const QALUN_PALETTE: Record<ThemeMode, Record<string, string>> = {
@@ -123,10 +124,10 @@ const QALUN_PALETTE: Record<ThemeMode, Record<string, string>> = {
 };
 
 const BOOKMARK_STYLE: Record<ThemeMode, { fill: string; ring: string }> = {
-  light: { fill: "#d97706", ring: "#fbfaf7" },
-  sepia: { fill: "#c26a08", ring: "#f4efe4" },
-  dark: { fill: "#fbbf24", ring: "#0f1514" },
-  black: { fill: "#fbbf24", ring: "#000000" },
+  light: { fill: "#136f5a", ring: "#fbfaf7" },
+  sepia: { fill: "#136f5a", ring: "#f7f0e2" },
+  dark: { fill: "#2ba88a", ring: "#0f1514" },
+  black: { fill: "#2ba88a", ring: "#000000" },
 };
 
 export interface QvpPageCanvasProps {
@@ -250,96 +251,6 @@ function paintSurahHeaderFrames(
           for (const p of layer.paths) ctx.fill(p);
         }
       }
-    }
-  }
-  ctx.restore();
-}
-
-interface MaskBox {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
-}
-
-/**
- * Merges per-word mask boxes on the same line into continuous, uniform-height, theme-matched bars
- * so hidden ayahs look neat and unbroken while leaving ayah medallions & unmasked words clear.
- */
-function paintHifzMaskBars(
-  ctx: CanvasRenderingContext2D,
-  boxes: MaskBox[],
-  view: QvpView,
-  dpr: number,
-  theme: ThemeMode,
-): void {
-  if (!boxes || boxes.length === 0) return;
-
-  // Group boxes into horizontal lines by vertical midpoint proximity.
-  const lines: Array<{ midY: number; avgH: number; boxes: MaskBox[] }> = [];
-  for (const b of boxes) {
-    const h = b.y1 - b.y0;
-    if (h <= 0 || b.x1 <= b.x0) continue;
-    const midY = (b.y0 + b.y1) / 2;
-    let line = lines.find((l) => Math.abs(l.midY - midY) <= Math.max(h, l.avgH) * 0.45);
-    if (!line) {
-      line = { midY, avgH: h, boxes: [] };
-      lines.push(line);
-    }
-    line.boxes.push(b);
-    const n = line.boxes.length;
-    line.midY = line.midY + (midY - line.midY) / n;
-    line.avgH = line.avgH + (h - line.avgH) / n;
-  }
-
-  const style = HIFZ_MASK_STYLE[theme];
-  ctx.save();
-  ctx.setTransform(
-    dpr * view.scale,
-    0,
-    0,
-    dpr * view.scale,
-    dpr * view.offsetX,
-    dpr * view.offsetY,
-  );
-  ctx.fillStyle = style.fill;
-  ctx.strokeStyle = style.border;
-  ctx.lineWidth = Math.max(0.75, 0.9 / Math.max(view.scale, 0.5));
-
-  for (const line of lines) {
-    line.boxes.sort((a, b) => a.x0 - b.x0);
-    // Uniform line band height with clean breathing room between lines.
-    let lineTop = Infinity;
-    let lineBottom = -Infinity;
-    for (const b of line.boxes) {
-      if (b.y0 < lineTop) lineTop = b.y0;
-      if (b.y1 > lineBottom) lineBottom = b.y1;
-    }
-    const lineH = lineBottom - lineTop;
-    const padY = lineH * 0.12;
-    const barY = lineTop + padY;
-    const barH = Math.max(4, lineH - padY * 2);
-    const maxMergeGap = lineH * 0.62;
-    const radius = Math.min(4, barH * 0.18);
-
-    // Merge consecutive boxes whose gap is normal inter-word spacing (leave ayah medallions open).
-    const runs: Array<{ x0: number; x1: number }> = [];
-    for (const b of line.boxes) {
-      const prev = runs[runs.length - 1];
-      if (prev && b.x0 - prev.x1 <= maxMergeGap) {
-        if (b.x1 > prev.x1) prev.x1 = b.x1;
-      } else {
-        runs.push({ x0: b.x0, x1: b.x1 });
-      }
-    }
-
-    for (const run of runs) {
-      const w = run.x1 - run.x0;
-      if (w <= 0) continue;
-      ctx.beginPath();
-      ctx.roundRect(run.x0, barY, w, barH, radius);
-      ctx.fill();
-      ctx.stroke();
     }
   }
   ctx.restore();
@@ -563,7 +474,8 @@ export function QvpPageCanvas({
         }
       }
 
-      // Hifz mask: collect word boxes via "block" then switch to "hide" so we draw neat continuous bars.
+      // Hifz mask: hide the Arabic ink and cover with an opaque highlight band so hidden ayahs
+      // match highlight dimensions and sharp corners identically.
       const maskedIndices: number[] = [];
       if (blurSet && blurSet.size > 0) {
         for (const key of blurSet) {
@@ -577,7 +489,12 @@ export function QvpPageCanvas({
           }
         }
         if (maskedIndices.length > 0) {
-          qvpPage.mask(T.words(maskedIndices), "block");
+          qvpPage.mask(T.words(maskedIndices), "hide");
+          qvpPage.highlight(T.words(maskedIndices), {
+            mode: "band",
+            band: HIFZ_MASK_BAND[theme],
+            radius: 0,
+          });
         }
       }
 
@@ -590,13 +507,6 @@ export function QvpPageCanvas({
         padRight: 1,
         surahFrames: false,
       });
-
-      let customMaskBoxes: MaskBox[] = [];
-      if (maskedIndices.length > 0) {
-        customMaskBoxes = qvpPage.maskBoxesView() as MaskBox[];
-        qvpPage.unmask();
-        qvpPage.mask(T.words(maskedIndices), "hide");
-      }
 
       const view: QvpView = {
         scale: layout.fitScale,
@@ -612,9 +522,6 @@ export function QvpPageCanvas({
         lastBaseSigRef.current = baseSig;
       }
       renderer.draw(qvpPage, view, dpr);
-      if (customMaskBoxes.length > 0) {
-        paintHifzMaskBars(renderer.ctx, customMaskBoxes, view, dpr, theme);
-      }
       paintSurahHeaderFrames(renderer.ctx, qvpPage, view, dpr, theme);
       if (bookmarks && bookmarks.size > 0) {
         paintBookmarkDots(renderer.ctx, qvpPage, bookmarks, view, dpr, theme);

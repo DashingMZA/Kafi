@@ -333,6 +333,8 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     fromCache: boolean;
     ayah: number;
     inBismillah: boolean;
+    /** When a surah recording lacks an embedded ayah-0 bismillah, we play 1:1 from the same reciter first. */
+    bismillahFor?: { surah: number; ayah: number; stopAfterAyah: boolean } | null;
     handlingBoundary: boolean;
     pendingSeekSec: number | null;
   } | null = null;
@@ -740,6 +742,16 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     const curTiming = g.timings.byAyah.get(g.ayah);
     if (!curTiming) return;
 
+    // Separate same-reciter Bismillah (1:1) finished -> immediately start the target surah's ayah 1.
+    if (g.bismillahFor) {
+      const target = g.bismillahFor;
+      g.bismillahFor = null;
+      g.handlingBoundary = true;
+      clearGaplessTimer();
+      await playAyah(target.surah, target.ayah, false, target.stopAfterAyah);
+      return;
+    }
+
     // Fast path: seamless continuous advance within the same surah — never pause or seek.
     if (!state.talaqqi && remainingRepeats === 0 && !stopAfterCurrentAyah) {
       const next = followingAyah(g.surah, g.ayah);
@@ -1001,6 +1013,83 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       const activeTimings = reuseSameSurah ? gapless!.timings : payload?.timings ?? null;
       const targetTiming = activeTimings?.byAyah.get(ayah) ?? null;
       if (activeTimings && targetTiming) {
+        // When starting a surah (other than Al-Fatihah / At-Tawbah) and this surah's MP3 has no
+        // embedded ayah-0 bismillah, play 1:1 (Al-Fatihah ayah 1) from the SAME reciter first.
+        if (withBismillah && ayah === 1 && surah !== 1 && surah !== 9 && activeTimings.bismillahStartMs === null) {
+          const fatihah = await deps.getGaplessSurah(reciterId, 1, abort.signal).catch(() => null);
+          if (disposed || seq !== requestSeq || abort.signal.aborted) return;
+          const bTiming = fatihah?.timings.byAyah.get(1) ?? null;
+          if (fatihah && bTiming) {
+            const bStartSec = bTiming.startMs / 1000;
+            remainingRepeats = 0;
+            standby?.pause();
+            const deck = audio;
+            unlocking.delete(deck);
+            deck.muted = false;
+            deck.onloadedmetadata = () => {
+              try {
+                if (typeof deck.currentTime === "number" && Math.abs(deck.currentTime - bStartSec) > 0.25) {
+                  deck.currentTime = bStartSec;
+                }
+                if (gapless) gapless.pendingSeekSec = null;
+              } catch {
+                // Not seekable yet; onplaying will retry.
+              }
+            };
+            deck.src = fatihah.url;
+            deck.load?.();
+            try {
+              if (typeof deck.currentTime === "number") deck.currentTime = bStartSec;
+            } catch {
+              // Will seek on metadata.
+            }
+            gapless = {
+              reciterId,
+              surah: 1,
+              timings: fatihah.timings,
+              fromCache: fatihah.fromCache,
+              ayah: 1,
+              inBismillah: false,
+              bismillahFor: { surah, ayah, stopAfterAyah },
+              handlingBoundary: false,
+              pendingSeekSec: bStartSec > 0.25 ? bStartSec : null,
+            };
+            deck.playbackRate = state.speed;
+            bindGapless(seq);
+            try {
+              await deck.play();
+              if (disposed || seq !== requestSeq || abort.signal.aborted) {
+                deck.pause();
+                clearGaplessTimer();
+                return;
+              }
+              loadedKey = `${reciterId}:${surah}:${ayah}`;
+              state = {
+                ...state,
+                currentAyah: `${surah}:${ayah}`,
+                isLoading: false,
+                isPlaying: true,
+                isBismillah: true,
+                isTalaqqiPause: false,
+                fromCache: fatihah.fromCache,
+                error: null,
+              };
+              emit();
+            } catch (err) {
+              if (disposed || seq !== requestSeq || abort.signal.aborted) return;
+              clearGaplessTimer();
+              state = {
+                ...state,
+                isLoading: false,
+                isPlaying: false,
+                error: err instanceof Error ? err.message : "Gagal memuat audio murottal",
+              };
+              emit();
+            }
+            return;
+          }
+        }
+
         const playBismillah =
           withBismillah && ayah === 1 && activeTimings.bismillahStartMs !== null;
         const startSec =

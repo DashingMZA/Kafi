@@ -103,6 +103,7 @@
   --hl-emerald: rgba(16, 185, 129, 0.22);
   --hl-sky: rgba(14, 165, 233, 0.22);
   --hl-rose: rgba(244, 63, 94, 0.22);
+  --hifz-cover-bg: #d7ebe3;
   --mushaf-filter: none;
   --mushaf-blur-bg: rgba(255, 255, 255, 0.88);
   --mushaf-blur-border: rgba(26, 34, 32, 0.08);
@@ -128,6 +129,7 @@
   color-scheme: light;
   --bg-canvas: #f7f0e2;
   --bg-surface: #f7f0e2;
+  --hifz-cover-bg: #e0d8c7;
   --bg-elevated: #faf4e6;
   --panel-bg: #faf4e6;
   --settings-bg: #efe6d5;
@@ -264,6 +266,7 @@
   --hl-emerald: rgba(16, 185, 129, 0.26);
   --hl-sky: rgba(56, 189, 248, 0.26);
   --hl-rose: rgba(251, 113, 133, 0.26);
+  --hifz-cover-bg: #18332c;
   --mushaf-filter: invert(0.91) hue-rotate(180deg) contrast(0.95);
   --mushaf-blur-bg: rgba(23, 27, 31, 0.9);
   --mushaf-blur-border: rgba(232, 236, 234, 0.1);
@@ -364,6 +367,7 @@
   --banner-window: #0b1210;
   --mushaf-filter: invert(1) hue-rotate(180deg) brightness(0.91);
   --mushaf-blur-bg: rgba(0, 0, 0, 0.92);
+  --hifz-cover-bg: #122923;
   --mushaf-shadow: none;
   --backdrop: rgba(0, 0, 0, 0.7);
 }
