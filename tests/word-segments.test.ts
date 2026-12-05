@@ -53,7 +53,12 @@ describe("word-segments", () => {
       async () =>
         new Response(
           JSON.stringify({
-            audio_files: [{ verse_key: "1:1", segments: [[0, 1, 10, 500]] }],
+            surahs: {
+              "1": {
+                ayah_timings: { ayahs: [[1, 0, 500]] },
+                word_timings: { duration_ms: 500, ayahs: { "1": { "1": [[10, 500, 1]] } } },
+              },
+            },
           }),
           { status: 200 },
         ),
@@ -67,7 +72,7 @@ describe("word-segments", () => {
       fetcher: mockFetch as unknown as typeof fetch,
     });
     expect(failed).toEqual([]);
-    expect(mockFetch).toHaveBeenCalledTimes(3);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
 
     const status = await readSegmentDownloadStatus(platform, "Alafasy_128kbps", 3);
     expect(status.supported).toBe(true);
@@ -77,6 +82,10 @@ describe("word-segments", () => {
     await deleteReciterSegments(platform, "Alafasy_128kbps", 3);
     const afterDelete = await readSegmentDownloadStatus(platform, "Alafasy_128kbps", 3);
     expect(afterDelete.cachedSurahs).toBe(0);
+
+    // Non-legacy mp3quran reciters (all 156) are also supported
+    const aliJaberStatus = await readSegmentDownloadStatus(platform, "mp3quran_76", 114);
+    expect(aliJaberStatus.supported).toBe(true);
   });
 });
 

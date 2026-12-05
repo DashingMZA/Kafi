@@ -312,6 +312,10 @@ textarea:focus-visible {
   .app-shell--drawer-open .reader-stage {
     padding-right: 416px;
   }
+
+  .app-shell--drawer-open .mushaf-neighbor--right {
+    left: calc(100% + 440px);
+  }
 }
 
 /* Scroll mode: the pages as one vertical column */
@@ -442,11 +446,11 @@ textarea:focus-visible {
 }
 
 .mushaf-neighbor--left {
-  right: calc(100% + 16px);
+  right: calc(100% + 68px);
 }
 
 .mushaf-neighbor--right {
-  left: calc(100% + 16px);
+  left: calc(100% + 68px);
 }
 
 /* Mushaf Spread (explicit LTR so leftPage is always visual left, rightPage always visual right) */

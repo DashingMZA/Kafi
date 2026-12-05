@@ -1,5 +1,11 @@
-import type { AyahKey } from "../data/types";
+import catalogJson from "../data/catalog.json";
+import type { AyahKey, Catalog } from "../data/types";
 import type { PlatformAdapter } from "../platform/types";
+import {
+  buildTimingsUrl,
+  gaplessTimingsCacheKey,
+  parseGaplessRecitationTimings,
+} from "./mp3quran-gapless";
 
 /** [startWord (0-based), endWord (exclusive), startMs, endMs] */
 export type WordSegment = [number, number, number, number];
@@ -16,6 +22,13 @@ export const RECITER_SEGMENT_IDS: Record<string, number> = {
   Hani_Rifai_192kbps: 5,
 };
 
+const MP3QURAN_ID_BY_RECITER = new Map<string, number>();
+for (const r of (catalogJson as unknown as Catalog).reciters) {
+  if (typeof r.mp3quranId === "number") {
+    MP3QURAN_ID_BY_RECITER.set(r.id, r.mp3quranId);
+  }
+}
+
 const CACHE_BUCKET = "segments";
 const TOTAL_SURAHS = 114;
 const SEGMENT_CONCURRENCY = 4;
@@ -23,7 +36,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 export function hasWordSegments(reciterId: string): boolean {
-  return Boolean(RECITER_SEGMENT_IDS[reciterId]);
+  return Boolean(MP3QURAN_ID_BY_RECITER.has(reciterId) || RECITER_SEGMENT_IDS[reciterId]);
 }
 
 export function segmentCacheKey(reciterId: string, surah: number): string | null {
@@ -43,19 +56,30 @@ export async function readSegmentDownloadStatus(
   reciterId: string,
   totalSurahs = TOTAL_SURAHS,
 ): Promise<SegmentDownloadStatus> {
+  const mp3quranId = MP3QURAN_ID_BY_RECITER.get(reciterId);
   const recId = RECITER_SEGMENT_IDS[reciterId];
-  if (!recId) {
+  if (mp3quranId === undefined && !recId) {
     return { supported: false, cachedSurahs: 0, totalSurahs, bytes: 0 };
   }
+
+  const gaplessKey = mp3quranId !== undefined ? gaplessTimingsCacheKey(mp3quranId) : null;
   const known = new Set<string>();
-  for (let s = 1; s <= totalSurahs; s += 1) {
-    known.add(`${recId}_${s}`);
+  if (recId) {
+    for (let s = 1; s <= totalSurahs; s += 1) {
+      known.add(`${recId}_${s}`);
+    }
   }
+
   let cachedSurahs = 0;
   let bytes = 0;
   for (const { key, size } of await platform.cacheList(CACHE_BUCKET)) {
+    if (gaplessKey && key === gaplessKey) {
+      cachedSurahs = totalSurahs;
+      bytes += size;
+      continue;
+    }
     if (!known.has(key)) continue;
-    cachedSurahs += 1;
+    cachedSurahs = Math.min(totalSurahs, cachedSurahs + 1);
     bytes += size;
   }
   return { supported: true, cachedSurahs, totalSurahs, bytes };
@@ -91,6 +115,10 @@ export async function deleteReciterSegments(
   reciterId: string,
   totalSurahs = TOTAL_SURAHS,
 ): Promise<void> {
+  const mp3quranId = MP3QURAN_ID_BY_RECITER.get(reciterId);
+  if (mp3quranId !== undefined) {
+    await platform.cacheDelete(CACHE_BUCKET, gaplessTimingsCacheKey(mp3quranId));
+  }
   const recId = RECITER_SEGMENT_IDS[reciterId];
   if (!recId) return;
   for (let s = 1; s <= totalSurahs; s += 1) {
@@ -108,6 +136,27 @@ export async function downloadAllReciterSegments(options: {
 }): Promise<{ failed: number[] }> {
   const totalSurahs = options.totalSurahs ?? TOTAL_SURAHS;
   if (!hasWordSegments(options.reciterId) || totalSurahs <= 0) {
+    return { failed: [] };
+  }
+
+  // All 156 gapless reciters store their full 114-surah timings in one JSON on cdn.mp3quran.net.
+  const mp3quranId = MP3QURAN_ID_BY_RECITER.get(options.reciterId);
+  if (mp3quranId !== undefined) {
+    const cacheKey = gaplessTimingsCacheKey(mp3quranId);
+    if (!(await options.platform.cacheHas(CACHE_BUCKET, cacheKey))) {
+      const fetcher = options.fetcher ?? globalThis.fetch.bind(globalThis);
+      const res = await fetcher(buildTimingsUrl(mp3quranId), { signal: options.signal });
+      if (!res.ok) {
+        return { failed: [1] };
+      }
+      const text = await res.text();
+      const parsed = parseGaplessRecitationTimings(JSON.parse(text));
+      if (parsed.size === 0) {
+        return { failed: [1] };
+      }
+      await options.platform.cachePut(CACHE_BUCKET, cacheKey, encoder.encode(text));
+    }
+    options.onProgress(totalSurahs, totalSurahs);
     return { failed: [] };
   }
 
