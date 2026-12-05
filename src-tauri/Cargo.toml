@@ -1,7 +1,7 @@
 [package]
 name = "ayat"
 version = "0.1.0"
-description = "Kafi — Mushaf Madinah reader and Quran memorization companion"
+description = "Kafi — Quran Recitation & Memorization On-Device Assistant"
 license = "GPL-3.0-or-later"
 authors = ["rifizzu"]
 edition = "2021"

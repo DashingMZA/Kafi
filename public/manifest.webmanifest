@@ -1,7 +1,7 @@
 {
-  "name": "Kafi — Mushaf Madinah & Tasmi'",
+  "name": "Kafi — Penyimak Tilawah & Hafalan Quran Pribadi",
   "short_name": "Kafi",
-  "description": "Mushaf Madinah 15-baris dengan Tilawah dan Tasmi' hafalan Al-Qur'an, offline.",
+  "description": "Penyimak Tilawah & Hafalan Quran Pribadi. Mushaf Madinah 15 baris dengan Tilawah, Hafalan, dan koreksi tajwid langsung di perangkat.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

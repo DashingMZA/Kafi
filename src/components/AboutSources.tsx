@@ -39,7 +39,12 @@ export function AboutSources({ onClose }: AboutSourcesProps) {
 
         <div className="about__body">
           <div className="about__intro">
-            <p className="about__app">Kafi</p>
+            <p className="about__app">
+              {tr(
+                "Kafi — Penyimak Tilawah & Hafalan Quran Pribadi",
+                "Kafi — Quran Recitation & Memorization On-Device Assistant",
+              )}
+            </p>
             <p>
               {tr(
                 "Aplikasi Al-Qur'an gratis dan open source. Jangan lupakan para kontributor dan penyedia data di bawah ini dalam doa Anda.",
