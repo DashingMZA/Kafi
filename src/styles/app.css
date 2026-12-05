@@ -20,6 +20,38 @@
   white-space: nowrap;
 }
 
+.surah-banner__content--medallion {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.surah-banner__medallion {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: "Amiri", "Scheherazade New", serif;
+  font-weight: 400;
+  font-size: 0.8em;
+  color: var(--text-primary);
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Aligned with the built-in filigree medallions (leftX=3386, rightX=12953 in 16286 width) */
+.surah-banner__medallion--left {
+  left: 20.6%;
+  transform: translate(-50%, -50%);
+}
+
+.surah-banner__medallion--right {
+  left: 79.4%;
+  transform: translate(-50%, -50%);
+}
+
 .palette__arabic--calligraphy {
   font-family: "QuranWsSurahNames", "Amiri", serif;
   font-size: 26px;
