@@ -76,12 +76,12 @@ const THEME_INK: Record<ThemeMode, string> = {
   black: "#f2f5f7",
 };
 
-/** 100% opaque highlight band used to cover hidden (Hifz) ayahs with identical dimensions to highlights. */
-const HIFZ_MASK_BAND: Record<ThemeMode, string> = {
-  light: "#d7ebe3ff",
-  sepia: "#e0d8c7ff",
-  dark: "#18332cff",
-  black: "#122923ff",
+/** Canvas surface colors matching each Kafi theme (used to cleanly blur hidden Hifz regions). */
+const THEME_SURFACE: Record<ThemeMode, string> = {
+  light: "#fbfaf7",
+  sepia: "#f7f0e2",
+  dark: "#14181b",
+  black: "#000000",
 };
 
 const QALUN_PALETTE: Record<ThemeMode, Record<string, string>> = {
@@ -252,6 +252,59 @@ function paintSurahHeaderFrames(
         }
       }
     }
+  }
+  ctx.restore();
+}
+
+/**
+ * Softly blurs hidden (Hifz) words directly on the canvas (matching Alpha 11's `filter: blur(7px)`
+ * look across all browsers including iOS Safari, via a fast downscale/upscale box blur).
+ */
+function paintHifzBlurRegions(
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  boxes: Array<{ x0: number; y0: number; x1: number; y1: number }>,
+  view: QvpView,
+  dpr: number,
+  theme: ThemeMode,
+): void {
+  if (boxes.length === 0) return;
+  const scratch = document.createElement("canvas");
+  const sctx = scratch.getContext("2d");
+  if (!sctx) return;
+
+  const surface = THEME_SURFACE[theme];
+  const blurScale = Math.max(6, 7 * dpr);
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  for (const b of boxes) {
+    const px = Math.max(0, Math.floor((view.offsetX + b.x0 * view.scale) * dpr) - 2);
+    const py = Math.max(0, Math.floor((view.offsetY + b.y0 * view.scale) * dpr) - 2);
+    const px1 = Math.min(canvas.width, Math.ceil((view.offsetX + b.x1 * view.scale) * dpr) + 2);
+    const py1 = Math.min(canvas.height, Math.ceil((view.offsetY + b.y1 * view.scale) * dpr) + 2);
+    const pw = px1 - px;
+    const ph = py1 - py;
+    if (pw <= 2 || ph <= 2) continue;
+
+    const sw = Math.max(3, Math.round(pw / blurScale));
+    const sh = Math.max(3, Math.round(ph / blurScale));
+    scratch.width = sw;
+    scratch.height = sh;
+    sctx.imageSmoothingEnabled = true;
+    sctx.imageSmoothingQuality = "high";
+    sctx.clearRect(0, 0, sw, sh);
+    sctx.drawImage(canvas, px, py, pw, ph, 0, 0, sw, sh);
+
+    ctx.fillStyle = surface;
+    ctx.fillRect(px, py, pw, ph);
+
+    ctx.save();
+    ctx.globalAlpha = 0.68;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(scratch, 0, 0, sw, sh, px, py, pw, ph);
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -474,8 +527,8 @@ export function QvpPageCanvas({
         }
       }
 
-      // Hifz mask: hide the Arabic ink and cover with an opaque highlight band so hidden ayahs
-      // match highlight dimensions and sharp corners identically.
+      // Hifz blur: collect exact bounding boxes of hidden words, then draw crisp ink and apply a
+      // soft blur over those regions (matching Alpha 11's `filter: blur(7px)` aesthetic).
       const maskedIndices: number[] = [];
       if (blurSet && blurSet.size > 0) {
         for (const key of blurSet) {
@@ -489,12 +542,7 @@ export function QvpPageCanvas({
           }
         }
         if (maskedIndices.length > 0) {
-          qvpPage.mask(T.words(maskedIndices), "hide");
-          qvpPage.highlight(T.words(maskedIndices), {
-            mode: "band",
-            band: HIFZ_MASK_BAND[theme],
-            radius: 0,
-          });
+          qvpPage.mask(T.words(maskedIndices), "block");
         }
       }
 
@@ -507,6 +555,12 @@ export function QvpPageCanvas({
         padRight: 1,
         surahFrames: false,
       });
+
+      let blurBoxes: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
+      if (maskedIndices.length > 0) {
+        blurBoxes = qvpPage.maskBoxesView();
+        qvpPage.unmask();
+      }
 
       const view: QvpView = {
         scale: layout.fitScale,
@@ -522,6 +576,9 @@ export function QvpPageCanvas({
         lastBaseSigRef.current = baseSig;
       }
       renderer.draw(qvpPage, view, dpr);
+      if (blurBoxes.length > 0) {
+        paintHifzBlurRegions(canvas, renderer.ctx, blurBoxes, view, dpr, theme);
+      }
       paintSurahHeaderFrames(renderer.ctx, qvpPage, view, dpr, theme);
       if (bookmarks && bookmarks.size > 0) {
         paintBookmarkDots(renderer.ctx, qvpPage, bookmarks, view, dpr, theme);

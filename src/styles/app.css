@@ -926,12 +926,7 @@ textarea:focus-visible {
   box-shadow: inset 0 -2px 0 var(--mistake-badge);
 }
 .glyph-word--blurred {
-  color: transparent !important;
-  text-shadow: none;
-  filter: none;
-  background: var(--hifz-cover-bg) !important;
-  border-radius: 0;
-  user-select: none;
+  filter: blur(7px);
 }
 
 /* Read-along (Tasmi'): the recited word carries the spoken-word color plus a soft box, and words hidden by the
@@ -6116,10 +6111,16 @@ textarea:focus-visible {
     align-items: flex-start;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: calc(52px + var(--safe-top))
+    padding: calc(50px + var(--safe-top))
       max(12px, env(safe-area-inset-right, 0px))
-      calc(62px + var(--core-modes-row) + var(--safe-bottom))
+      calc(58px + var(--core-modes-row) + var(--safe-bottom))
       max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .reader-stage.reader-stage--hscroll {
+    overflow-y: hidden;
+    padding-left: 0;
+    padding-right: 0;
   }
 
   .app-shell--focus .reader-stage {
@@ -6129,8 +6130,32 @@ textarea:focus-visible {
       max(12px, env(safe-area-inset-left, 0px));
   }
 
-  /* The page is taller than the screen here: the track grows with it and starts at the top, or a
-     centered page would hang above the scroll range and its first lines could never be reached. */
+  .app-shell--focus .reader-stage.reader-stage--hscroll {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  /* Native horizontal scroll-snap slots each scroll vertically from the top in landscape so the
+     full-width page is never clipped and can be scrolled smoothly while keeping horizontal swipe. */
+  .mushaf-hscroll {
+    height: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .mushaf-hscroll__slot {
+    container-type: normal;
+    height: 100%;
+    align-items: flex-start;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 0
+      max(12px, env(safe-area-inset-right, 0px))
+      0
+      max(12px, env(safe-area-inset-left, 0px));
+  }
+
   .mushaf-track {
     height: auto;
     min-height: 100%;
@@ -6142,6 +6167,7 @@ textarea:focus-visible {
     width: 100%;
     max-height: none;
     flex-shrink: 0;
+    align-items: flex-start;
   }
 
   .mushaf-page {
@@ -7179,10 +7205,7 @@ textarea:focus-visible {
 .flow-bismillah--ayah.glyph-word--blurred,
 .flow-ayah-card__bismillah.glyph-word--blurred {
   color: transparent !important;
-  text-shadow: none;
-  filter: none;
-  background: var(--hifz-cover-bg) !important;
-  border-radius: 0;
+  text-shadow: 0 0 10px var(--text-muted);
   user-select: none;
 }
 
@@ -7209,10 +7232,7 @@ textarea:focus-visible {
 
 .flow-word.glyph-word--blurred {
   color: transparent !important;
-  text-shadow: none;
-  filter: none;
-  background: var(--hifz-cover-bg) !important;
-  border-radius: 0;
+  text-shadow: 0 0 10px var(--text-muted);
   user-select: none;
 }
 
@@ -7325,11 +7345,8 @@ textarea:focus-visible {
 }
 
 .flow-ayah-card__translation--blurred {
-  color: transparent;
-  filter: none;
-  opacity: 1;
-  background: var(--hifz-cover-bg);
-  border-radius: 4px;
+  filter: blur(7px);
+  opacity: 0.35;
   user-select: none;
 }
 
