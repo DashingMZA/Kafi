@@ -3376,6 +3376,7 @@ export function App({
           tajweed={userData.settings.tajweed}
           onRetryPage={handleRetryPage}
           onTurnPage={handleTurnPage}
+          onPageChange={navigateToPage}
           onSelectAyah={handleSelectAyah}
           onPeekAyah={handlePeekAyah}
           onClearSelection={() => setSelected(null)}

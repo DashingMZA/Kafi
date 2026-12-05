@@ -1039,8 +1039,8 @@ describe("Gradual blur and recent pages in search", () => {
         onTogglePalette={() => {}}
       />,
     );
-    expect(el.querySelector(".mushaf-neighbor--left")).not.toBeNull();
-    expect(el.querySelector(".mushaf-neighbor--right")).not.toBeNull();
+    expect(el.querySelector(".mushaf-hscroll")).not.toBeNull();
+    expect(el.querySelectorAll(".mushaf-hscroll__slot .mushaf-page").length).toBeGreaterThanOrEqual(3);
 
     const now = Date.parse("2026-11-28T15:00:00.000Z");
     expect(

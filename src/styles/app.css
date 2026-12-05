@@ -442,7 +442,8 @@ textarea:focus-visible {
     left: calc(100% + 68px);
   }
 
-  .app-shell--drawer-open .reader-stage {
+  .app-shell--drawer-open .reader-stage,
+  .app-shell--drawer-open .reader-stage--hscroll {
     padding-right: 416px;
   }
 
@@ -555,6 +556,48 @@ textarea:focus-visible {
   right: 12px;
 }
 
+/* Native 120Hz RTL horizontal scroll-snap book strip */
+.reader-stage--hscroll {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.mushaf-hscroll {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.mushaf-hscroll::-webkit-scrollbar {
+  display: none;
+}
+
+.mushaf-hscroll__slot {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 52px;
+  container-type: size;
+}
+
+@media (max-width: 900px) {
+  .mushaf-hscroll__slot {
+    padding: 0;
+  }
+}
+
 /* Horizontal book track: keeps neighboring spreads visible beside the active spread while dragging */
 .mushaf-track {
   position: relative;
@@ -609,7 +652,7 @@ textarea:focus-visible {
   position: relative;
   width: 100%;
   height: 100%;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
 }
 
 .qvp-page-canvas {
