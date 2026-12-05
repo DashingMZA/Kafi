@@ -206,26 +206,25 @@ export function MushafSpread({
 
     const prevIdx = lastCommittedIdxRef.current;
     lastCommittedIdxRef.current = activeIdx;
-    const targetSlot = slotRefs.current.get(activeIdx);
     const isNeighbor = !modeChanged && Math.abs(activeIdx - prevIdx) === 1;
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
+    const targetLeft = -activeIdx * slotW;
     programmaticScrollRef.current = true;
-    if (targetSlot && typeof targetSlot.scrollIntoView === "function") {
-      targetSlot.scrollIntoView({
-        inline: "center",
-        block: "nearest",
+    if (typeof scroller.scrollTo === "function") {
+      scroller.scrollTo({
+        left: targetLeft,
         behavior: isNeighbor && !reduced ? "smooth" : "instant",
       });
     } else {
-      scroller.scrollLeft = -activeIdx * slotW;
+      scroller.scrollLeft = targetLeft;
     }
 
     window.setTimeout(() => {
       programmaticScrollRef.current = false;
-    }, isNeighbor && !reduced ? 320 : 60);
+    }, isNeighbor && !reduced ? 380 : 60);
   }, [activeIdx, isDouble]);
 
   const handleScroll = () => {

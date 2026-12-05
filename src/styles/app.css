@@ -65,13 +65,15 @@
 [data-theme="dark"] .qalun-hdr__line,
 [data-theme="black"] .qalun-hdr__line { color: #7fb3a8; }
 
-.surah-banner__name--calligraphy {
+.surah-banner__name.surah-banner__name--calligraphy {
   font-family: "QuranWsSurahNames", "Amiri", serif;
   left: 0;
   right: 0;
-  font-size: clamp(22px, 5vw, 34px);
+  width: 100%;
+  font-size: clamp(24px, 5.2vw, 34px);
   line-height: 1;
   font-weight: 400;
+  padding-top: 0;
   color: var(--text-primary);
 }
 
@@ -116,9 +118,9 @@
   transform: translate(-50%, -50%);
 }
 
-.palette__arabic--calligraphy {
+.palette__arabic.palette__arabic--calligraphy {
   font-family: "QuranWsSurahNames", "Amiri", serif;
-  font-size: 26px;
+  font-size: 28px;
   line-height: 1.1;
   font-weight: 400;
 }
@@ -894,13 +896,13 @@ textarea:focus-visible {
 }
 
 .glyph-word--run-start {
-  border-start-start-radius: 4px;
-  border-end-start-radius: 4px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 
 .glyph-word--run-end {
-  border-start-end-radius: 4px;
-  border-end-end-radius: 4px;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 
 .glyph-word--hl-amber { background: var(--hl-amber); }
@@ -1207,8 +1209,8 @@ textarea:focus-visible {
   position: absolute;
   top: -3px;
   right: -3px;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--bookmark-dot);
   box-shadow: 0 0 0 1.5px var(--bg-surface);
@@ -5469,7 +5471,11 @@ textarea:focus-visible {
 }
 
 .flow-ayah-card--playing .flow-word.glyph-word--playing,
-.flow-ayah-card--selected .flow-word.glyph-word--selected {
+.flow-ayah-card--playing .flow-word[class*="glyph-word--hl-"],
+.flow-ayah-card--selected .flow-word.glyph-word--selected,
+.flow-ayah-card--selected .flow-word[class*="glyph-word--hl-"],
+.flow-ayah-card--located .flow-word.glyph-word--located,
+.flow-ayah-card--located .flow-word[class*="glyph-word--hl-"] {
   background: transparent;
 }
 
@@ -7182,6 +7188,16 @@ textarea:focus-visible {
   transition: background-color 120ms ease, color 120ms ease;
 }
 
+.flow-word--has-bookmark {
+  position: relative;
+}
+
+.flow-word__bookmark {
+  top: 2px;
+  right: -2px;
+  box-shadow: 0 0 0 1.5px var(--bg-canvas);
+}
+
 .flow-word.glyph-word--blurred {
   color: transparent !important;
   text-shadow: 0 0 10px var(--text-muted);
@@ -7265,8 +7281,8 @@ textarea:focus-visible {
   position: absolute;
   top: 0;
   right: 0;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--bookmark-dot);
   box-shadow: 0 0 0 1.5px var(--bg-canvas);
@@ -7277,7 +7293,7 @@ textarea:focus-visible {
   min-width: 0;
   margin: 0;
   font-size: var(--flow-arabic-size);
-  line-height: 2.05;
+  line-height: 2.28;
   text-align: right;
   color: var(--text-primary);
 }
@@ -7353,8 +7369,10 @@ textarea:focus-visible {
 }
 
 /* QCF v4 (1441) fonts have taller ascender+descender metrics (~2.62em on iOS/Android); keep
-   line-height above the inline content-area so adjacent highlight bands never overlap vertically. */
-.glyph-page--tajweed .flow-reading-paragraph {
+   line-height above the inline content-area so adjacent highlight bands never overlap vertically
+   in either Mengalir or Terjemahan mode. */
+.glyph-page--tajweed .flow-reading-paragraph,
+.glyph-page--tajweed .flow-ayah-card__arabic {
   line-height: 2.72;
 }
 

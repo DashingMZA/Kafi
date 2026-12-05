@@ -242,3 +242,22 @@ describe("mergeUserData Tilawah history", () => {
     expect(merged.deletedTilawahIds).toEqual(["gone"]);
   });
 });
+
+describe("highlight deletions across sync", () => {
+  it("keeps a locally cleared highlight removed when remote still has it", () => {
+    const local: UserData = {
+      ...DEFAULT_USER_DATA,
+      highlights: {},
+      highlightLog: { "42:45": { color: null, at: "2026-12-05T10:00:00.000Z" } },
+      updatedAt: "2026-12-05T10:00:00.000Z",
+    };
+    const remote: UserData = {
+      ...DEFAULT_USER_DATA,
+      highlights: { "42:45": "emerald", "1:1": "amber" },
+      updatedAt: "2026-12-05T09:00:00.000Z",
+    };
+    const merged = mergeUserData(local, remote);
+    expect(merged.highlights["42:45"]).toBeUndefined();
+    expect(merged.highlights["1:1"]).toBe("amber");
+  });
+});

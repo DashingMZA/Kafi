@@ -83,10 +83,7 @@ const HIFZ_MASK_STYLE: Record<ThemeMode, { fill: string; border: string }> = {
   black: { fill: "#14221f", border: "#243934" },
 };
 
-const QALUN_PALETTE: Record<
-  ThemeMode,
-  Record<string, string> & { frameTeal: string; frameGold: string }
-> = {
+const QALUN_PALETTE: Record<ThemeMode, Record<string, string>> = {
   light: {
     c1: "#f5faf8",
     c2: "#d6eae4",
@@ -95,8 +92,6 @@ const QALUN_PALETTE: Record<
     c5: "#c7a35a",
     c6: "#11665b",
     line: "#134740",
-    frameTeal: "rgba(17, 102, 91, 0.42)",
-    frameGold: "rgba(199, 163, 90, 0.55)",
   },
   sepia: {
     c1: "#f7f2e6",
@@ -106,8 +101,6 @@ const QALUN_PALETTE: Record<
     c5: "#ba9449",
     c6: "#125e54",
     line: "#1c4740",
-    frameTeal: "rgba(18, 94, 84, 0.42)",
-    frameGold: "rgba(186, 148, 73, 0.55)",
   },
   dark: {
     c1: "#0f2622",
@@ -117,8 +110,6 @@ const QALUN_PALETTE: Record<
     c5: "#bfa05a",
     c6: "#197568",
     line: "#7fb3a8",
-    frameTeal: "rgba(45, 168, 152, 0.34)",
-    frameGold: "rgba(191, 160, 90, 0.38)",
   },
   black: {
     c1: "#0a1c19",
@@ -128,9 +119,14 @@ const QALUN_PALETTE: Record<
     c5: "#b59652",
     c6: "#16685d",
     line: "#72a69b",
-    frameTeal: "rgba(45, 168, 152, 0.30)",
-    frameGold: "rgba(181, 150, 82, 0.34)",
   },
+};
+
+const BOOKMARK_STYLE: Record<ThemeMode, { fill: string; ring: string }> = {
+  light: { fill: "#d97706", ring: "#fbfaf7" },
+  sepia: { fill: "#c26a08", ring: "#f4efe4" },
+  dark: { fill: "#fbbf24", ring: "#0f1514" },
+  black: { fill: "#fbbf24", ring: "#000000" },
 };
 
 export interface QvpPageCanvasProps {
@@ -143,6 +139,7 @@ export interface QvpPageCanvasProps {
   playingAyah: AyahKey | null;
   playingWordRange?: [number, number] | null;
   highlights: Record<AyahKey, HighlightColor>;
+  bookmarks?: Set<AyahKey>;
   blurSet?: Set<AyahKey>;
   blurLevel?: HifzBlurLevel;
   revealedSet?: Set<AyahKey>;
@@ -152,54 +149,36 @@ export interface QvpPageCanvasProps {
   onError?: () => void;
 }
 
-/** Thin, lightweight teal & soft-gold web page frame with delicate corner accents. */
-function paintWebPageFrame(
+/** Paints uniform 8px bookmark dots at the start (top-right) of bookmarked ayahs on the page. */
+function paintBookmarkDots(
   ctx: CanvasRenderingContext2D,
-  widthPx: number,
-  heightPx: number,
+  page: QvpPage,
+  bookmarks: Set<AyahKey>,
+  view: QvpView,
   dpr: number,
   theme: ThemeMode,
 ): void {
-  const palette = QALUN_PALETTE[theme];
-  const outer = 5.5 * dpr;
-  const inner = 9 * dpr;
-  const rOuter = 8 * dpr;
-  const rInner = 5.5 * dpr;
-  if (widthPx <= inner * 2 || heightPx <= inner * 2) return;
-
+  if (bookmarks.size === 0) return;
+  const style = BOOKMARK_STYLE[theme];
+  const r = 4 * dpr;
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  // Outer soft teal frame
-  ctx.beginPath();
-  ctx.roundRect(outer, outer, widthPx - outer * 2, heightPx - outer * 2, rOuter);
-  ctx.lineWidth = Math.max(1, 1.2 * dpr);
-  ctx.strokeStyle = palette.frameTeal;
-  ctx.stroke();
-
-  // Inner soft gold hairline
-  ctx.beginPath();
-  ctx.roundRect(inner, inner, widthPx - inner * 2, heightPx - inner * 2, rInner);
-  ctx.lineWidth = Math.max(0.65, 0.75 * dpr);
-  ctx.strokeStyle = palette.frameGold;
-  ctx.stroke();
-
-  // Delicate small gold corner diamonds
-  const d = 3.2 * dpr;
-  const corners = [
-    [inner, inner],
-    [widthPx - inner, inner],
-    [inner, heightPx - inner],
-    [widthPx - inner, heightPx - inner],
-  ];
-  ctx.fillStyle = palette.frameGold;
-  for (const [cx, cy] of corners) {
+  ctx.fillStyle = style.fill;
+  ctx.strokeStyle = style.ring;
+  ctx.lineWidth = 1.5 * dpr;
+  for (const key of bookmarks) {
+    const [s, a] = key.split(":").map(Number);
+    if (!Number.isInteger(s) || !Number.isInteger(a)) continue;
+    const indices = page.targetWords(T.ayah(s, a));
+    if (indices.length === 0) continue;
+    const firstWord = page.words[indices[0]];
+    if (!firstWord || firstWord.word !== 1) continue;
+    const cx = (view.offsetX + firstWord.x1 * view.scale) * dpr;
+    const cy = (view.offsetY + firstWord.y0 * view.scale) * dpr + r * 0.5;
     ctx.beginPath();
-    ctx.moveTo(cx, cy - d);
-    ctx.lineTo(cx + d, cy);
-    ctx.lineTo(cx, cy + d);
-    ctx.lineTo(cx - d, cy);
-    ctx.closePath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -376,6 +355,7 @@ export function QvpPageCanvas({
   playingAyah,
   playingWordRange,
   highlights,
+  bookmarks,
   blurSet,
   blurLevel = "full",
   revealedSet,
@@ -460,13 +440,13 @@ export function QvpPageCanvas({
     if (canvas.width !== targetW) canvas.width = targetW;
     if (canvas.height !== targetH) canvas.height = targetH;
 
-    const showWebFrame = typeof window !== "undefined" && window.innerWidth >= 901;
-    const staticKey = `${qvpPage.page}:${targetW}x${targetH}:${theme}:${tajweed ? 1 : 0}:${showWebFrame ? 1 : 0}`;
+    const staticKey = `${qvpPage.page}:${targetW}x${targetH}:${theme}:${tajweed ? 1 : 0}`;
     const hasOverlays =
       Boolean(selectedAyah) ||
       Boolean(locatedAyah) ||
       Boolean(playingAyah) ||
       Object.keys(highlights).length > 0 ||
+      Boolean(bookmarks && bookmarks.size > 0) ||
       Boolean(blurSet && blurSet.size > 0) ||
       Boolean(mistakeAyahs && mistakeAyahs.size > 0);
 
@@ -485,10 +465,10 @@ export function QvpPageCanvas({
           qvpPage.layout({
             viewportW: size.w,
             viewportH: size.h,
-            padTop: showWebFrame ? 16 : 2,
-            padBottom: showWebFrame ? 16 : 2,
-            padLeft: showWebFrame ? 16 : 1,
-            padRight: showWebFrame ? 16 : 1,
+            padTop: 2,
+            padBottom: 2,
+            padLeft: 1,
+            padRight: 1,
             surahFrames: false,
           });
           return;
@@ -506,91 +486,79 @@ export function QvpPageCanvas({
       qvpPage.clearHighlights();
       qvpPage.unmask();
 
-      // User color highlights
+      // Deduplicate full-ayah bands so semi-transparent layers never stack on the same ayah.
+      // Priority (lowest -> highest): user highlight < whole-ayah mistake < located < selected < playing.
+      const ayahBands = new Map<AyahKey, string>();
+
       for (const [key, color] of Object.entries(highlights)) {
-        const [s, a] = key.split(":").map(Number);
-        if (!Number.isInteger(s) || !Number.isInteger(a)) continue;
         const palette = HIGHLIGHT_BANDS[color];
-        if (!palette) continue;
-        qvpPage.highlight(T.ayah(s, a), {
-          mode: "band",
-          band: isDark ? palette.dark : palette.light,
-          radius: 0,
-        });
+        if (palette) ayahBands.set(key as AyahKey, isDark ? palette.dark : palette.light);
       }
 
-      // Located / selected ayah
-      if (locatedAyah) {
-        const [s, a] = locatedAyah.split(":").map(Number);
-        if (Number.isInteger(s) && Number.isInteger(a)) {
-          qvpPage.highlight(T.ayah(s, a), {
-            mode: "band",
-            band: isDark ? "#38bdf83d" : "#0ea5e92e",
-            radius: 0,
-          });
-        }
-      }
-      if (selectedAyah) {
-        const [s, a] = selectedAyah.split(":").map(Number);
-        if (Number.isInteger(s) && Number.isInteger(a)) {
-          qvpPage.highlight(T.ayah(s, a), {
-            mode: "band",
-            band: isDark ? "#34d39938" : "#15705d24",
-            radius: 0,
-          });
-        }
-      }
-
-      // Playing ayah (sharp green band) + active spoken word (yellow glyph ink only, no box)
-      if (playingAyah) {
-        const [s, a] = playingAyah.split(":").map(Number);
-        if (Number.isInteger(s) && Number.isInteger(a)) {
-          qvpPage.highlight(T.ayah(s, a), {
-            mode: "band",
-            band: isDark ? "#10b9813d" : "#10b98129",
-            radius: 0,
-          });
-          if (playingWordRange) {
-            const [startW, endW] = playingWordRange;
-            const ayahWordIndices = qvpPage.targetWords(T.ayah(s, a));
-            const activeIndices = ayahWordIndices.filter((wi) => {
-              const wordPos = (qvpPage.words[wi]?.word ?? 1) - 1;
-              return wordPos >= startW && wordPos < endW;
-            });
-            if (activeIndices.length > 0) {
-              qvpPage.highlight(T.words(activeIndices), {
-                mode: "ink",
-                ink: isDark ? "#facc15" : "#b45309",
-                radius: 0,
-              });
-            }
+      if (mistakeAyahs && mistakeAyahs.size > 0) {
+        for (const [key, badge] of mistakeAyahs) {
+          if (badge.wholeAyah || badge.words.length === 0) {
+            ayahBands.set(key, isDark ? "#f871713d" : "#dc262629");
           }
         }
       }
 
-      // Mistake markers
-      if (mistakeAyahs && mistakeAyahs.size > 0) {
-        for (const [key, badge] of mistakeAyahs) {
-          const [s, a] = key.split(":").map(Number);
-          if (!Number.isInteger(s) || !Number.isInteger(a)) continue;
-          if (badge.wholeAyah || badge.words.length === 0) {
-            qvpPage.highlight(T.ayah(s, a), {
-              mode: "band",
-              band: isDark ? "#f871713d" : "#dc262629",
+      if (locatedAyah) {
+        ayahBands.set(locatedAyah, isDark ? "#38bdf83d" : "#0ea5e92e");
+      }
+      if (selectedAyah) {
+        ayahBands.set(selectedAyah, isDark ? "#34d39938" : "#15705d24");
+      }
+      if (playingAyah) {
+        ayahBands.set(playingAyah, isDark ? "#10b9813d" : "#10b98129");
+      }
+
+      for (const [key, band] of ayahBands) {
+        const [s, a] = key.split(":").map(Number);
+        if (!Number.isInteger(s) || !Number.isInteger(a)) continue;
+        qvpPage.highlight(T.ayah(s, a), {
+          mode: "band",
+          band,
+          radius: 0,
+        });
+      }
+
+      // Active spoken word (yellow glyph ink only, no stacked box)
+      if (playingAyah && playingWordRange) {
+        const [s, a] = playingAyah.split(":").map(Number);
+        if (Number.isInteger(s) && Number.isInteger(a)) {
+          const [startW, endW] = playingWordRange;
+          const ayahWordIndices = qvpPage.targetWords(T.ayah(s, a));
+          const activeIndices = ayahWordIndices.filter((wi) => {
+            const wordPos = (qvpPage.words[wi]?.word ?? 1) - 1;
+            return wordPos >= startW && wordPos < endW;
+          });
+          if (activeIndices.length > 0) {
+            qvpPage.highlight(T.words(activeIndices), {
+              mode: "ink",
+              ink: isDark ? "#facc15" : "#b45309",
               radius: 0,
             });
-          } else {
-            const wordSet = new Set(badge.words);
-            const indices = qvpPage
-              .targetWords(T.ayah(s, a))
-              .filter((wi) => wordSet.has(qvpPage.words[wi]?.word ?? -1));
-            if (indices.length > 0) {
-              qvpPage.highlight(T.words(indices), {
-                mode: "band",
-                band: isDark ? "#f8717152" : "#dc262638",
-                radius: 0,
-              });
-            }
+          }
+        }
+      }
+
+      // Word-specific mistake markers
+      if (mistakeAyahs && mistakeAyahs.size > 0) {
+        for (const [key, badge] of mistakeAyahs) {
+          if (badge.wholeAyah || badge.words.length === 0) continue;
+          const [s, a] = key.split(":").map(Number);
+          if (!Number.isInteger(s) || !Number.isInteger(a)) continue;
+          const wordSet = new Set(badge.words);
+          const indices = qvpPage
+            .targetWords(T.ayah(s, a))
+            .filter((wi) => wordSet.has(qvpPage.words[wi]?.word ?? -1));
+          if (indices.length > 0) {
+            qvpPage.highlight(T.words(indices), {
+              mode: "band",
+              band: isDark ? "#f8717152" : "#dc262638",
+              radius: 0,
+            });
           }
         }
       }
@@ -616,10 +584,10 @@ export function QvpPageCanvas({
       const layout = qvpPage.layout({
         viewportW: size.w,
         viewportH: size.h,
-        padTop: showWebFrame ? 16 : 2,
-        padBottom: showWebFrame ? 16 : 2,
-        padLeft: showWebFrame ? 16 : 1,
-        padRight: showWebFrame ? 16 : 1,
+        padTop: 2,
+        padBottom: 2,
+        padLeft: 1,
+        padRight: 1,
         surahFrames: false,
       });
 
@@ -648,8 +616,8 @@ export function QvpPageCanvas({
         paintHifzMaskBars(renderer.ctx, customMaskBoxes, view, dpr, theme);
       }
       paintSurahHeaderFrames(renderer.ctx, qvpPage, view, dpr, theme);
-      if (showWebFrame) {
-        paintWebPageFrame(renderer.ctx, canvas.width, canvas.height, dpr, theme);
+      if (bookmarks && bookmarks.size > 0) {
+        paintBookmarkDots(renderer.ctx, qvpPage, bookmarks, view, dpr, theme);
       }
       renderer.ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (!hasOverlays) {
@@ -670,6 +638,7 @@ export function QvpPageCanvas({
     playingAyah,
     playingWordRange,
     highlights,
+    bookmarks,
     blurSet,
     blurLevel,
     revealedSet,

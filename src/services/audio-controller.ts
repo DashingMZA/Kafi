@@ -50,6 +50,8 @@ export interface AudioElementLike {
   src: string;
   playbackRate: number;
   paused: boolean;
+  muted?: boolean;
+  playsInline?: boolean;
   ended?: boolean;
   preload?: string;
   currentTime?: number;
@@ -100,6 +102,38 @@ export interface AudioControllerDeps {
    * devices and 0 elsewhere.
    */
   handoverLeadS?: number;
+  /**
+   * Short silent clip played synchronously inside the first tap so iOS standalone PWAs keep
+   * autoplay unlocked across the async fetch of timings / audio URLs.
+   */
+  unlockSrc?: string;
+}
+
+/** 0.1 s of silence as a WAV data URI, for `unlockSrc`. */
+export function silentWavDataUri(): string {
+  const samples = 800;
+  const bytes = new Uint8Array(44 + samples);
+  const view = new DataView(bytes.buffer);
+  const ascii = (at: number, text: string) => {
+    for (let i = 0; i < text.length; i += 1) bytes[at + i] = text.charCodeAt(i);
+  };
+  ascii(0, "RIFF");
+  view.setUint32(4, 36 + samples, true);
+  ascii(8, "WAVE");
+  ascii(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 8000, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  ascii(36, "data");
+  view.setUint32(40, samples, true);
+  bytes.fill(128, 44);
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return `data:audio/wav;base64,${btoa(binary)}`;
 }
 
 function defaultHandoverLead(): number {
@@ -192,12 +226,20 @@ export function prevAyah(
 }
 
 export function createAudioController(deps: AudioControllerDeps): AudioController {
-  const makeAudio = (): AudioElementLike => (deps.createElement ? deps.createElement() : new Audio());
+  const makeAudio = (): AudioElementLike => {
+    if (deps.createElement) return deps.createElement();
+    const el = new Audio();
+    el.preload = "auto";
+    (el as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
+    return el;
+  };
   let audio: AudioElementLike = makeAudio();
   const secondAudio = makeAudio();
   // Tests that pass a single shared mock instance via `createElement: () => fakeAudio` get single-deck mode.
   let standby: AudioElementLike | null = secondAudio !== audio ? secondAudio : null;
   const listeners = new Set<(s: AudioState) => void>();
+  const unlocked = new WeakSet<AudioElementLike>();
+  const unlocking = new WeakSet<AudioElementLike>();
 
   /**
    * Only the active deck may start playing. A deck that starts on its own (iOS resuming the
@@ -206,9 +248,50 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
    */
   const guardDeck = (deck: AudioElementLike): void => {
     deck.onplay = () => {
+      if (unlocking.has(deck)) return;
       if (deck !== audio && !disposed) deck.pause();
     };
   };
+
+  /**
+   * Synchronously unlocks both audio decks inside the user tap before any async fetch,
+   * so iOS standalone PWAs allow `play()` to succeed after timings / audio URLs resolve.
+   */
+  function unlockDecks(): void {
+    const src = deps.unlockSrc;
+    if (!src) return;
+    for (const deck of [audio, standby]) {
+      if (!deck || unlocked.has(deck) || !deck.paused) continue;
+      if (deck === standby && standbyReady) continue;
+      unlocked.add(deck);
+      unlocking.add(deck);
+      deck.muted = true;
+      deck.src = src;
+      const p = deck.play();
+      if (p && typeof p.then === "function") {
+        void p.then(
+          () => {
+            unlocking.delete(deck);
+            if (deck.src === src) {
+              deck.pause();
+              deck.muted = false;
+            }
+          },
+          (err: unknown) => {
+            unlocking.delete(deck);
+            if (deck.src === src) deck.muted = false;
+            // Swapping in real audio aborts this play(); only NotAllowedError means it stayed locked.
+            if (err instanceof Error && err.name === "NotAllowedError") {
+              unlocked.delete(deck);
+            }
+          },
+        );
+      } else {
+        unlocking.delete(deck);
+        deck.muted = false;
+      }
+    }
+  }
 
   let state: AudioState = {
     currentAyah: null,
@@ -251,6 +334,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     ayah: number;
     inBismillah: boolean;
     handlingBoundary: boolean;
+    pendingSeekSec: number | null;
   } | null = null;
   let disposed = false;
   guardDeck(audio);
@@ -606,6 +690,8 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
           : Math.max(0, state.repeatCount - 1);
 
       audio.playbackRate = state.speed;
+      unlocking.delete(audio);
+      audio.muted = false;
       bindEnd(audio, () => {
         if (withBismillah) void handleBismillahEnded(seq, surah, ayah);
         else void handleEnded(seq, surah, ayah);
@@ -812,7 +898,20 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     };
 
     deck.ontimeupdate = check;
-    deck.onplaying = check;
+    deck.onplaying = () => {
+      if (gapless && gapless.pendingSeekSec !== null && typeof deck.currentTime === "number") {
+        const targetSec = gapless.pendingSeekSec;
+        gapless.pendingSeekSec = null;
+        if (Math.abs(deck.currentTime - targetSec) > 0.35) {
+          try {
+            deck.currentTime = targetSec;
+          } catch {
+            // Not seekable yet.
+          }
+        }
+      }
+      check();
+    };
     deck.onended = () => {
       if (disposed || seq !== requestSeq || !gapless || deck !== audio) return;
       void handleGaplessAyahBoundary(seq);
@@ -845,6 +944,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
   ): Promise<void> {
     if (disposed) return;
     claimPlaybackSession();
+    unlockDecks();
 
     const seq = ++requestSeq;
     stopAfterCurrentAyah = stopAfterAyah;
@@ -914,17 +1014,22 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
 
         standby?.pause();
         const deck = audio;
+        unlocking.delete(deck);
+        deck.muted = false;
+        const needSeek = startSec > 0.25;
         if (!reuseSameSurah && payload) {
           deck.onloadedmetadata = () => {
             try {
               if (typeof deck.currentTime === "number" && Math.abs(deck.currentTime - startSec) > 0.25) {
                 deck.currentTime = startSec;
               }
+              if (gapless) gapless.pendingSeekSec = null;
             } catch {
-              // Not seekable yet.
+              // Not seekable yet; onplaying will retry.
             }
           };
           deck.src = payload.url;
+          deck.load?.();
         } else {
           deck.onloadedmetadata = null;
         }
@@ -934,7 +1039,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
             deck.currentTime = startSec;
           }
         } catch {
-          // Will seek in onloadedmetadata once metadata arrives.
+          // Will seek in onloadedmetadata / onplaying once metadata arrives.
         }
 
         gapless = {
@@ -945,6 +1050,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
           ayah,
           inBismillah: playBismillah,
           handlingBoundary: false,
+          pendingSeekSec: !reuseSameSurah && needSeek ? startSec : null,
         };
         deck.playbackRate = state.speed;
         bindGapless(seq);
@@ -1027,8 +1133,11 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
 
       standby?.pause();
       const deck = audio;
+      unlocking.delete(deck);
+      deck.muted = false;
       deck.onloadedmetadata = () => skipLeadIn(deck);
       audio.src = url;
+      audio.load?.();
       audio.playbackRate = state.speed;
       skipLeadIn(audio);
       bindEnd(audio, () => {
@@ -1121,12 +1230,15 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     }
     if (!state.currentAyah) return;
     claimPlaybackSession();
+    unlockDecks();
 
     const expectedKey = `${state.reciterId}:${state.currentAyah}`;
     if (audio.src && loadedKey === expectedKey) {
       const seq = requestSeq;
       if (standby && !standby.paused) standby.pause();
       if (gapless) bindGapless(seq);
+      unlocking.delete(audio);
+      audio.muted = false;
       audio.playbackRate = state.speed;
       const playPromise = audio.play();
       state = { ...state, isPlaying: true, error: null };

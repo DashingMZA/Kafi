@@ -616,7 +616,10 @@ export function NavPalette({
                   <button
                     type="button"
                     className="palette__chip"
-                    onClick={() => onToggleBookmark(entry.key)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleBookmark(entry.key);
+                    }}
                   >
                     {tr("Hapus", "Remove")}
                   </button>

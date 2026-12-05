@@ -8,6 +8,7 @@ import type {
   HalaqahMembership,
   HifzBlurLevel,
   HighlightColor,
+  HighlightEvent,
   MurajaahCard,
   ReadingMode,
   SpreadMode,
@@ -226,6 +227,20 @@ export function normalizeUserData(raw: unknown): UserData {
     }
   }
 
+  const highlightLog: Record<AyahKey, HighlightEvent> = {};
+  if (isPlainObject(raw.highlightLog)) {
+    for (const [key, val] of Object.entries(raw.highlightLog)) {
+      if (
+        key.includes(":") &&
+        isPlainObject(val) &&
+        (val.color === null || VALID_HIGHLIGHTS.has(val.color as HighlightColor)) &&
+        typeof val.at === "string"
+      ) {
+        highlightLog[key as AyahKey] = { color: val.color as HighlightColor | null, at: val.at };
+      }
+    }
+  }
+
   const notes: Record<AyahKey, string> = {};
   if (isPlainObject(raw.notes)) {
     for (const [key, val] of Object.entries(raw.notes)) {
@@ -358,6 +373,7 @@ export function normalizeUserData(raw: unknown): UserData {
     bookmarks,
     bookmarkLog,
     highlights,
+    ...(Object.keys(highlightLog).length > 0 ? { highlightLog } : {}),
     hiddenAyahs,
     notes,
     settings,
@@ -454,9 +470,11 @@ export function createUserStore(platform: PlatformAdapter): UserStore {
         const bookmarks = exists
           ? current.bookmarks.filter((item) => item !== ayah)
           : [...current.bookmarks, ayah];
+        const prevTs = Date.parse(current.bookmarkLog?.[ayah]?.at ?? "") || 0;
+        const at = new Date(Math.max(Date.now(), prevTs + 1)).toISOString();
         const bookmarkLog = {
           ...current.bookmarkLog,
-          [ayah]: { on: !exists, at: new Date().toISOString() },
+          [ayah]: { on: !exists, at },
         };
         return { ...current, bookmarks, bookmarkLog };
       });
@@ -469,7 +487,13 @@ export function createUserStore(platform: PlatformAdapter): UserStore {
         } else {
           highlights[ayah] = color;
         }
-        return { ...current, highlights };
+        const prevTs = Date.parse(current.highlightLog?.[ayah]?.at ?? "") || 0;
+        const at = new Date(Math.max(Date.now(), prevTs + 1)).toISOString();
+        const highlightLog = {
+          ...current.highlightLog,
+          [ayah]: { color, at },
+        };
+        return { ...current, highlights, highlightLog };
       });
     },
     setAyahHidden(ayah: AyahKey, hidden: boolean) {

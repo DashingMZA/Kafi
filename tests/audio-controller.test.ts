@@ -448,4 +448,49 @@ describe("audio-controller", () => {
     expect(played).toEqual(["blob:1:2"]);
     expect(fakeAudio.paused).toBe(true);
   });
+
+  it("synchronously unlocks decks with unlockSrc before async fetch and unmutes for real audio", async () => {
+    const events: string[] = [];
+    const decks: any[] = [];
+    const make = () => {
+      const d: any = {
+        src: "",
+        playbackRate: 1,
+        paused: true,
+        muted: false,
+        onended: null,
+        onplay: null,
+        play: vi.fn(async function (this: any) {
+          this.paused = false;
+          events.push(`play:${this.src}:muted=${this.muted}`);
+          this.onplay?.();
+        }),
+        pause: vi.fn(function (this: any) {
+          this.paused = true;
+        }),
+      };
+      decks.push(d);
+      return d;
+    };
+    let resolveFetch!: (v: { url: string; fromCache: boolean }) => void;
+    const ctrl = createAudioController({
+      surahs: MINI_SURAHS,
+      reciterId: "Alafasy_128kbps",
+      unlockSrc: "data:audio/wav;base64,UNLOCK",
+      getAudioBlobUrl: () => new Promise((r) => { resolveFetch = r; }),
+      createElement: make,
+    });
+
+    const p = ctrl.playAyah(1, 1);
+    // Synchronously unlocked before fetch resolves, muted, without standby being killed by guardDeck.
+    expect(events).toEqual([
+      "play:data:audio/wav;base64,UNLOCK:muted=true",
+      "play:data:audio/wav;base64,UNLOCK:muted=true",
+    ]);
+
+    resolveFetch({ url: "blob:1:1", fromCache: false });
+    await p;
+    expect(decks[0].muted).toBe(false);
+    expect(events[events.length - 1]).toBe("play:blob:1:1:muted=false");
+  });
 });

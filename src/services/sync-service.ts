@@ -3,6 +3,8 @@ import type {
   BookmarkEvent,
   ExcusedDay,
   HalaqahMembership,
+  HighlightColor,
+  HighlightEvent,
   MurajaahCard,
   SyncConfig,
   TasmiSessionRecord,
@@ -212,6 +214,50 @@ function mergeArchivedTasmi(
   return merged;
 }
 
+/** Per ayah, the latest highlight set or removal wins so deletions survive sync. */
+function mergeHighlights(
+  local: UserData,
+  remote: UserData,
+  remoteNewer: boolean,
+): { highlights: Record<AyahKey, HighlightColor>; highlightLog: Record<AyahKey, HighlightEvent> } {
+  const stateOf = (
+    data: UserData,
+    key: AyahKey,
+  ): { color: HighlightColor | null; ts: number; event?: HighlightEvent } | null => {
+    const event = data.highlightLog?.[key];
+    if (event) return { color: event.color, ts: Date.parse(event.at) || 0, event };
+    const c = data.highlights?.[key];
+    return c ? { color: c, ts: 0 } : null;
+  };
+  const keys = new Set<AyahKey>([
+    ...(Object.keys(local.highlights ?? {}) as AyahKey[]),
+    ...(Object.keys(remote.highlights ?? {}) as AyahKey[]),
+    ...(Object.keys(local.highlightLog ?? {}) as AyahKey[]),
+    ...(Object.keys(remote.highlightLog ?? {}) as AyahKey[]),
+  ]);
+  const highlights: Record<AyahKey, HighlightColor> = {};
+  const highlightLog: Record<AyahKey, HighlightEvent> = {};
+  for (const key of keys) {
+    const a = stateOf(local, key);
+    const b = stateOf(remote, key);
+    const win = !a
+      ? b
+      : !b
+        ? a
+        : b.ts > a.ts
+          ? b
+          : a.ts > b.ts
+            ? a
+            : remoteNewer
+              ? b
+              : a;
+    if (!win) continue;
+    if (win.color) highlights[key] = win.color;
+    if (win.event) highlightLog[key] = win.event;
+  }
+  return { highlights, highlightLog };
+}
+
 /** Lossless merge of two UserData snapshots across devices. */
 export function mergeUserData(local: UserData, remote: UserData): UserData {
   const localTs = Date.parse(local.updatedAt ?? "") || 0;
@@ -225,10 +271,7 @@ export function mergeUserData(local: UserData, remote: UserData): UserData {
     localSettingsTs || remoteSettingsTs ? remoteSettingsTs > localSettingsTs : remoteNewer;
 
   const { bookmarks, bookmarkLog } = mergeBookmarks(local, remote);
-
-  const highlights = remoteNewer
-    ? { ...local.highlights, ...remote.highlights }
-    : { ...remote.highlights, ...local.highlights };
+  const { highlights, highlightLog } = mergeHighlights(local, remote, remoteNewer);
 
   const notes = remoteNewer
     ? { ...local.notes, ...remote.notes }
@@ -312,6 +355,7 @@ export function mergeUserData(local: UserData, remote: UserData): UserData {
     bookmarks,
     bookmarkLog,
     highlights,
+    ...(Object.keys(highlightLog).length > 0 ? { highlightLog } : {}),
     hiddenAyahs: mergeHiddenAyahs(local, remote),
     notes,
     settings: remoteSettingsNewer

@@ -258,6 +258,11 @@ export interface ExcusedDay {
   at: string;
 }
 
+export interface HighlightEvent {
+  color: HighlightColor | null;
+  at: string;
+}
+
 export interface UserData {
   lastPage: number;
   recentPages?: number[];
@@ -265,6 +270,8 @@ export interface UserData {
   /** When each bookmark was last added or removed, so a removal survives sync. */
   bookmarkLog?: Record<AyahKey, BookmarkEvent>;
   highlights: Record<AyahKey, HighlightColor>;
+  /** When each highlight was last set or cleared, so a removal survives sync. */
+  highlightLog?: Record<AyahKey, HighlightEvent>;
   /** Ayahs hidden one by one, with when each was last hidden or shown, so showing again survives sync. */
   hiddenAyahs?: Record<AyahKey, BookmarkEvent>;
   notes: Record<AyahKey, string>;

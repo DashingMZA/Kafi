@@ -148,6 +148,7 @@ export function MushafPage({
           playingAyah={playingAyah}
           playingWordRange={playingWordRange}
           highlights={highlights}
+          bookmarks={bookmarks}
           blurSet={blurSet}
           blurLevel={blurLevel}
           revealedSet={revealedSet}

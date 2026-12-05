@@ -33,6 +33,7 @@ import {
   createAudioController,
   DEFAULT_SCOPE,
   parseAyahKey,
+  silentWavDataUri,
   type AudioState,
   type PlaybackScope,
 } from "./services/audio-controller";
@@ -317,6 +318,7 @@ export function App({
           return reciter ? gaplessAudio.getSurah(reciter, surah, signal) : Promise.resolve(null);
         },
         analyzeSilence: createSilenceAnalyzer(),
+        unlockSrc: silentWavDataUri(),
         resolveRange: (kind, ayah) =>
           kind === "page" ? pageRange(mushafMap, ayah) : juzRange(catalog, ayah),
       }),
@@ -456,8 +458,8 @@ export function App({
   const skipNextAutoSyncRef = useRef(false);
   const syncTimerRef = useRef<number | null>(null);
   const userDataRef = useRef<UserData>(DEFAULT_USER_DATA);
-  const lastAutoTurnAyahRef = useRef<AyahKey | null>(null);
-  const lastTasmiTurnAyahRef = useRef<AyahKey | null>(null);
+  const lastAutoTurnAyahRef = useRef<string | null>(null);
+  const lastTasmiTurnAyahRef = useRef<string | null>(null);
   const lastSyncedStudyAyahRef = useRef<AyahKey | null>(null);
   const tasmiStateRef = useRef<TasmiLiveState | null>(null);
   const tasmiStartedAtRef = useRef<number>(0);
@@ -854,47 +856,118 @@ export function App({
     [ayahPages],
   );
 
-  // Auto-turn mushaf page when active playing ayah moves outside the visible spread
+  const resolveFollowPage = useCallback(
+    (ayah: AyahKey, activeWordZeroBased: number | null): number | null => {
+      const { surah: s, ayah: a } = parseAyahKey(ayah);
+      const visiblePages = leftPage !== null ? [rightPage, leftPage] : [rightPage];
+      const maxVisiblePage = leftPage ?? rightPage;
+      const minVisiblePage = rightPage;
+
+      // Inspect actual loaded QVP (1441H) pages first so multi-page ayahs and 1441H page
+      // boundaries flip immediately when the active glyph crosses onto the neighboring page.
+      let anyQvpLoaded = false;
+      let minWordOnVisible = Infinity;
+      let maxWordOnVisible = -1;
+      for (const p of visiblePages) {
+        const qp = qvpLoader.peekPage(p);
+        if (!qp) continue;
+        anyQvpLoaded = true;
+        for (const w of qp.words) {
+          if (w.surah === s && w.ayah === a) {
+            const pos = Math.max(0, w.word - 1);
+            if (pos < minWordOnVisible) minWordOnVisible = pos;
+            if (pos > maxWordOnVisible) maxWordOnVisible = pos;
+          }
+        }
+      }
+
+      if (anyQvpLoaded) {
+        if (maxWordOnVisible >= 0) {
+          if (activeWordZeroBased !== null) {
+            if (activeWordZeroBased > maxWordOnVisible) {
+              return clampPage(maxVisiblePage + 1);
+            }
+            if (activeWordZeroBased < minWordOnVisible) {
+              return clampPage(minVisiblePage - 1);
+            }
+          }
+          return null;
+        }
+        // Ayah is not on the visible QVP spread: check adjacent QVP pages before falling back.
+        const nextQvp = qvpLoader.peekPage(maxVisiblePage + 1);
+        if (nextQvp?.words.some((w) => w.surah === s && w.ayah === a)) {
+          return clampPage(maxVisiblePage + 1);
+        }
+        const prevQvp = qvpLoader.peekPage(minVisiblePage - 1);
+        if (prevQvp?.words.some((w) => w.surah === s && w.ayah === a)) {
+          return clampPage(minVisiblePage - 1);
+        }
+      }
+
+      const pages = getPagesForAyah(ayah);
+      const isVisible = pages.includes(rightPage) || (leftPage !== null && pages.includes(leftPage));
+      if (!isVisible && pages[0]) {
+        return pages[0];
+      }
+      return null;
+    },
+    [qvpLoader, rightPage, leftPage, getPagesForAyah],
+  );
+
+  // Auto-turn mushaf page when active playing ayah or spoken glyph moves outside the visible spread
   useEffect(() => {
     if (!audioState.currentAyah) {
       lastAutoTurnAyahRef.current = null;
       return;
     }
     if (!audioState.isPlaying && !audioState.isLoading) return;
-    if (audioState.currentAyah === lastAutoTurnAyahRef.current) return;
-    lastAutoTurnAyahRef.current = audioState.currentAyah;
-
-    const pages = getPagesForAyah(audioState.currentAyah);
-    const isVisible = pages.includes(rightPage) || (leftPage !== null && pages.includes(leftPage));
-    if (!isVisible && pages[0]) {
-      navigateToPage(pages[0]);
+    const wordIdx = playingWordRange ? playingWordRange[0] : null;
+    const targetPage = resolveFollowPage(audioState.currentAyah, wordIdx);
+    const turnKey = `${audioState.currentAyah}:${targetPage ?? "stay"}`;
+    if (targetPage === null) {
+      lastAutoTurnAyahRef.current = `${audioState.currentAyah}:stay`;
+      return;
     }
+    if (lastAutoTurnAyahRef.current === turnKey) return;
+    lastAutoTurnAyahRef.current = turnKey;
+    navigateToPage(targetPage);
   }, [
     audioState.currentAyah,
     audioState.isPlaying,
     audioState.isLoading,
-    rightPage,
-    leftPage,
-    getPagesForAyah,
+    playingWordRange,
+    resolveFollowPage,
     navigateToPage,
   ]);
 
-  // Auto-turn mushaf page when active Tasmi' / Tilawah ayah moves outside visible spread
+  // Auto-turn mushaf page when active Tasmi' / Tilawah ayah or read-along glyph moves outside visible spread
   useEffect(() => {
     const tasmiAyah = tasmiActive ? tasmiState?.activeAyah ?? null : null;
     if (!tasmiAyah) {
       lastTasmiTurnAyahRef.current = null;
       return;
     }
-    if (tasmiAyah === lastTasmiTurnAyahRef.current) return;
-    lastTasmiTurnAyahRef.current = tasmiAyah;
-
-    const pages = getPagesForAyah(tasmiAyah);
-    const isVisible = pages.includes(rightPage) || (leftPage !== null && pages.includes(leftPage));
-    if (!isVisible && pages[0]) {
-      navigateToPage(pages[0]);
+    const activeWord = tasmiState?.activeWord;
+    const wordIdx =
+      activeWord && `${activeWord.surah}:${activeWord.ayah}` === tasmiAyah
+        ? Math.max(0, activeWord.word - 1)
+        : null;
+    const targetPage = resolveFollowPage(tasmiAyah, wordIdx);
+    const turnKey = `${tasmiAyah}:${targetPage ?? "stay"}`;
+    if (targetPage === null) {
+      lastTasmiTurnAyahRef.current = `${tasmiAyah}:stay`;
+      return;
     }
-  }, [tasmiActive, tasmiState?.activeAyah, rightPage, leftPage, getPagesForAyah, navigateToPage]);
+    if (lastTasmiTurnAyahRef.current === turnKey) return;
+    lastTasmiTurnAyahRef.current = turnKey;
+    navigateToPage(targetPage);
+  }, [
+    tasmiActive,
+    tasmiState?.activeAyah,
+    tasmiState?.activeWord,
+    resolveFollowPage,
+    navigateToPage,
+  ]);
 
   // Load word-level audio timing segments for the currently playing surah & reciter
   const wordAudioHighlight = userData.settings.wordAudioHighlight;

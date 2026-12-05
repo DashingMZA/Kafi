@@ -688,13 +688,14 @@ export function FlowReader({
     return list;
   }, [range.start, range.end]);
 
-  const renderWords = (words: FlowWord[], keyPrefix: string) => {
+  const renderWords = (words: FlowWord[], keyPrefix: string, showInlineBookmark = false) => {
     const seenFirst = new Set<AyahKey>();
     return words.map((word, index) => {
       const ayah = word.ayah;
       const wordKey = `${keyPrefix}-${index}`;
       const isFirst = !seenFirst.has(ayah) && (word.wordIndex === 0 || word.wordIndex === undefined);
       if (isFirst) seenFirst.add(ayah);
+      const hasInlineBookmark = showInlineBookmark && isFirst && bookmarks.has(ayah);
       const hl = highlights[ayah];
       const blurred = Boolean(blurSet?.has(ayah) && !revealedSet?.has(ayah));
       const hasIndex = typeof word.wordIndex === "number";
@@ -710,22 +711,32 @@ export function FlowReader({
           word.wordIndex >= playingWordRange[0] &&
           word.wordIndex < playingWordRange[1],
       );
+      const isPlaying = playingAyah === ayah;
+      const isSelected = selectedAyah === ayah;
+      const isLocated = locatedAyah === ayah;
+      // Single highest-priority background band so semi-transparent layers never stack.
+      const bandClass = isPlaying
+        ? "glyph-word--playing"
+        : isSelected
+          ? "glyph-word--selected"
+          : isLocated
+            ? "glyph-word--located"
+            : hl
+              ? `glyph-word--hl-${hl}`
+              : !selectedAyah && (wordTranslation ? hoveredWord === wordKey : hoveredAyah === ayah)
+                ? "glyph-word--hovered"
+                : "";
       const prevAyah = index > 0 ? words[index - 1].ayah : null;
       const nextAyah = index + 1 < words.length ? words[index + 1].ayah : null;
       const classes = [
         "flow-word",
+        hasInlineBookmark ? "flow-word--has-bookmark" : "",
         prevAyah !== ayah ? "glyph-word--run-start" : "",
         nextAyah !== ayah ? "glyph-word--run-end" : "",
-        hl ? `glyph-word--hl-${hl}` : "",
-        !selectedAyah && (wordTranslation ? hoveredWord === wordKey : hoveredAyah === ayah) ? "glyph-word--hovered" : "",
-        selectedAyah === ayah
-          ? "glyph-word--selected"
-          : "",
-        locatedAyah === ayah ? "glyph-word--located" : "",
-        playingAyah === ayah ? "glyph-word--playing" : "",
+        bandClass,
         isPlayingWord || isReadingWord ? "glyph-word--playing-word" : "",
         isReadingWord ? "glyph-word--reading" : "",
-                isRecitedWord && !isReadingWord ? "glyph-word--recited" : "",
+        isRecitedWord && !isReadingWord ? "glyph-word--recited" : "",
         blurred && isRecitedWord && !wordBlurred ? "glyph-word--read-reveal" : "",
         isMistakeWord(mistake, word.wordIndex) ? "glyph-word--mistake" : "",
         wordBlurred ? "glyph-word--blurred" : "",
@@ -743,6 +754,7 @@ export function FlowReader({
           data-word-page={word.page}
           style={{ fontFamily: `"${word.fontFamily}"` }}
         >
+          {hasInlineBookmark && <span className="ayah-box__bookmark flow-word__bookmark" aria-hidden="true" />}
           {word.code}{" "}
         </span>
       );
@@ -1036,7 +1048,7 @@ export function FlowReader({
                       }
                       return (
                         <p key={`rp-${pageNum}-${idx}`} className="flow-reading-paragraph" dir="rtl" lang="ar">
-                          {renderWords(block.words, `r-${pageNum}-${idx}`)}
+                          {renderWords(block.words, `r-${pageNum}-${idx}`, true)}
                         </p>
                       );
                     })}
