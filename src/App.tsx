@@ -885,10 +885,28 @@ export function App({
         if (maxWordOnVisible >= 0) {
           if (activeWordZeroBased !== null) {
             if (activeWordZeroBased > maxWordOnVisible) {
-              return clampPage(maxVisiblePage + 1);
+              const nextPage = clampPage(maxVisiblePage + 1);
+              if (nextPage !== maxVisiblePage) {
+                const nextQvp = qvpLoader.peekPage(nextPage);
+                const continuesOnNext = nextQvp
+                  ? nextQvp.words.some((w) => w.surah === s && w.ayah === a)
+                  : getPagesForAyah(ayah).includes(nextPage);
+                if (continuesOnNext) {
+                  return nextPage;
+                }
+              }
             }
             if (activeWordZeroBased < minWordOnVisible) {
-              return clampPage(minVisiblePage - 1);
+              const prevPage = clampPage(minVisiblePage - 1);
+              if (prevPage !== minVisiblePage) {
+                const prevQvp = qvpLoader.peekPage(prevPage);
+                const continuesOnPrev = prevQvp
+                  ? prevQvp.words.some((w) => w.surah === s && w.ayah === a)
+                  : getPagesForAyah(ayah).includes(prevPage);
+                if (continuesOnPrev) {
+                  return prevPage;
+                }
+              }
             }
           }
           return null;

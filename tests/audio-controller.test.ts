@@ -547,4 +547,77 @@ describe("audio-controller", () => {
     ]);
     ctrl.dispose();
   });
+
+  it("does not pause the in-flight iOS silent unlock clip during async gapless fetch", async () => {
+    const events: string[] = [];
+    let resolveUnlockPlay!: () => void;
+    const fakeAudio: AudioElementLike = {
+      src: "",
+      playbackRate: 1,
+      paused: true,
+      muted: false,
+      currentTime: 0,
+      duration: 10,
+      onended: null,
+      ontimeupdate: null,
+      onplaying: null,
+      onpause: null,
+      onloadedmetadata: null,
+      onplay: null,
+      play: vi.fn(() => {
+        fakeAudio.paused = false;
+        events.push(`play:${fakeAudio.src}`);
+        if (fakeAudio.src === "data:audio/wav;base64,unlock") {
+          return new Promise<void>((resolve) => {
+            resolveUnlockPlay = resolve;
+          });
+        }
+        return Promise.resolve();
+      }),
+      pause: vi.fn(() => {
+        fakeAudio.paused = true;
+        events.push(`pause:${fakeAudio.src}`);
+      }),
+    };
+
+    let resolveSurah!: () => void;
+    const ctrl = createAudioController({
+      surahs: MINI_SURAHS,
+      reciterId: "mp3quran_1",
+      unlockSrc: "data:audio/wav;base64,unlock",
+      getAudioBlobUrl: async (_r, s, a) => ({ url: `blob:${s}:${a}`, fromCache: true }),
+      getGaplessSurah: async (_r, surah) => {
+        await new Promise<void>((resolve) => {
+          resolveSurah = resolve;
+        });
+        return {
+          url: `https://cdn.mp3quran.net/test/${String(surah).padStart(3, "0")}.mp3`,
+          fromCache: false,
+          timings: {
+            surah,
+            durationMs: 10000,
+            byAyah: new Map([[1, { ayah: 1, startMs: 0, endMs: 3000 }]]),
+            ordered: [{ ayah: 1, startMs: 0, endMs: 3000 }],
+            bismillahStartMs: null,
+            wordSegments: new Map(),
+          },
+        };
+      },
+      createElement: () => fakeAudio,
+    });
+
+    const playPromise = ctrl.playAyah(1, 1);
+    // Unlock play started synchronously and was NOT aborted by a synchronous pause().
+    expect(events).toEqual(["play:data:audio/wav;base64,unlock"]);
+
+    // Let the unlock clip finish, then resolve the async surah fetch.
+    resolveUnlockPlay();
+    await Promise.resolve();
+    resolveSurah();
+    await playPromise;
+
+    expect(events).toContain("play:https://cdn.mp3quran.net/test/001.mp3");
+    expect(fakeAudio.muted).toBe(false);
+    ctrl.dispose();
+  });
 });

@@ -254,13 +254,14 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
   };
 
   /**
-   * Synchronously unlocks both audio decks inside the user tap before any async fetch,
+   * Synchronously unlocks audio decks inside the user tap before any async fetch,
    * so iOS standalone PWAs allow `play()` to succeed after timings / audio URLs resolve.
    */
-  function unlockDecks(): void {
+  function unlockDecks(skipPrimary = false): void {
     const src = deps.unlockSrc;
     if (!src) return;
-    for (const deck of [audio, standby]) {
+    const targets = skipPrimary ? [standby] : [audio, standby];
+    for (const deck of targets) {
       if (!deck || unlocked.has(deck) || !deck.paused) continue;
       if (deck === standby && standbyReady) continue;
       unlocked.add(deck);
@@ -277,11 +278,11 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
               deck.muted = false;
             }
           },
-          (err: unknown) => {
+          () => {
             unlocking.delete(deck);
-            if (deck.src === src) deck.muted = false;
-            // Swapping in real audio aborts this play(); only NotAllowedError means it stayed locked.
-            if (err instanceof Error && err.name === "NotAllowedError") {
+            if (deck.src === src) {
+              deck.muted = false;
+              // Unlock itself failed or was aborted before real audio replaced it: retry on next tap.
               unlocked.delete(deck);
             }
           },
@@ -290,6 +291,12 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
         unlocking.delete(deck);
         deck.muted = false;
       }
+    }
+  }
+
+  function markLockedIfNotAllowed(deck: AudioElementLike, err: unknown): void {
+    if (err instanceof Error && err.name === "NotAllowedError") {
+      unlocked.delete(deck);
     }
   }
 
@@ -721,6 +728,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
         }
         prefetchNextTwo(surah, ayah, state.reciterId, withBismillah);
       } catch (err) {
+        markLockedIfNotAllowed(audio, err);
         if (disposed || seq !== requestSeq) return;
         state = {
           ...state,
@@ -981,7 +989,8 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
 
       let payload: GaplessSurahPayload | null = null;
       if (!reuseSameSurah) {
-        audio.pause();
+        // Do not pause while the silent iOS unlock clip is in flight — pausing aborts the unlock.
+        if (!unlocking.has(audio)) audio.pause();
         loadedKey = null;
         gapless = null;
         state = {
@@ -1076,6 +1085,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
               };
               emit();
             } catch (err) {
+              markLockedIfNotAllowed(deck, err);
               if (disposed || seq !== requestSeq || abort.signal.aborted) return;
               clearGaplessTimer();
               state = {
@@ -1164,6 +1174,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
           };
           emit();
         } catch (err) {
+          markLockedIfNotAllowed(deck, err);
           if (disposed || seq !== requestSeq || abort.signal.aborted) return;
           clearGaplessTimer();
           state = {
@@ -1180,7 +1191,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       gapless = null;
     }
 
-    audio.pause();
+    if (!unlocking.has(audio)) audio.pause();
     loadedKey = null;
     // The bismillah plays once; single-ayah review plays once; normal playback uses repeatCount.
     remainingRepeats = withBismillah || stopAfterAyah
@@ -1253,6 +1264,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
 
       prefetchNextTwo(surah, ayah, reciterId, withBismillah);
     } catch (err) {
+      markLockedIfNotAllowed(audio, err);
       if (disposed || seq !== requestSeq || abort.signal.aborted) {
         return;
       }
@@ -1318,11 +1330,11 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       return;
     }
     if (!state.currentAyah) return;
-    claimPlaybackSession();
-    unlockDecks();
-
     const expectedKey = `${state.reciterId}:${state.currentAyah}`;
     if (audio.src && loadedKey === expectedKey) {
+      claimPlaybackSession();
+      // Only unlock standby; `audio` already holds the loaded track and plays synchronously below.
+      unlockDecks(true);
       const seq = requestSeq;
       if (standby && !standby.paused) standby.pause();
       if (gapless) bindGapless(seq);
@@ -1330,9 +1342,11 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       audio.muted = false;
       audio.playbackRate = state.speed;
       const playPromise = audio.play();
+      unlocked.add(audio);
       state = { ...state, isPlaying: true, error: null };
       emit();
       void playPromise.catch((err) => {
+        markLockedIfNotAllowed(audio, err);
         if (disposed || seq !== requestSeq || !state.isPlaying) return;
         state = {
           ...state,
