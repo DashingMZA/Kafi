@@ -115,6 +115,16 @@ function translateMicError(err: unknown): Error {
   return new Error("Gagal membuka mikrofon.");
 }
 
+export const DEFAULT_TILAWA_ASSET_BASE = "https://kafi.zudd.in/tilawa/v2/";
+
+export function resolveTilawaAssetBase(
+  override: string = import.meta.env?.VITE_TILAWA_ASSET_BASE ?? "",
+): string {
+  const trimmed = override.trim();
+  const base = trimmed || DEFAULT_TILAWA_ASSET_BASE;
+  return base.endsWith("/") ? base : `${base}/`;
+}
+
 export function resolveOrtWasmPaths(
   isDesktop: boolean,
   override: string = import.meta.env?.VITE_ORT_WASM_PATH ?? "",
@@ -192,6 +202,9 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
         }
         const storage = platform.createTilawaStorage();
         const instance = await createTilawa({
+          assetBase: resolveTilawaAssetBase(),
+          // Use the 23.5 MiB lite model everywhere so every platform loads from Kafi's Cloudflare Pages host.
+          tier: "lite",
           ...(wasmPaths ? { wasmPaths } : {}),
           providers: ["wasm"],
           storage,

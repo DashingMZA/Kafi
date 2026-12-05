@@ -22,5 +22,6 @@ describe("Tauri CSP", () => {
       .map((d) => d.trim())
       .find((d) => d.startsWith("connect-src "));
     expect(connectSrc?.split(/\s+/)).toContain("https://kafi-sync.jasafotoambon.workers.dev");
+    expect(connectSrc?.split(/\s+/)).toContain("https://kafi.zudd.in");
   });
 });

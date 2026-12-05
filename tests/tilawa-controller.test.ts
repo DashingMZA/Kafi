@@ -1,6 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { PlatformAdapter } from "../src/platform/types";
-import { createTilawaController, resolveOrtWasmPaths } from "../src/services/tilawa-controller";
+import {
+  createTilawaController,
+  DEFAULT_TILAWA_ASSET_BASE,
+  resolveOrtWasmPaths,
+  resolveTilawaAssetBase,
+} from "../src/services/tilawa-controller";
 
 const mockEvents: string[] = [];
 let releaseNativeStop: (() => void) | null = null;
@@ -121,7 +126,14 @@ describe("tilawa-controller concurrency", () => {
     );
   });
 
-  it("forces wasm execution provider to avoid WebGPU JSEP Expand kernel failure", async () => {
+  it("defaults Tilawa assetBase to Kafi Cloudflare Pages and honors VITE_TILAWA_ASSET_BASE override", () => {
+    expect(resolveTilawaAssetBase("")).toBe(DEFAULT_TILAWA_ASSET_BASE);
+    expect(resolveTilawaAssetBase("https://cdn.example.com/tilawa/v2")).toBe(
+      "https://cdn.example.com/tilawa/v2/",
+    );
+  });
+
+  it("forces wasm execution provider, lite tier, and Cloudflare Pages assetBase", async () => {
     const { createTilawa } = await import("@tilawa/core/web");
     const mockCreate = vi.mocked(createTilawa);
     mockCreate.mockClear();
@@ -130,6 +142,8 @@ describe("tilawa-controller concurrency", () => {
     await controller.ensureReady();
     expect(mockCreate).toHaveBeenCalledWith(
       expect.objectContaining({
+        assetBase: DEFAULT_TILAWA_ASSET_BASE,
+        tier: "lite",
         providers: ["wasm"],
       }),
     );

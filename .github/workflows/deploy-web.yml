@@ -28,6 +28,8 @@ jobs:
       - run: npm ci
       - name: Download mushaf page fonts
         run: npm run fetch:fonts
+      - name: Download Tilawa v2 lite model
+        run: npm run fetch:tilawa
       - run: npm run typecheck
       - run: npm test
 

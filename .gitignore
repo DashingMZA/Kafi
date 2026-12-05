@@ -12,6 +12,7 @@ src-tauri/resources/mushaf/
 *.apk
 *.aab
 public/fonts/qcf-v1/
+public/tilawa/
 src-tauri/gen/android/
 
 # Local tooling
