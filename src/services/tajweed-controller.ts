@@ -414,7 +414,14 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
 
   return {
     async warmupIfCached() {
-      // The model lives in Quran Lab's frame; opening it early would start the SDK for every visitor.
+      // Only warm up if this device already downloaded the model earlier, so 1-tap Tilawah starts instantly.
+      if (!savedMark) return;
+      try {
+        if (savedMark.getItem(SAVED_MARK_KEY) !== "1") return;
+      } catch {
+        return;
+      }
+      await ready().catch(() => {});
     },
 
     async ensureReady(onProgress, signal) {
@@ -482,10 +489,13 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
   async function start(passage: DeclaredPassage, onEvent: (e: EngineEvent) => void, judge: boolean) {
     if (session) await stop();
     const m = await ready();
-    const expected = await expectedFor(m, passage);
+    // Run expected-unit prep and context diagnosis in parallel for faster mic startup.
+    const [expected, diagnosed] = await Promise.all([
+      expectedFor(m, passage),
+      client?.diagnose().catch(() => null) ?? Promise.resolve(null),
+    ]);
     tracker = createTajweedTracker(expected, `tajweedformer-${m.version}`);
-    // The engine's thresholds are the take's context: read it right before the take, and name it.
-    takeContext = (await client?.diagnose().catch(() => null))?.context ?? m.defaultContext;
+    takeContext = diagnosed?.context ?? m.defaultContext;
     passageOfSession = passage;
     judging = judge;
     emit = onEvent;

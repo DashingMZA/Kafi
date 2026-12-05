@@ -54,6 +54,7 @@ import {
   recordPeekMistake,
   pickRandomChallenge,
   reduceTilawaEvent,
+  buildPageTasmiCandidates,
   resolvePromptAudio,
   type DeclaredPassage,
   type RandomChallenge,
@@ -1054,22 +1055,24 @@ export function App({
     audioController,
   ]);
 
-  const lastTasmiActiveRef = useRef(false);
+  const teacherMode = userData.settings.teacherMode;
+  const lastTeacherActiveRef = useRef(false);
   const lastTeacherMistakeCountRef = useRef(0);
   useEffect(() => {
-    const wasActive = lastTasmiActiveRef.current;
-    lastTasmiActiveRef.current = tasmiActive;
-    if (tasmiActive && !wasActive) {
+    const active = tasmiActive && teacherMode;
+    const wasActive = lastTeacherActiveRef.current;
+    lastTeacherActiveRef.current = active;
+    if (active && !wasActive) {
       lastTeacherMistakeCountRef.current = tasmiState?.confirmedMistakes.length ?? 0;
       void teacherController.greet();
-    } else if (!tasmiActive && wasActive) {
+    } else if (!active && wasActive) {
       lastTeacherMistakeCountRef.current = 0;
       teacherController.stop();
     }
-  }, [tasmiActive, tasmiState?.confirmedMistakes.length, teacherController]);
+  }, [tasmiActive, teacherMode, tasmiState?.confirmedMistakes.length, teacherController]);
 
   useEffect(() => {
-    if (!tasmiActive || !tasmiState) return;
+    if (!tasmiActive || !teacherMode || !tasmiState) return;
     const count = tasmiState.confirmedMistakes.length;
     if (count <= lastTeacherMistakeCountRef.current) return;
     lastTeacherMistakeCountRef.current = count;
@@ -1093,7 +1096,7 @@ export function App({
       word: latest.word ?? 1,
       kind,
     });
-  }, [tasmiActive, tasmiState, teacherController]);
+  }, [tasmiActive, teacherMode, tasmiState, teacherController]);
 
   // Sync open StudyDrawer only when active playing ayah actually changes
   useEffect(() => {
@@ -2711,6 +2714,39 @@ export function App({
     [rightPageEntry, leftPageEntry],
   );
 
+  // 1-tap instant Tilawah from the current page using the already-chosen engine & strictness.
+  const handleQuickStartTilawah = useCallback(() => {
+    clearModalReturn();
+    setTasmiError(null);
+    setTasmiSheetOpen(false);
+    setTilawahSheetOpen(false);
+    const candidate = buildPageTasmiCandidates(
+      visiblePages,
+      localizedSurahs,
+      glyphAyahs,
+      userData.settings.language,
+    )[0];
+    if (candidate) {
+      const surahInfo = surahByNumber.get(candidate.surah);
+      const passage: DeclaredPassage = {
+        surah: candidate.surah,
+        fromAyah: candidate.fromAyah,
+        toAyah: surahInfo?.ayahs ?? candidate.toAyah,
+      };
+      void startTasmiSession("free", passage, false);
+    } else {
+      void startTasmiSession("free", null, false);
+    }
+  }, [
+    clearModalReturn,
+    visiblePages,
+    localizedSurahs,
+    glyphAyahs,
+    userData.settings.language,
+    surahByNumber,
+    startTasmiSession,
+  ]);
+
   const isTasmiBlurActive = Boolean(
     (tasmiActive || tasmiStarting) && tasmiState?.mode === "memorization" && tasmiBlurEnabled,
   );
@@ -3565,7 +3601,7 @@ export function App({
         onDownloadSurah={handleDockDownload}
         onOpenStudy={() => handleOpenStudy(activeAyah)}
         onOpenTasmi={() => handleOpenTasmi(null)}
-        onStartTilawah={handleOpenTilawah}
+        onStartTilawah={handleQuickStartTilawah}
       />
 
       <StudyDrawer
@@ -3636,12 +3672,17 @@ export function App({
         onToggleBookmark={handleToggleBookmark}
       />
 
-      <TeacherRingOrb
-        state={teacherState}
-        analyser={teacherController.getAnalyser()}
-        onSkip={() => teacherController.skipCorrection()}
-        onClose={() => teacherController.stop()}
-      />
+      {teacherMode && (
+        <TeacherRingOrb
+          state={teacherState}
+          analyser={teacherController.getAnalyser()}
+          onSkip={() => teacherController.skipCorrection()}
+          onClose={() => {
+            teacherController.stop();
+            persistUser(userStore.updateSettings({ teacherMode: false }));
+          }}
+        />
+      )}
 
       {(tasmiActive || tasmiStarting) && tasmiState && (
         <RecitationRibbon
@@ -3698,6 +3739,18 @@ export function App({
               ? (enabled) => persistUser(userStore.updateSettings({ tasmiReadAlong: enabled }))
               : undefined
           }
+          teacherMode={teacherMode}
+          onToggleTeacherMode={(enabled) => {
+            if (!enabled) teacherController.stop();
+            persistUser(userStore.updateSettings({ teacherMode: enabled }));
+          }}
+          onOpenOptions={() => {
+            const isMemo = tasmiState.mode === "memorization";
+            void handleStopTasmi().then(() => {
+              if (isMemo) handleOpenTasmi(null);
+              else handleOpenTilawah();
+            });
+          }}
           onStop={() => {
             if (tasmiStarting) {
               tilawaAbortRef.current?.abort();

@@ -141,6 +141,8 @@ export interface AppSettings {
   tilawahCheckTajweed: boolean;
   /** Detail level for TajweedFormer feedback (easy / normal / strict). */
   recitationStrictness: RecitationStrictness;
+  /** Manual toggle for the voice Quran Teacher assistant (off by default, never auto-active in Tilawah). */
+  teacherMode: boolean;
   /** TajweedFormer's qalqalah check, not validated yet: only where the learner turns it on. */
   qalqalahCheck: boolean;
   /** In talaqqi, listen to the learner's turn after each ayah and note what was heard. */

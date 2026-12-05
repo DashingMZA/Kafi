@@ -49,6 +49,11 @@ export interface RecitationRibbonProps {
   /** Read-along: mark the recited word on the page and reveal blurred words as they are read. */
   readAlong?: boolean;
   onToggleReadAlong?: (enabled: boolean) => void;
+  /** Manual toggle for voice Quran Teacher assistant (off by default). */
+  teacherMode?: boolean;
+  onToggleTeacherMode?: (enabled: boolean) => void;
+  /** Opens Tilawah/Tasmi' options sheet (engine, strictness, ayah). */
+  onOpenOptions?: () => void;
 }
 
 const TRACKER_LABELS_ID: Record<TasmiLiveState["trackerState"], string> = {
@@ -83,6 +88,9 @@ export function RecitationRibbon({
   onStop,
   readAlong,
   onToggleReadAlong,
+  teacherMode = false,
+  onToggleTeacherMode,
+  onOpenOptions,
 }: RecitationRibbonProps) {
   const { isEn, tr } = useI18n();
   const trackerLabels = isEn ? TRACKER_LABELS_EN : TRACKER_LABELS_ID;
@@ -251,6 +259,30 @@ export function RecitationRibbon({
                 onClick={() => onToggleReadAlong(!readAlong)}
               >
                 {tr("Ikuti bacaan", "Read along")}
+              </button>
+            )}
+            {onToggleTeacherMode && !startingStatus && (
+              <button
+                type="button"
+                className={`recitation-ribbon__toggle-btn recitation-ribbon__read-along ${
+                  teacherMode ? "recitation-ribbon__read-along--on" : ""
+                }`}
+                aria-pressed={teacherMode}
+                title={tr("Aktifkan atau matikan suara Guru Al-Quran", "Toggle voice Quran Teacher")}
+                onClick={() => onToggleTeacherMode(!teacherMode)}
+              >
+                {tr("Guru", "Teacher")}
+              </button>
+            )}
+            {onOpenOptions && !startingStatus && (
+              <button
+                type="button"
+                className="recitation-ribbon__toggle-btn"
+                aria-label={tr("Pengaturan tilawah", "Recitation options")}
+                title={tr("Pilih mesin, ketelitian, atau ayat", "Change engine, strictness, or ayah")}
+                onClick={onOpenOptions}
+              >
+                ⚙
               </button>
             )}
             <button

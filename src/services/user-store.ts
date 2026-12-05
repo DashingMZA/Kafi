@@ -59,6 +59,7 @@ export const DEFAULT_USER_DATA: UserData = {
     tilawahEngine: "tilawa",
     tilawahCheckTajweed: false,
     recitationStrictness: "strict",
+    teacherMode: false,
     qalqalahCheck: false,
     talaqqiCheck: true,
     tajweed: false,
@@ -159,6 +160,7 @@ export function normalizeUserData(raw: unknown): UserData {
       rawSettings.recitationStrictness === "strict"
         ? rawSettings.recitationStrictness
         : defaults.recitationStrictness,
+    teacherMode: typeof rawSettings.teacherMode === "boolean" ? rawSettings.teacherMode : defaults.teacherMode,
     qalqalahCheck: typeof rawSettings.qalqalahCheck === "boolean" ? rawSettings.qalqalahCheck : defaults.qalqalahCheck,
     talaqqiCheck: typeof rawSettings.talaqqiCheck === "boolean" ? rawSettings.talaqqiCheck : defaults.talaqqiCheck,
     tajweed: typeof rawSettings.tajweed === "boolean" ? rawSettings.tajweed : defaults.tajweed,

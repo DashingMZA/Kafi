@@ -217,28 +217,38 @@ export function AyahPopover({
         {tasmiMistakes && tasmiMistakes.length > 0 && (
           <div className="ayah-popover__mistakes" aria-label={tr("Catatan kesalahan Hafalan", "Hifz mistake notes")}>
             <div className="ayah-popover__mistakes-title">
-              {tr("Catatan Hafalan", "Hifz Notes")} ({tasmiMistakes.length})
+              {tr("Catatan Bacaan", "Recitation Notes")} ({tasmiMistakes.length})
             </div>
             <ul className="ayah-popover__mistakes-list">
-              {tasmiMistakes.map((m) => (
-                <li key={m.id} className="ayah-popover__mistake-row">
-                  <span className="ayah-popover__mistake-badge">{formatErrorClass(m.errorClass, lang)}</span>
-                  {m.wordText && (
-                    <span className="ayah-popover__mistake-word" dir="rtl" lang="ar">
-                      {m.wordText}
-                    </span>
-                  )}
-                  {typeof m.word === "number" && m.word > 0 && (
-                    <span className="ayah-popover__mistake-pos">
-                      {tr("kata", "word")} {m.word}
-                    </span>
-                  )}
-                  {formatMistakeAdvice(m, lang) && (
-                    <p className="ayah-popover__mistake-advice">{formatMistakeAdvice(m, lang)}</p>
-                  )}
-                  <RuleCitation id={m.rule} />
-                </li>
-              ))}
+              {tasmiMistakes.map((m) => {
+                const specificDetail =
+                  m.errorClass === "heard_madd" && m.expectedCounts && m.expectedCounts.length > 0
+                    ? formatMistakeAdvice(m, lang)
+                    : m.unverified
+                      ? tr("Belum tervalidasi", "Not validated yet")
+                      : null;
+                return (
+                  <li key={m.id} className="ayah-popover__mistake-row">
+                    <div className="ayah-popover__mistake-head">
+                      <span className="ayah-popover__mistake-badge">{formatErrorClass(m.errorClass, lang)}</span>
+                      {typeof m.word === "number" && m.word > 0 && (
+                        <span className="ayah-popover__mistake-pos">
+                          {tr("kata", "word")} {m.word}
+                        </span>
+                      )}
+                    </div>
+                    {m.wordText && (
+                      <div className="ayah-popover__mistake-word ayah-popover__mistake-word--highlight" dir="rtl" lang="ar">
+                        {m.wordText}
+                      </div>
+                    )}
+                    {specificDetail && (
+                      <p className="ayah-popover__mistake-advice">{specificDetail}</p>
+                    )}
+                    <RuleCitation id={m.rule} />
+                  </li>
+                );
+              })}
             </ul>
             {tasmiMistakes.some((m) => m.errorClass.startsWith("heard_")) && (
               <p className="ayah-popover__mistake-note">

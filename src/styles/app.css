@@ -1282,11 +1282,21 @@ textarea:focus-visible {
 
 .ayah-popover__mistake-row {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.14);
   font-size: 12.5px;
   color: var(--text-primary);
+}
+
+.ayah-popover__mistake-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .ayah-popover__mistake-badge {
@@ -1304,6 +1314,14 @@ textarea:focus-visible {
   font-size: 17px;
   line-height: 1.3;
   color: var(--text-primary);
+}
+
+.ayah-popover__mistake-word--highlight {
+  font-size: 22px;
+  line-height: 1.5;
+  text-align: right;
+  color: #f87171;
+  font-weight: 600;
 }
 
 .ayah-popover__mistake-pos {
@@ -3901,7 +3919,7 @@ textarea:focus-visible {
   }
 
   .audio-dock-zone {
-    padding: 0 8px calc(2px + var(--safe-bottom));
+    padding: 0 8px max(0px, calc(var(--safe-bottom) - 6px));
   }
 
   .audio-dock {
@@ -5601,7 +5619,7 @@ textarea:focus-visible {
   }
 
   .recitation-ribbon-zone {
-    padding: 0 8px calc(8px + var(--safe-bottom));
+    padding: 0 8px max(0px, calc(var(--safe-bottom) - 6px));
   }
 
   .recitation-ribbon {
@@ -6199,7 +6217,7 @@ textarea:focus-visible {
   .reader-stage {
     align-items: flex-start;
     padding-top: calc(46px + var(--safe-top));
-    padding-bottom: calc(48px + var(--core-modes-row) + var(--safe-bottom));
+    padding-bottom: calc(56px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
@@ -6207,7 +6225,7 @@ textarea:focus-visible {
   /* Focus only hides the bars: the pages stay exactly where they are, in every reading mode. */
   .app-shell--focus .reader-stage {
     padding-top: calc(46px + var(--safe-top));
-    padding-bottom: calc(48px + var(--core-modes-row) + var(--safe-bottom));
+    padding-bottom: calc(56px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
@@ -6646,7 +6664,7 @@ textarea:focus-visible {
   .reader-stage:not(.reader-scroll),
   .app-shell--focus .reader-stage:not(.reader-scroll) {
     padding-top: calc(46px + var(--safe-top));
-    padding-bottom: calc(48px + var(--core-modes-row) + var(--safe-bottom));
+    padding-bottom: calc(56px + var(--core-modes-row) + var(--safe-bottom));
   }
 
   .reader-stage:not(.reader-scroll) .mushaf-spread {
@@ -6657,7 +6675,7 @@ textarea:focus-visible {
     aspect-ratio: auto;
     height: clamp(
       calc(100vw * 1020 / 699),
-      calc(var(--reader-vh, 100dvh) - 94px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
+      calc(var(--reader-vh, 100dvh) - 102px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
       calc(100vw * 2.04)
     );
   }
