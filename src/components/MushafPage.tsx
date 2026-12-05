@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n";
 import { useLongPress } from "../state/useLongPress";
-import type { AyahKey, HifzBlurLevel, HighlightColor, MistakeBadge, PageEntry } from "../data/types";
+import type { AyahKey, HifzBlurLevel, HighlightColor, MistakeBadge, PageEntry, ThemeMode } from "../data/types";
 import type { GlyphPageData, GlyphPageLoader } from "../services/glyph-pages";
+import type { QvpMushafLoader } from "../services/qvp-mushaf";
 import type { SelectedWord } from "../services/word-translations";
 import { GlyphPageBody } from "./GlyphPageBody";
+import { QvpPageCanvas } from "./QvpPageCanvas";
 
 export type { MistakeBadge };
 
@@ -23,6 +25,9 @@ export interface MushafPageProps {
   pageEntry: PageEntry;
   imageUrl: string | null;
   glyphLoader?: GlyphPageLoader;
+  qvpLoader?: QvpMushafLoader;
+  theme?: ThemeMode;
+  tajweed?: boolean;
   side?: "left" | "right" | "single";
   selectedAyah: AyahKey | null;
   locatedAyah?: AyahKey | null;
@@ -44,6 +49,9 @@ export function MushafPage({
   pageEntry,
   imageUrl,
   glyphLoader,
+  qvpLoader,
+  theme = "light",
+  tajweed = false,
   side = "single",
   selectedAyah,
   locatedAyah = null,
@@ -65,6 +73,11 @@ export function MushafPage({
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const [qvpFailed, setQvpFailed] = useState(false);
+
+  useEffect(() => {
+    setQvpFailed(false);
+  }, [qvpLoader, pageEntry.page]);
 
   // A page already loaded (the neighbours are prefetched) is drawn from the first frame: starting
   // empty and waiting for load()'s promise showed one blank frame on every page turn.
@@ -110,8 +123,9 @@ export function MushafPage({
     return true;
   });
 
-  const useGlyphs = glyphData !== null;
-  const showImage = glyphFailed && !useGlyphs;
+  const useQvp = Boolean(qvpLoader && !qvpFailed);
+  const useGlyphs = !useQvp && glyphData !== null;
+  const showImage = !useQvp && glyphFailed && !useGlyphs;
 
   return (
     <div
@@ -119,8 +133,29 @@ export function MushafPage({
       data-side={side}
       data-page={pageEntry.page}
     >
-      {!useGlyphs && (!showImage || !imageUrl || (!imgLoaded && !imgError)) && (
+      {!useQvp && !useGlyphs && (!showImage || !imageUrl || (!imgLoaded && !imgError)) && (
         <div className="mushaf-page__skeleton" aria-hidden="true" />
+      )}
+
+      {useQvp && qvpLoader && (
+        <QvpPageCanvas
+          page={pageEntry.page}
+          loader={qvpLoader}
+          theme={theme}
+          tajweed={tajweed}
+          selectedAyah={selectedAyah}
+          locatedAyah={locatedAyah}
+          playingAyah={playingAyah}
+          playingWordRange={playingWordRange}
+          highlights={highlights}
+          blurSet={blurSet}
+          blurLevel={blurLevel}
+          revealedSet={revealedSet}
+          mistakeAyahs={mistakeAyahs}
+          onSelectAyah={onSelectAyah}
+          onPeekAyah={onPeekAyah}
+          onError={() => setQvpFailed(true)}
+        />
       )}
 
       {useGlyphs && glyphData && (

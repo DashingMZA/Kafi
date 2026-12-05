@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type TouchEvent as ReactTouchEvent } from "react";
-import type { AyahKey, HifzBlurLevel, HighlightColor, MistakeBadge, PageEntry } from "../data/types";
+import type { AyahKey, HifzBlurLevel, HighlightColor, MistakeBadge, PageEntry, ThemeMode } from "../data/types";
 import { useI18n } from "../i18n";
 import { getAdjacentPages, getVisiblePages, mapKeyToDirection, turnPage } from "../state/reader-logic";
 import type { GlyphPageLoader } from "../services/glyph-pages";
+import type { QvpMushafLoader } from "../services/qvp-mushaf";
 import type { SelectedWord } from "../services/word-translations";
 import { isCrossOriginHttpUrl, MushafPage } from "./MushafPage";
 
@@ -28,6 +29,9 @@ export interface MushafSpreadProps {
   isModalOpen: boolean;
   getPageImageUrl: (page: number) => Promise<string>;
   glyphLoader?: GlyphPageLoader;
+  qvpLoader?: QvpMushafLoader;
+  theme?: ThemeMode;
+  tajweed?: boolean;
   onRetryPage?: (page: number) => void;
   onTurnPage: (direction: "next" | "prev") => void;
   onSelectAyah: (ayah: AyahKey, anchorRect: DOMRect, word?: SelectedWord) => void;
@@ -66,6 +70,9 @@ export function MushafSpread({
   isModalOpen,
   getPageImageUrl,
   glyphLoader,
+  qvpLoader,
+  theme,
+  tajweed,
   onRetryPage,
   onTurnPage,
   onSelectAyah,
@@ -352,6 +359,9 @@ export function MushafSpread({
                   pageEntry={nextSpread.left}
                   imageUrl={pageUrls[nextSpread.left.page] ?? null}
                   glyphLoader={glyphLoader}
+            qvpLoader={qvpLoader}
+            theme={theme}
+            tajweed={tajweed}
                   side="left"
                   selectedAyah={null}
                   locatedAyah={null}
@@ -371,6 +381,9 @@ export function MushafSpread({
                 pageEntry={nextSpread.right}
                 imageUrl={pageUrls[nextSpread.right.page] ?? null}
                 glyphLoader={glyphLoader}
+            qvpLoader={qvpLoader}
+            theme={theme}
+            tajweed={tajweed}
                 side={isDouble ? "right" : "single"}
                 selectedAyah={null}
                 locatedAyah={null}
@@ -395,6 +408,9 @@ export function MushafSpread({
               pageEntry={leftPageEntry}
               imageUrl={pageUrls[leftPageEntry.page] ?? null}
               glyphLoader={glyphLoader}
+            qvpLoader={qvpLoader}
+            theme={theme}
+            tajweed={tajweed}
               side="left"
               selectedAyah={selectedAyah}
               locatedAyah={locatedAyah}
@@ -418,6 +434,9 @@ export function MushafSpread({
             pageEntry={rightPageEntry}
             imageUrl={pageUrls[rightPageEntry.page] ?? null}
             glyphLoader={glyphLoader}
+            qvpLoader={qvpLoader}
+            theme={theme}
+            tajweed={tajweed}
             side={isDouble ? "right" : "single"}
             selectedAyah={selectedAyah}
             locatedAyah={locatedAyah}
@@ -445,6 +464,9 @@ export function MushafSpread({
                   pageEntry={prevSpread.left}
                   imageUrl={pageUrls[prevSpread.left.page] ?? null}
                   glyphLoader={glyphLoader}
+            qvpLoader={qvpLoader}
+            theme={theme}
+            tajweed={tajweed}
                   side="left"
                   selectedAyah={null}
                   locatedAyah={null}
@@ -464,6 +486,9 @@ export function MushafSpread({
                 pageEntry={prevSpread.right}
                 imageUrl={pageUrls[prevSpread.right.page] ?? null}
                 glyphLoader={glyphLoader}
+            qvpLoader={qvpLoader}
+            theme={theme}
+            tajweed={tajweed}
                 side={isDouble ? "right" : "single"}
                 selectedAyah={null}
                 locatedAyah={null}

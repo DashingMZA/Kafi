@@ -80,7 +80,7 @@ describe("PWA manifest and SW routing", () => {
 
   it("ships public/sw.js aligned with routing rules and never intercepting tilawa.dev or API hosts", () => {
     const swSource = fs.readFileSync("public/sw.js", "utf8");
-    expect(swSource).toContain("kafi-shell-v3");
+    expect(swSource).toContain("kafi-shell-v4");
     expect(swSource).toContain("kafi-media-v1");
     expect(swSource).toContain("tilawa.dev");
     expect(swSource).toContain("mushafBase");

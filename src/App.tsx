@@ -108,6 +108,7 @@ import { MushafScroll } from "./components/MushafScroll";
 import { FlowReader } from "./components/FlowReader";
 import { NavPalette, type PaletteTab } from "./components/NavPalette";
 import { createGlyphPageLoader } from "./services/glyph-pages";
+import { createQvpMushafLoader } from "./services/qvp-mushaf";
 import {
   createWordSegmentLoader,
   findActiveWordRange,
@@ -282,6 +283,9 @@ export function App({
   const gaplessAudio = useMemo(() => createGaplessAudioService(platform), [platform]);
   useEffect(() => () => gaplessAudio.dispose(), [gaplessAudio]);
 
+  const qvpLoader = useMemo(() => createQvpMushafLoader(platform), [platform]);
+  useEffect(() => () => qvpLoader.dispose(), [qvpLoader]);
+
   const audioController = useMemo(
     () =>
       createAudioController({
@@ -322,7 +326,8 @@ export function App({
   const locatedTimerRef = useRef<number | null>(null);
   const [glyphAyahs, setGlyphAyahs] = useState<Record<number, AyahKey[]>>({});
   // The 1441 letters come from the tajweed fonts; without tajweed they are drawn in plain ink.
-  const uses1441Letters = userData.settings.tajweed || userData.settings.letterStyle === "1441";
+  // Always use Madinah 1441H (QVP Quran Engine + 1441 letters); 1405H option removed.
+  const uses1441Letters = true;
   const glyphLoader = uses1441Letters ? tajweedGlyphLoader : v1GlyphLoader;
   const [focusMode, setFocusMode] = useState(false);
   const [tasmiHint, setTasmiHint] = useState(false);
@@ -3245,6 +3250,9 @@ export function App({
           isModalOpen={paletteOpen || tasmiSheetOpen || tilawahSheetOpen || summaryModal.open || settingsOpen}
           getPageImageUrl={getPageImageUrl}
           glyphLoader={glyphLoader}
+          qvpLoader={qvpLoader}
+          theme={userData.settings.theme}
+          tajweed={userData.settings.tajweed}
           onRetryPage={handleRetryPage}
           onPageChange={navigateToPage}
           onSelectAyah={handleSelectAyah}
@@ -3280,6 +3288,9 @@ export function App({
           isModalOpen={paletteOpen || tasmiSheetOpen || tilawahSheetOpen || summaryModal.open || settingsOpen}
           getPageImageUrl={getPageImageUrl}
           glyphLoader={glyphLoader}
+          qvpLoader={qvpLoader}
+          theme={userData.settings.theme}
+          tajweed={userData.settings.tajweed}
           onRetryPage={handleRetryPage}
           onTurnPage={handleTurnPage}
           onSelectAyah={handleSelectAyah}

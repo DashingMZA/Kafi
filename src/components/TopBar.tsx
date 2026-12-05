@@ -97,12 +97,6 @@ export interface TopBarProps {
   onMenuOpenChange?: (open: boolean) => void;
 }
 
-/** Both keep the same pages and lines; only the calligraphy changes. */
-const LETTER_STYLE_OPTIONS: { value: LetterStyle; label: string }[] = [
-  { value: "1405", label: "1405" },
-  { value: "1441", label: "1441" },
-];
-
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: "light", label: "Tema Kertas Terang" },
   { value: "sepia", label: "Tema Sepia Hangat" },
@@ -123,8 +117,8 @@ export function TopBar({
   focusMode,
   wordTranslation,
   tajweed,
-  letterStyle,
-  onChangeLetterStyle,
+  letterStyle: _letterStyle,
+  onChangeLetterStyle: _onChangeLetterStyle,
   theme,
   pwaInstall,
   onOpenPalette,
@@ -317,8 +311,8 @@ export function TopBar({
           focusMode={focusMode}
           wordTranslation={wordTranslation}
           tajweed={tajweed}
-          letterStyle={letterStyle}
-          onChangeLetterStyle={onChangeLetterStyle}
+          letterStyle={_letterStyle}
+          onChangeLetterStyle={_onChangeLetterStyle}
           theme={theme}
           onChangeSpreadMode={onChangeSpreadMode}
           onChangePageNav={onChangePageNav}
@@ -572,8 +566,8 @@ function AppMenu({
   focusMode,
   wordTranslation,
   tajweed,
-  letterStyle,
-  onChangeLetterStyle,
+  letterStyle: _letterStyle,
+  onChangeLetterStyle: _onChangeLetterStyle,
   theme,
   onChangeSpreadMode,
   onToggleHifzBlur,
@@ -819,13 +813,6 @@ function AppMenu({
 
         {!onOpenSettings && (
           <>
-            <div className="app-menu__field app-menu__field--row">
-              <span className="app-menu__label">{tr("Huruf Madinah", "Madinah Script")}</span>
-              <div className="app-menu__seg-compact">
-                <Segmented label={tr("Gaya huruf", "Script style")} value={letterStyle} options={LETTER_STYLE_OPTIONS} onChange={onChangeLetterStyle} />
-              </div>
-            </div>
-
             {readingMode === "mushaf" && (
               <div className="app-menu__field app-menu__field--row app-menu__group--spread">
                 <span className="app-menu__label">{tr("Halaman", "Layout")}</span>

@@ -67,11 +67,6 @@ const LANGUAGE_OPTIONS: { value: AppLanguage; label: string }[] = [
   { value: "en", label: "English" },
 ];
 
-const LETTER_STYLE_OPTIONS: { value: LetterStyle; label: string }[] = [
-  { value: "1405", label: "1405" },
-  { value: "1441", label: "1441" },
-];
-
 function Segmented<T extends string>({
   label,
   value,
@@ -264,7 +259,7 @@ export function SettingsModal(props: SettingsModalProps) {
     onChangeFlowFontScale,
     onChangeSpreadMode,
     onChangePageNav,
-    onChangeLetterStyle,
+    onChangeLetterStyle: _onChangeLetterStyle,
     onChangeTheme,
     onToggleHifzBlur,
     onChangeHifzBlurLevel,
@@ -507,15 +502,9 @@ export function SettingsModal(props: SettingsModalProps) {
           {tr("Huruf", "Script")}
         </h3>
         <div className="settings-card">
-          <div className="settings-control-row">
-            <span className="settings-row__title">{tr("Huruf Madinah", "Madinah script")}</span>
-            <div className="app-menu__seg-compact">
-              <Segmented label={tr("Gaya huruf", "Script style")} value={letterStyle} options={LETTER_STYLE_OPTIONS} onChange={onChangeLetterStyle} />
-            </div>
-          </div>
           <SwitchRow
             title={tr("Tajwid warna", "Color tajweed")}
-            sub={tr("Hanya untuk huruf 1441", "1441 script only")}
+            sub={tr("Pewarnaan hukum tajwid per huruf (Mushaf 1441)", "Per-letter tajweed coloring (1441 Mushaf)")}
             on={tajweed}
             onToggle={onToggleTajweed}
           />

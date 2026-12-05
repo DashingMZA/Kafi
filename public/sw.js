@@ -1,4 +1,4 @@
-const SHELL_CACHE = "kafi-shell-v3";
+const SHELL_CACHE = "kafi-shell-v4";
 const MEDIA_CACHE = "kafi-media-v1";
 const VALID_CACHES = new Set([SHELL_CACHE, MEDIA_CACHE]);
 

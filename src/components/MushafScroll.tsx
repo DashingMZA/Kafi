@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { AyahKey, HifzBlurLevel, HighlightColor, MistakeBadge, PageEntry } from "../data/types";
+import type { AyahKey, HifzBlurLevel, HighlightColor, MistakeBadge, PageEntry, ThemeMode } from "../data/types";
 import type { GlyphPageLoader } from "../services/glyph-pages";
+import type { QvpMushafLoader } from "../services/qvp-mushaf";
 import type { SelectedWord } from "../services/word-translations";
 import { MushafPage } from "./MushafPage";
 
@@ -23,6 +24,9 @@ export interface MushafScrollProps {
   isModalOpen: boolean;
   getPageImageUrl: (page: number) => Promise<string>;
   glyphLoader?: GlyphPageLoader;
+  qvpLoader?: QvpMushafLoader;
+  theme?: ThemeMode;
+  tajweed?: boolean;
   onRetryPage?: (page: number) => void;
   onPageChange: (page: number) => void;
   onSelectAyah: (ayah: AyahKey, anchorRect: DOMRect, word?: SelectedWord) => void;
@@ -60,6 +64,9 @@ export function MushafScroll({
   isModalOpen,
   getPageImageUrl,
   glyphLoader,
+  qvpLoader,
+  theme,
+  tajweed,
   onRetryPage,
   onPageChange,
   onSelectAyah,
@@ -226,6 +233,9 @@ export function MushafScroll({
                   pageEntry={entry}
                   imageUrl={urls[entry.page] ?? null}
                   glyphLoader={glyphLoader}
+                  qvpLoader={qvpLoader}
+                  theme={theme}
+                  tajweed={tajweed}
                   side="single"
                   selectedAyah={selectedAyah}
                   locatedAyah={locatedAyah}
