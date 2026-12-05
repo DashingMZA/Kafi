@@ -207,7 +207,8 @@ export function CompareAudioModal({
     playAbortRef.current = abort;
     setPlayMode("qari");
     try {
-      const { url } = await quranApi.getAudioBlobUrl(reciter.subfolder, surahNum, ayahNum, abort.signal);
+      const folder = reciter.subfolder.startsWith("mp3quran_") ? "Alafasy_128kbps" : reciter.subfolder;
+      const { url } = await quranApi.getAudioBlobUrl(folder, surahNum, ayahNum, abort.signal);
       if (!abort.signal.aborted) await playUrl(url, abort.signal);
     } catch (err) {
       if (!abort.signal.aborted) {
@@ -254,7 +255,8 @@ export function CompareAudioModal({
     playAbortRef.current = abort;
     try {
       setPlayMode("ab-qari");
-      const { url } = await quranApi.getAudioBlobUrl(reciter.subfolder, surahNum, ayahNum, abort.signal);
+      const folder = reciter.subfolder.startsWith("mp3quran_") ? "Alafasy_128kbps" : reciter.subfolder;
+      const { url } = await quranApi.getAudioBlobUrl(folder, surahNum, ayahNum, abort.signal);
       if (abort.signal.aborted) return;
       await playUrl(url, abort.signal);
       if (abort.signal.aborted) return;

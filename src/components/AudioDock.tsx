@@ -84,6 +84,10 @@ export function AudioDock({
   const { tr } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
   const [reciterOpen, setReciterOpen] = useState(false);
+  const [reciterQuery, setReciterQuery] = useState("");
+  useEffect(() => {
+    if (!reciterOpen) setReciterQuery("");
+  }, [reciterOpen]);
   useEffect(() => {
     onPopupChange?.(menuOpen || reciterOpen);
   }, [menuOpen, reciterOpen, onPopupChange]);
@@ -324,44 +328,70 @@ export function AudioDock({
             onClick={() => setReciterOpen(false)}
           />
           <div className="reciter-menu" role="dialog" aria-label={tr("Pilih Qari", "Choose Reciter")}>
-            <div className="playback-menu__title">{tr("Pilih Qari", "Choose Reciter")}</div>
+            <div className="playback-menu__title">
+              {tr("Pilih Qari", "Choose Reciter")} ({reciters.length})
+            </div>
+            <input
+              type="search"
+              className="reciter-menu__search"
+              value={reciterQuery}
+              onChange={(e) => setReciterQuery(e.target.value)}
+              placeholder={tr("Cari qari (mis. Shatri, Alafasy)...", "Search reciter (e.g. Shatri, Alafasy)...")}
+              aria-label={tr("Cari qari", "Search reciter")}
+            />
             <div className="reciter-menu__list" role="radiogroup" aria-label={tr("Daftar Qari", "Reciter list")}>
-              {reciters.map((r) => {
-                const active = r.id === audioState.reciterId;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`reciter-menu__item ${active ? "reciter-menu__item--active" : ""}`}
-                    onClick={() => {
-                      onChangeReciter(r.id);
-                      setReciterOpen(false);
-                    }}
-                  >
-                    <span className="reciter-menu__names">
-                      <span className="reciter-menu__latin">{r.name}</span>
-                    </span>
-                    {active && (
-                      <svg
-                        className="reciter-menu__check"
-                        width="15"
-                        height="15"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M20 6 9 17l-5-5" />
-                      </svg>
-                    )}
-                  </button>
-                );
-              })}
+              {reciters
+                .filter((r) => {
+                  const q = reciterQuery.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    r.name.toLowerCase().includes(q) ||
+                    (r.arabicName?.toLowerCase().includes(q) ?? false) ||
+                    (r.style?.toLowerCase().includes(q) ?? false)
+                  );
+                })
+                .map((r) => {
+                  const active = r.id === audioState.reciterId;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      className={`reciter-menu__item ${active ? "reciter-menu__item--active" : ""}`}
+                      onClick={() => {
+                        onChangeReciter(r.id);
+                        setReciterOpen(false);
+                      }}
+                    >
+                      <span className="reciter-menu__names">
+                        <span className="reciter-menu__latin">{r.name}</span>
+                        {(r.arabicName || r.style) && (
+                          <span className="reciter-menu__meta">
+                            {r.arabicName ? <span dir="rtl">{r.arabicName}</span> : null}
+                            {r.style ? <span>{r.style}</span> : null}
+                          </span>
+                        )}
+                      </span>
+                      {active && (
+                        <svg
+                          className="reciter-menu__check"
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      )}
+                    </button>
+                  );
+                })}
             </div>
           </div>
         </>

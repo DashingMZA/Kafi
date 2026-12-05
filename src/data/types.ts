@@ -49,6 +49,10 @@ export interface ReciterInfo {
   arabicName?: string;
   style?: string;
   subfolder: string;
+  /** Recitation ID on cdn.mp3quran.net for truly gapless surah MP3 + timings JSON. */
+  mp3quranId?: number;
+  /** URL template with `{surah:03d}` for surah-level gapless MP3 playback. */
+  surahAudioUrl?: string;
 }
 
 export interface ResourceInfo {

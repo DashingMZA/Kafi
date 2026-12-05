@@ -4091,6 +4091,21 @@ textarea:focus-visible {
   pointer-events: auto;
 }
 
+.reciter-menu__search {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  outline: none;
+}
+
+.reciter-menu__search:focus {
+  border-color: var(--accent);
+}
+
 .reciter-menu__list {
   display: flex;
   flex-direction: column;
@@ -4134,6 +4149,17 @@ textarea:focus-visible {
 .reciter-menu__latin {
   font-size: 13px;
   font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reciter-menu__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

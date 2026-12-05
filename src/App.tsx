@@ -113,6 +113,7 @@ import {
   findActiveWordRange,
   type WordSegment,
 } from "./services/word-segments";
+import { createGaplessAudioService, isGaplessReciter } from "./services/mp3quran-gapless";
 import type { SelectedWord } from "./services/word-translations";
 import { useOfflinePages } from "./state/useOfflinePages";
 import { useTajweedPages } from "./state/useTajweedPages";
@@ -278,6 +279,9 @@ export function App({
     return map;
   }, []);
 
+  const gaplessAudio = useMemo(() => createGaplessAudioService(platform), [platform]);
+  useEffect(() => () => gaplessAudio.dispose(), [gaplessAudio]);
+
   const audioController = useMemo(
     () =>
       createAudioController({
@@ -287,11 +291,15 @@ export function App({
           const folder = reciterById.get(reciterId)?.subfolder ?? reciterId;
           return quranApi.getAudioBlobUrl(folder, surah, ayah, signal);
         },
+        getGaplessSurah: (reciterId, surah, signal) => {
+          const reciter = reciterById.get(reciterId);
+          return reciter ? gaplessAudio.getSurah(reciter, surah, signal) : Promise.resolve(null);
+        },
         analyzeSilence: createSilenceAnalyzer(),
         resolveRange: (kind, ayah) =>
           kind === "page" ? pageRange(mushafMap, ayah) : juzRange(catalog, ayah),
       }),
-    [quranApi, reciterById],
+    [quranApi, gaplessAudio, reciterById],
   );
 
   const [userData, setUserData] = useState<UserData>(DEFAULT_USER_DATA);
@@ -851,16 +859,28 @@ export function App({
     }
     let live = true;
     setSurahSegments(null);
-    segmentLoader.load(audioState.reciterId, playingSurahNum).then(
-      (map) => {
-        if (live) setSurahSegments(map);
-      },
-      () => undefined,
-    );
+    const reciter = reciterById.get(audioState.reciterId);
+    if (isGaplessReciter(reciter)) {
+      gaplessAudio.loadRecitationTimings(reciter.mp3quranId).then(
+        (all) => {
+          if (!live) return;
+          const surahTimings = all.get(playingSurahNum);
+          setSurahSegments(surahTimings && surahTimings.wordSegments.size > 0 ? surahTimings.wordSegments : null);
+        },
+        () => undefined,
+      );
+    } else {
+      segmentLoader.load(audioState.reciterId, playingSurahNum).then(
+        (map) => {
+          if (live) setSurahSegments(map);
+        },
+        () => undefined,
+      );
+    }
     return () => {
       live = false;
     };
-  }, [segmentLoader, audioState.reciterId, playingSurahNum, wordAudioHighlight]);
+  }, [segmentLoader, gaplessAudio, reciterById, audioState.reciterId, playingSurahNum, wordAudioHighlight]);
 
   // Sync per-glyph highlight with audio.currentTime while playing
   useEffect(() => {

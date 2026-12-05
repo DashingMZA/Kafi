@@ -1,5 +1,6 @@
 import type { AyahKey, SurahInfo } from "../data/types";
 import type { SilenceBounds } from "./audio-trim";
+import type { GaplessSurahPayload, GaplessSurahTimings } from "./mp3quran-gapless";
 import { claimPlaybackSession } from "../platform/audio-session";
 
 export type RepeatCount = 1 | 2 | 3 | 5 | number;
@@ -74,6 +75,16 @@ export interface AudioControllerDeps {
     ayah: number,
     signal?: AbortSignal,
   ) => Promise<{ url: string; fromCache: boolean }>;
+  /**
+   * Optional truly gapless surah-level audio + ayah/word timings (cdn.mp3quran.net).
+   * When this returns a payload, the entire surah streams from a single audio element with
+   * zero inter-ayah gaps.
+   */
+  getGaplessSurah?: (
+    reciterId: string,
+    surah: number,
+    signal?: AbortSignal,
+  ) => Promise<GaplessSurahPayload | null>;
   /** Bounds of the page or juz that contains an ayah (the surah is worked out from `surahs`). */
   resolveRange?: (kind: "page" | "juz", ayah: AyahKey) => AyahRange | null;
   createElement?: () => AudioElementLike;
@@ -231,6 +242,16 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
   let talaqqiGate: TalaqqiGate | null = null;
   let talaqqiAbort: AbortController | null = null;
   let endTimer: ReturnType<typeof setTimeout> | null = null;
+  let gaplessTimer: ReturnType<typeof setInterval> | null = null;
+  let gapless: {
+    reciterId: string;
+    surah: number;
+    timings: GaplessSurahTimings;
+    fromCache: boolean;
+    ayah: number;
+    inBismillah: boolean;
+    handlingBoundary: boolean;
+  } | null = null;
   let disposed = false;
   guardDeck(audio);
   if (standby) guardDeck(standby);
@@ -241,6 +262,13 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     if (endTimer !== null) {
       clearTimeout(endTimer);
       endTimer = null;
+    }
+  }
+
+  function clearGaplessTimer(): void {
+    if (gaplessTimer !== null) {
+      clearInterval(gaplessTimer);
+      gaplessTimer = null;
     }
   }
 
@@ -620,6 +648,195 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     await playAyah(surah, ayah, withBismillah);
   }
 
+  async function handleGaplessAyahBoundary(seq: number): Promise<void> {
+    if (disposed || seq !== requestSeq || !gapless || gapless.handlingBoundary) return;
+    const g = gapless;
+    const curTiming = g.timings.byAyah.get(g.ayah);
+    if (!curTiming) return;
+
+    // Fast path: seamless continuous advance within the same surah — never pause or seek.
+    if (!state.talaqqi && remainingRepeats === 0 && !stopAfterCurrentAyah) {
+      const next = followingAyah(g.surah, g.ayah);
+      if (next && next.surah === g.surah && next.ayah === g.ayah + 1 && g.timings.byAyah.has(next.ayah)) {
+        g.ayah = next.ayah;
+        g.inBismillah = false;
+        loadedKey = `${g.reciterId}:${g.surah}:${next.ayah}`;
+        remainingRepeats =
+          state.repeatCount === Infinity ? Infinity : Math.max(0, state.repeatCount - 1);
+        state = {
+          ...state,
+          currentAyah: `${g.surah}:${next.ayah}`,
+          isBismillah: false,
+        };
+        emit();
+        return;
+      }
+    }
+
+    g.handlingBoundary = true;
+    clearGaplessTimer();
+
+    try {
+      if (state.talaqqi) {
+        audio.pause();
+        const ayahMs = Math.max(500, (curTiming.endMs - curTiming.startMs) / (state.speed || 1));
+        const delayMs = Math.min(Math.max(Math.round(ayahMs), 1500), 30000);
+        state = { ...state, isTalaqqiPause: true };
+        emit();
+        clearTalaqqiTimer();
+        const gate = talaqqiGate;
+        if (gate) {
+          const abort = new AbortController();
+          talaqqiAbort = abort;
+          try {
+            await gate(`${g.surah}:${g.ayah}`, Math.round(ayahMs), abort.signal);
+          } catch {
+            // A gate that fails still hands the turn back to the reciter.
+          }
+          if (talaqqiAbort === abort) talaqqiAbort = null;
+          if (abort.signal.aborted) return;
+        } else {
+          await new Promise<void>((resolve) => {
+            talaqqiTimer = setTimeout(() => {
+              talaqqiTimer = null;
+              resolve();
+            }, delayMs);
+          });
+        }
+        if (disposed || seq !== requestSeq || gapless !== g) return;
+        state = { ...state, isTalaqqiPause: false };
+        emit();
+      }
+
+      if (remainingRepeats > 0) {
+        if (remainingRepeats !== Infinity) {
+          remainingRepeats -= 1;
+        }
+        if (typeof audio.currentTime === "number") {
+          audio.currentTime = curTiming.startMs / 1000;
+        }
+        g.handlingBoundary = false;
+        bindGapless(seq);
+        audio.playbackRate = state.speed;
+        await audio.play();
+        return;
+      }
+
+      if (stopAfterCurrentAyah) {
+        stopAfterCurrentAyah = false;
+        audio.pause();
+        g.handlingBoundary = false;
+        state = { ...state, isPlaying: false };
+        emit();
+        return;
+      }
+
+      const next = followingAyah(g.surah, g.ayah);
+      if (next) {
+        if (next.surah === g.surah && g.timings.byAyah.has(next.ayah)) {
+          const nextTiming = g.timings.byAyah.get(next.ayah)!;
+          g.ayah = next.ayah;
+          g.inBismillah = false;
+          loadedKey = `${g.reciterId}:${g.surah}:${next.ayah}`;
+          remainingRepeats =
+            state.repeatCount === Infinity ? Infinity : Math.max(0, state.repeatCount - 1);
+          if (typeof audio.currentTime === "number") {
+            const curMs = audio.currentTime * 1000;
+            // Only seek if we wrapped/jumped or paused for talaqqi outside the next ayah's start.
+            if (Math.abs(curMs - nextTiming.startMs) > 250) {
+              audio.currentTime = nextTiming.startMs / 1000;
+            }
+          }
+          g.handlingBoundary = false;
+          state = {
+            ...state,
+            currentAyah: `${g.surah}:${next.ayah}`,
+            isBismillah: false,
+            isPlaying: true,
+          };
+          emit();
+          bindGapless(seq);
+          if (audio.paused) {
+            audio.playbackRate = state.speed;
+            await audio.play();
+          }
+        } else {
+          g.handlingBoundary = false;
+          await playAyah(next.surah, next.ayah, next.bismillah);
+        }
+      } else {
+        audio.pause();
+        g.handlingBoundary = false;
+        state = { ...state, isPlaying: false };
+        emit();
+      }
+    } catch (err) {
+      if (disposed || seq !== requestSeq) return;
+      g.handlingBoundary = false;
+      state = {
+        ...state,
+        isPlaying: false,
+        error: err instanceof Error ? err.message : "Gagal memutar audio",
+      };
+      emit();
+    }
+  }
+
+  function bindGapless(seq: number): void {
+    clearEndTimer();
+    clearGaplessTimer();
+    const deck = audio;
+
+    const check = () => {
+      if (disposed || seq !== requestSeq || !gapless || gapless.handlingBoundary || deck !== audio || deck.paused) {
+        return;
+      }
+      const tMs = typeof deck.currentTime === "number" && Number.isFinite(deck.currentTime)
+        ? deck.currentTime * 1000
+        : 0;
+      const curTiming = gapless.timings.byAyah.get(gapless.ayah);
+      if (!curTiming) return;
+
+      if (gapless.inBismillah) {
+        if (tMs >= curTiming.startMs - 20) {
+          gapless.inBismillah = false;
+          state = { ...state, isBismillah: false };
+          emit();
+        }
+        return;
+      }
+
+      if (tMs >= curTiming.endMs - 20) {
+        void handleGaplessAyahBoundary(seq);
+      }
+    };
+
+    deck.ontimeupdate = check;
+    deck.onplaying = check;
+    deck.onended = () => {
+      if (disposed || seq !== requestSeq || !gapless || deck !== audio) return;
+      void handleGaplessAyahBoundary(seq);
+    };
+    deck.onpause = () => {
+      if (
+        disposed ||
+        seq !== requestSeq ||
+        !gapless ||
+        gapless.handlingBoundary ||
+        deck !== audio ||
+        !deck.paused ||
+        deck.ended ||
+        !state.isPlaying
+      ) {
+        return;
+      }
+      clearGaplessTimer();
+      state = { ...state, isPlaying: false };
+      emit();
+    };
+    gaplessTimer = setInterval(check, 60);
+  }
+
   async function playAyah(
     surah: number,
     ayah: number,
@@ -633,10 +850,140 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     stopAfterCurrentAyah = stopAfterAyah;
     clearTalaqqiTimer();
     clearEndTimer();
+    clearGaplessTimer();
     abortInFlight();
 
     const abort = new AbortController();
     currentAbort = abort;
+
+    const reciterId = state.reciterId;
+
+    // Try truly gapless surah-level playback first when available for this reciter.
+    if (deps.getGaplessSurah) {
+      const reuseSameSurah =
+        gapless !== null &&
+        gapless.reciterId === reciterId &&
+        gapless.surah === surah &&
+        Boolean(audio.src) &&
+        gapless.timings.byAyah.has(ayah);
+
+      let payload: GaplessSurahPayload | null = null;
+      if (!reuseSameSurah) {
+        audio.pause();
+        loadedKey = null;
+        gapless = null;
+        state = {
+          ...state,
+          currentAyah: `${surah}:${ayah}`,
+          isLoading: true,
+          isPlaying: false,
+          isBismillah: withBismillah,
+          isTalaqqiPause: false,
+          error: null,
+        };
+        emit();
+        try {
+          payload = await deps.getGaplessSurah(reciterId, surah, abort.signal);
+        } catch (err) {
+          if (disposed || seq !== requestSeq || abort.signal.aborted) return;
+          state = {
+            ...state,
+            isLoading: false,
+            isPlaying: false,
+            error: err instanceof Error ? err.message : "Gagal memuat audio murottal",
+          };
+          emit();
+          return;
+        }
+        if (disposed || seq !== requestSeq || abort.signal.aborted) return;
+      }
+
+      const activeTimings = reuseSameSurah ? gapless!.timings : payload?.timings ?? null;
+      const targetTiming = activeTimings?.byAyah.get(ayah) ?? null;
+      if (activeTimings && targetTiming) {
+        const playBismillah =
+          withBismillah && ayah === 1 && activeTimings.bismillahStartMs !== null;
+        const startSec =
+          (playBismillah ? activeTimings.bismillahStartMs! : targetTiming.startMs) / 1000;
+
+        remainingRepeats = stopAfterAyah
+          ? 0
+          : state.repeatCount === Infinity
+            ? Infinity
+            : Math.max(0, state.repeatCount - 1);
+
+        standby?.pause();
+        const deck = audio;
+        if (!reuseSameSurah && payload) {
+          deck.onloadedmetadata = () => {
+            try {
+              if (typeof deck.currentTime === "number" && Math.abs(deck.currentTime - startSec) > 0.25) {
+                deck.currentTime = startSec;
+              }
+            } catch {
+              // Not seekable yet.
+            }
+          };
+          deck.src = payload.url;
+        } else {
+          deck.onloadedmetadata = null;
+        }
+
+        try {
+          if (typeof deck.currentTime === "number") {
+            deck.currentTime = startSec;
+          }
+        } catch {
+          // Will seek in onloadedmetadata once metadata arrives.
+        }
+
+        gapless = {
+          reciterId,
+          surah,
+          timings: activeTimings,
+          fromCache: reuseSameSurah ? gapless!.fromCache : payload!.fromCache,
+          ayah,
+          inBismillah: playBismillah,
+          handlingBoundary: false,
+        };
+        deck.playbackRate = state.speed;
+        bindGapless(seq);
+
+        try {
+          await deck.play();
+          if (disposed || seq !== requestSeq || abort.signal.aborted) {
+            deck.pause();
+            clearGaplessTimer();
+            return;
+          }
+          loadedKey = `${reciterId}:${surah}:${ayah}`;
+          state = {
+            ...state,
+            currentAyah: `${surah}:${ayah}`,
+            isLoading: false,
+            isPlaying: true,
+            isBismillah: playBismillah,
+            isTalaqqiPause: false,
+            fromCache: gapless.fromCache,
+            error: null,
+          };
+          emit();
+        } catch (err) {
+          if (disposed || seq !== requestSeq || abort.signal.aborted) return;
+          clearGaplessTimer();
+          state = {
+            ...state,
+            isLoading: false,
+            isPlaying: false,
+            error: err instanceof Error ? err.message : "Gagal memuat audio murottal",
+          };
+          emit();
+        }
+        return;
+      }
+      // Fall through to ayah-by-ayah if this reciter has no gapless payload.
+      gapless = null;
+    }
 
     audio.pause();
     loadedKey = null;
@@ -647,7 +994,6 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
         ? Infinity
         : Math.max(0, state.repeatCount - 1);
 
-    const reciterId = state.reciterId;
     state = {
       ...state,
       currentAyah: `${surah}:${ayah}`,
@@ -725,6 +1071,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
   function pause(): void {
     clearTalaqqiTimer();
     clearEndTimer();
+    clearGaplessTimer();
     if (state.isLoading || state.isTalaqqiPause) {
       requestSeq += 1;
       abortInFlight();
@@ -742,10 +1089,12 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     requestSeq += 1;
     clearTalaqqiTimer();
     clearEndTimer();
+    clearGaplessTimer();
     abortInFlight();
     clearStandby();
     audio.pause();
     loadedKey = null;
+    gapless = null;
     remainingRepeats = 0;
     try {
       if (typeof audio.currentTime === "number") audio.currentTime = 0;
@@ -777,6 +1126,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     if (audio.src && loadedKey === expectedKey) {
       const seq = requestSeq;
       if (standby && !standby.paused) standby.pause();
+      if (gapless) bindGapless(seq);
       audio.playbackRate = state.speed;
       const playPromise = audio.play();
       state = { ...state, isPlaying: true, error: null };
@@ -823,6 +1173,8 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     if (disposed || id === state.reciterId) return;
     const wasActive = state.isPlaying || state.isLoading;
     loadedKey = null;
+    gapless = null;
+    clearGaplessTimer();
     clearStandby();
     state = { ...state, reciterId: id, error: null };
     emit();
@@ -874,8 +1226,10 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     disposed = true;
     requestSeq += 1;
     loadedKey = null;
+    gapless = null;
     clearTalaqqiTimer();
     clearEndTimer();
+    clearGaplessTimer();
     clearStandby();
     abortInFlight();
     audio.onended = null;
@@ -923,6 +1277,11 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       const t = audio.currentTime;
       const d = audio.duration;
       if (typeof t !== "number" || !Number.isFinite(t)) return 0;
+      if (gapless) {
+        const curTiming = gapless.timings.byAyah.get(gapless.ayah);
+        if (!curTiming || curTiming.endMs <= curTiming.startMs) return 0;
+        return Math.min(1, Math.max(0, (t * 1000 - curTiming.startMs) / (curTiming.endMs - curTiming.startMs)));
+      }
       const b = boundsOf(audio);
       const start = b?.start ?? 0;
       const end = b?.end ?? (typeof d === "number" && Number.isFinite(d) ? d : 0);

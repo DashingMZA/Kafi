@@ -1157,70 +1157,1404 @@
       "name": "Mishary Rashid Alafasy",
       "arabicName": "مشاري راشد العفاسي",
       "style": "Murattal",
-      "subfolder": "Alafasy_128kbps"
+      "subfolder": "Alafasy_128kbps",
+      "mp3quranId": 118,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/{surah:03d}.mp3"
     },
     {
       "id": "Husary_128kbps",
       "name": "Mahmoud Khalil Al-Husary",
       "arabicName": "محمود خليل الحصري",
       "style": "Murattal",
-      "subfolder": "Husary_128kbps"
+      "subfolder": "Husary_128kbps",
+      "mp3quranId": 113,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/{surah:03d}.mp3"
     },
     {
       "id": "Abdul_Basit_Murattal_192kbps",
       "name": "Abdul Basit 'Abdus-Samad",
       "arabicName": "عبد الباسط عبد الصمد",
       "style": "Murattal",
-      "subfolder": "Abdul_Basit_Murattal_192kbps"
+      "subfolder": "Abdul_Basit_Murattal_192kbps",
+      "mp3quranId": 51,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/{surah:03d}.mp3"
     },
     {
       "id": "Minshawy_Murattal_128kbps",
       "name": "Mohamed Siddiq Al-Minshawy",
       "arabicName": "محمد صديق المنشاوي",
       "style": "Murattal",
-      "subfolder": "Minshawy_Murattal_128kbps"
+      "subfolder": "Minshawy_Murattal_128kbps",
+      "mp3quranId": 107,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/{surah:03d}.mp3"
     },
     {
       "id": "Abdurrahmaan_As-Sudais_192kbps",
       "name": "Abdurrahman As-Sudais",
       "arabicName": "عبد الرحمن السديس",
       "style": "Murattal",
-      "subfolder": "Abdurrahmaan_As-Sudais_192kbps"
+      "subfolder": "Abdurrahmaan_As-Sudais_192kbps",
+      "mp3quranId": 52,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/{surah:03d}.mp3"
     },
     {
       "id": "Ghamadi_40kbps",
       "name": "Saad Al-Ghamdi",
       "arabicName": "سعد الغامدي",
       "style": "Murattal",
-      "subfolder": "Ghamadi_40kbps"
+      "subfolder": "Ghamadi_40kbps",
+      "mp3quranId": 29,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/{surah:03d}.mp3"
     },
     {
       "id": "MaherAlMuaiqly128kbps",
       "name": "Maher Al-Muaiqly",
       "arabicName": "ماهر المعيقلي",
       "style": "Murattal",
-      "subfolder": "MaherAlMuaiqly128kbps"
+      "subfolder": "MaherAlMuaiqly128kbps",
+      "mp3quranId": 97,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/{surah:03d}.mp3"
     },
     {
       "id": "Saood_ash-Shuraym_128kbps",
       "name": "Saud Al-Shuraim",
       "arabicName": "سعود الشريم",
       "style": "Murattal",
-      "subfolder": "Saood_ash-Shuraym_128kbps"
+      "subfolder": "Saood_ash-Shuraym_128kbps",
+      "mp3quranId": 30,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/saud-shuraim/r1/{surah:03d}.mp3"
     },
     {
       "id": "Abu_Bakr_Ash-Shaatree_128kbps",
       "name": "Abu Bakr Al-Shatri",
       "arabicName": "أبو بكر الشاطري",
       "style": "Murattal",
-      "subfolder": "Abu_Bakr_Ash-Shaatree_128kbps"
+      "subfolder": "Abu_Bakr_Ash-Shaatree_128kbps",
+      "mp3quranId": 4,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/{surah:03d}.mp3"
     },
     {
       "id": "Hani_Rifai_192kbps",
       "name": "Hani Ar-Rifai",
       "arabicName": "هاني الرفاعي",
       "style": "Murattal",
-      "subfolder": "Hani_Rifai_192kbps"
+      "subfolder": "Hani_Rifai_192kbps",
+      "mp3quranId": 86,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/hani-rifai/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_47",
+      "name": "Abdelbari Al-Toubayti",
+      "arabicName": "عبدالبارئ الثبيتي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_47",
+      "mp3quranId": 47,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulbari-thubaiti/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_53",
+      "name": "Abdul Aziz Al-Ahmad",
+      "arabicName": "عبدالعزيز الأحمد",
+      "style": "Murattal",
+      "subfolder": "mp3quran_53",
+      "mp3quranId": 53,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulaziz-ahmad/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_302",
+      "name": "Abdul Rahman bin Abdul Razzaq Al Badr",
+      "arabicName": "عبدالرحمن بن عبدالرزاق البدر",
+      "style": "Murattal",
+      "subfolder": "mp3quran_302",
+      "mp3quranId": 302,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulrahman-badr/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_233",
+      "name": "Abdulaziz Alturki",
+      "arabicName": "عبدالعزيز التركي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_233",
+      "mp3quranId": 233,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulaziz-turki/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_54",
+      "name": "Abdulaziz Az-Zahrani",
+      "arabicName": "عبدالعزيز الزهراني",
+      "style": "Murattal",
+      "subfolder": "mp3quran_54",
+      "mp3quranId": 54,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulaziz-zahrani/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_304",
+      "name": "Abdulbadi Ghailan",
+      "arabicName": "عبدالبديع غيلان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_304",
+      "mp3quranId": 304,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulbadi-ghailan/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_48",
+      "name": "Abdulbari Mohammad",
+      "arabicName": "عبدالبارئ محمد",
+      "style": "Murattal",
+      "subfolder": "mp3quran_48",
+      "mp3quranId": 48,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulbari-muhammad/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_49",
+      "name": "Abdulbasit Abdulsamad",
+      "arabicName": "عبدالباسط عبدالصمد",
+      "style": "Mujawwad",
+      "subfolder": "mp3quran_49",
+      "mp3quranId": 49,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_128",
+      "name": "Abdulelah bin Aoun",
+      "arabicName": "عبدالإله بن عون",
+      "style": "Murattal",
+      "subfolder": "mp3quran_128",
+      "mp3quranId": 128,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulelah-aoun/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_68",
+      "name": "Abdulhadi Kanakeri",
+      "arabicName": "عبدالهادي أحمد كناكري",
+      "style": "Murattal",
+      "subfolder": "mp3quran_68",
+      "mp3quranId": 68,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulhadi-kanakeri/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_267",
+      "name": "Abdulkareem Alhazmi",
+      "arabicName": "عبدالكريم الحازمي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_267",
+      "mp3quranId": 267,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulkareem-hazmi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_235",
+      "name": "Abdullah Abdal",
+      "arabicName": "عبدالله عبدل",
+      "style": "Murattal",
+      "subfolder": "mp3quran_235",
+      "mp3quranId": 235,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-abdal/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_60",
+      "name": "Abdullah Al-Johany",
+      "arabicName": "عبدالله عواد الجهني",
+      "style": "Murattal",
+      "subfolder": "mp3quran_60",
+      "mp3quranId": 60,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-juhani/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_169",
+      "name": "Abdullah Al-Kandari",
+      "arabicName": "عبدالله الكندري",
+      "style": "Murattal",
+      "subfolder": "mp3quran_169",
+      "mp3quranId": 169,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-kandari/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_198",
+      "name": "Abdullah Al-Khalaf",
+      "arabicName": "عبدالله الخلف",
+      "style": "Murattal",
+      "subfolder": "mp3quran_198",
+      "mp3quranId": 198,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-khalaf/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_57",
+      "name": "Abdullah Al-Mattrod",
+      "arabicName": "عبدالله المطرود",
+      "style": "Murattal",
+      "subfolder": "mp3quran_57",
+      "mp3quranId": 57,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-matrood/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_197",
+      "name": "Abdullah Al-Mousa",
+      "arabicName": "عبدالله الموسى",
+      "style": "Murattal",
+      "subfolder": "mp3quran_197",
+      "mp3quranId": 197,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-mousa/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_56",
+      "name": "Abdullah Albuajan",
+      "arabicName": "عبدالله البعيجان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_56",
+      "mp3quranId": 56,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-buaijan/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_303",
+      "name": "Abdullah Alqarafi",
+      "arabicName": "عبدالله القرافي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_303",
+      "mp3quranId": 303,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-qarafi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_58",
+      "name": "Abdullah Basfer",
+      "arabicName": "عبدالله بصفر",
+      "style": "Murattal",
+      "subfolder": "mp3quran_58",
+      "mp3quranId": 58,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-basfar/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_218",
+      "name": "Abdullah Kamel",
+      "arabicName": "عبدالله كامل",
+      "style": "Murattal",
+      "subfolder": "mp3quran_218",
+      "mp3quranId": 218,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-kamel/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_59",
+      "name": "Abdullah Khayyat",
+      "arabicName": "عبدالله خياط",
+      "style": "Murattal",
+      "subfolder": "mp3quran_59",
+      "mp3quranId": 59,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-khayyat/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_61",
+      "name": "Abdullah Qaulan",
+      "arabicName": "عبدالله غيلان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_61",
+      "mp3quranId": 61,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdullah-ghailan/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_65",
+      "name": "Abdulmohsen Al-Qasim",
+      "arabicName": "عبدالمحسن القاسم",
+      "style": "Murattal",
+      "subfolder": "mp3quran_65",
+      "mp3quranId": 65,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulmohsen-qasim/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_64",
+      "name": "Abdulmohsin Al-Harthy",
+      "arabicName": "عبدالمحسن الحارثي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_64",
+      "mp3quranId": 64,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulmohsen-harthi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_67",
+      "name": "Abdulmohsin Al-Obaikan",
+      "arabicName": "عبدالمحسن العبيكان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_67",
+      "mp3quranId": 67,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulmohsen-obaikan/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_194",
+      "name": "Abdulrahman Al-Majed",
+      "arabicName": "عبدالرحمن الماجد",
+      "style": "Murattal",
+      "subfolder": "mp3quran_194",
+      "mp3quranId": 194,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulrahman-majed/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_186",
+      "name": "Abdulrahman Aloosi",
+      "arabicName": "عبدالرحمن العوسي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_186",
+      "mp3quranId": 186,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulrahman-oosi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_253",
+      "name": "Abdulrahman Alshahhat",
+      "arabicName": "عبدالرحمن الشحات",
+      "style": "Murattal",
+      "subfolder": "mp3quran_253",
+      "mp3quranId": 253,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulrahman-shahat/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_211",
+      "name": "Abdulrasheed Soufi",
+      "arabicName": "عبدالرشيد صوفي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_211",
+      "mp3quranId": 211,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulrasheed-sufi/r3/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_69",
+      "name": "Abdulwadood Haneef",
+      "arabicName": "عبدالودود حنيف",
+      "style": "Murattal",
+      "subfolder": "mp3quran_69",
+      "mp3quranId": 69,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulwadood-haneef/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_70",
+      "name": "Abdulwali Al-Arkani",
+      "arabicName": "عبدالولي الأركاني",
+      "style": "Murattal",
+      "subfolder": "mp3quran_70",
+      "mp3quranId": 70,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/abdulwali-arkani/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_139",
+      "name": "Adel Al-Khalbany",
+      "arabicName": "عادل الكلباني",
+      "style": "Murattal",
+      "subfolder": "mp3quran_139",
+      "mp3quranId": 139,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/adel-kalbani/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_46",
+      "name": "Adel Ryyan",
+      "arabicName": "عادل ريان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_46",
+      "mp3quranId": 46,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/adel-rayyan/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_212",
+      "name": "Ahmad Al Nufais",
+      "arabicName": "أحمد النفيس",
+      "style": "Murattal",
+      "subfolder": "mp3quran_212",
+      "mp3quranId": 212,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-nufais/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_5",
+      "name": "Ahmad Al-Ajmy",
+      "arabicName": "أحمد بن علي العجمي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_5",
+      "mp3quranId": 5,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_6",
+      "name": "Ahmad Al-Hawashi",
+      "arabicName": "أحمد الحواشي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_6",
+      "mp3quranId": 6,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-hawashi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_217",
+      "name": "Ahmad Deban",
+      "arabicName": "أحمد ديبان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_217",
+      "mp3quranId": 217,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-deeban/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_240",
+      "name": "Ahmad Issa Al Maasaraawi",
+      "arabicName": "أحمد عيسى المعصراوي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_240",
+      "mp3quranId": 240,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-masarawi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_168",
+      "name": "Ahmad Khader Al-Tarabulsi",
+      "arabicName": "أحمد خضر الطرابلسي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_168",
+      "mp3quranId": 168,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-tarabulsi/r2/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_9",
+      "name": "Ahmad Nauina",
+      "arabicName": "أحمد نعينع",
+      "style": "Murattal",
+      "subfolder": "mp3quran_9",
+      "mp3quranId": 9,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-naina/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_8",
+      "name": "Ahmad Saber",
+      "arabicName": "أحمد صابر",
+      "style": "Murattal",
+      "subfolder": "mp3quran_8",
+      "mp3quranId": 8,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-saber/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_209",
+      "name": "Ahmad Shaheen",
+      "arabicName": "أحمد خليل شاهين",
+      "style": "Murattal",
+      "subfolder": "mp3quran_209",
+      "mp3quranId": 209,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-shaheen/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_205",
+      "name": "Ahmed Al-Swailem",
+      "arabicName": "أحمد السويلم",
+      "style": "Murattal",
+      "subfolder": "mp3quran_205",
+      "mp3quranId": 205,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-suwailem/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_170",
+      "name": "Ahmed Amer",
+      "arabicName": "أحمد عامر",
+      "style": "Murattal",
+      "subfolder": "mp3quran_170",
+      "mp3quranId": 170,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ahmad-amer/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_10",
+      "name": "Akram Alalaqmi",
+      "arabicName": "أكرم العلاقمي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_10",
+      "mp3quranId": 10,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/akram-alaqmi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_72",
+      "name": "Ali Alhuthaifi",
+      "arabicName": "علي بن عبدالرحمن الحذيفي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_72",
+      "mp3quranId": 72,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ali-hudhaifi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_75",
+      "name": "Ali Hajjaj Alsouasi",
+      "arabicName": "علي حجاج السويسي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_75",
+      "mp3quranId": 75,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ali-souissi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_74",
+      "name": "Ali Jaber",
+      "arabicName": "علي جابر",
+      "style": "Murattal",
+      "subfolder": "mp3quran_74",
+      "mp3quranId": 74,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ali-jaber/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_305",
+      "name": "Alijon Qori",
+      "arabicName": "عليجان قوري حمدان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_305",
+      "mp3quranId": 305,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/alijon-hamdan/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_13",
+      "name": "Alzain Mohammad Ahmad",
+      "arabicName": "الزين محمد أحمد",
+      "style": "Murattal",
+      "subfolder": "mp3quran_13",
+      "mp3quranId": 13,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/zain-ahmad/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_265",
+      "name": "Anas Alemadi",
+      "arabicName": "أنس العمادي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_265",
+      "mp3quranId": 265,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/anas-emadi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_207",
+      "name": "Bader Alturki",
+      "arabicName": "بدر التركي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_207",
+      "mp3quranId": 207,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/badr-turki/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_181",
+      "name": "Bandar Balilah",
+      "arabicName": "بندر بليله",
+      "style": "Murattal",
+      "subfolder": "mp3quran_181",
+      "mp3quranId": 181,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/bandar-baleela/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_25",
+      "name": "Dawood Hamza",
+      "arabicName": "داود حمزة",
+      "style": "Murattal",
+      "subfolder": "mp3quran_25",
+      "mp3quranId": 25,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/dawood-hamza/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_76",
+      "name": "Emad Hafez",
+      "arabicName": "عماد زهير حافظ",
+      "style": "Murattal",
+      "subfolder": "mp3quran_76",
+      "mp3quranId": 76,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/imad-hafez/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_258",
+      "name": "Faisal Al-Hajry",
+      "arabicName": "فيصل الهاجري",
+      "style": "Murattal",
+      "subfolder": "mp3quran_258",
+      "mp3quranId": 258,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/faisal-hajri/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_78",
+      "name": "Fares Abbad",
+      "arabicName": "فارس عباد",
+      "style": "Murattal",
+      "subfolder": "mp3quran_78",
+      "mp3quranId": 78,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/fares-abbad/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_244",
+      "name": "Fouad Alkhamery",
+      "arabicName": "فؤاد الخامري",
+      "style": "Murattal",
+      "subfolder": "mp3quran_244",
+      "mp3quranId": 244,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/fouad-khamiri/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_224",
+      "name": "Haitham Aldukhain",
+      "arabicName": "هيثم الدخين",
+      "style": "Featured",
+      "subfolder": "mp3quran_224",
+      "mp3quranId": 224,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/haitham-dukhain/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_250",
+      "name": "Hasan Saleh",
+      "arabicName": "حسن صالح",
+      "style": "Murattal",
+      "subfolder": "mp3quran_250",
+      "mp3quranId": 250,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/hassan-saleh/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_243",
+      "name": "Hashim Abu Dalal",
+      "arabicName": "هاشم أبو دلال",
+      "style": "Murattal",
+      "subfolder": "mp3quran_243",
+      "mp3quranId": 243,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/hashim-abudalal/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_294",
+      "name": "Hassan Aldaghriri",
+      "arabicName": "حسن الدغريري",
+      "style": "Murattal",
+      "subfolder": "mp3quran_294",
+      "mp3quranId": 294,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/hassan-daghriri/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_142",
+      "name": "Hatem Fareed Alwaer",
+      "arabicName": "حاتم فريد الواعر",
+      "style": "Murattal",
+      "subfolder": "mp3quran_142",
+      "mp3quranId": 142,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/hatem-waer/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_1",
+      "name": "Ibrahim Al-Akdar",
+      "arabicName": "إبراهيم الأخضر",
+      "style": "Murattal",
+      "subfolder": "mp3quran_1",
+      "mp3quranId": 1,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_3",
+      "name": "Ibrahim Al-Asiri",
+      "arabicName": "إبراهيم العسيري",
+      "style": "Murattal",
+      "subfolder": "mp3quran_3",
+      "mp3quranId": 3,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ibrahim-asiri/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_193",
+      "name": "Ibrahim Aldosari",
+      "arabicName": "إبراهيم الدوسري",
+      "style": "Murattal",
+      "subfolder": "mp3quran_193",
+      "mp3quranId": 193,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ibrahim-dosari/r2/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_143",
+      "name": "Ibrahim Aljormy",
+      "arabicName": "إبراهيم الجرمي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_143",
+      "mp3quranId": 143,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/ibrahim-jormy/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_12",
+      "name": "Idrees Abkr",
+      "arabicName": "إدريس أبكر",
+      "style": "Murattal",
+      "subfolder": "mp3quran_12",
+      "mp3quranId": 12,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/idrees-abkar/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_254",
+      "name": "Issa Omar Sanankoua",
+      "arabicName": "عيسى عمر سناكو",
+      "style": "Murattal",
+      "subfolder": "mp3quran_254",
+      "mp3quranId": 254,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/issa-sanankoua/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_150",
+      "name": "Jamaan Alosaimi",
+      "arabicName": "جمعان العصيمي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_150",
+      "mp3quranId": 150,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/jamaan-osaimi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_18",
+      "name": "Jamal Shaker Abdullah",
+      "arabicName": "جمال شاكر عبدالله",
+      "style": "Murattal",
+      "subfolder": "mp3quran_18",
+      "mp3quranId": 18,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/jamal-abdullah/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_297",
+      "name": "Junaid Adam Abdullah",
+      "arabicName": "جنيد آدم عبدالله",
+      "style": "Murattal",
+      "subfolder": "mp3quran_297",
+      "mp3quranId": 297,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/junaid-abdullah/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_21",
+      "name": "Khaled Al-Qahtani",
+      "arabicName": "خالد القحطاني",
+      "style": "Murattal",
+      "subfolder": "mp3quran_21",
+      "mp3quranId": 21,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/khalid-qahtani/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_22",
+      "name": "Khalid Abdulkafi",
+      "arabicName": "خالد عبدالكافي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_22",
+      "mp3quranId": 22,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/khalid-abdulkafi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_20",
+      "name": "Khalid Al-Jileel",
+      "arabicName": "خالد الجليل",
+      "style": "Murattal",
+      "subfolder": "mp3quran_20",
+      "mp3quranId": 20,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/khalid-jalil/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_138",
+      "name": "Khalid Almohana",
+      "arabicName": "خالد المهنا",
+      "style": "Murattal",
+      "subfolder": "mp3quran_138",
+      "mp3quranId": 138,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/khalid-mohanna/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_298",
+      "name": "Khalid Alziyadi",
+      "arabicName": "خالد الزيادي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_298",
+      "mp3quranId": 298,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/khalid-ziyadi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_246",
+      "name": "Khalid Mohammadi",
+      "arabicName": "خالد كريم محمدي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_246",
+      "mp3quranId": 246,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/khalid-mohammadi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_24",
+      "name": "Khalifa Altunaiji",
+      "arabicName": "خليفة الطنيجي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_24",
+      "mp3quranId": 24,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/khalifa-tunaiji/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_125",
+      "name": "Maher Al Meaqli",
+      "arabicName": "ماهر المعيقلي",
+      "style": "Mujawwad",
+      "subfolder": "mp3quran_125",
+      "mp3quranId": 125,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/maher-muaiqly/r3/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_132",
+      "name": "Maher Shakhashero",
+      "arabicName": "ماهر شخاشيرو",
+      "style": "Murattal",
+      "subfolder": "mp3quran_132",
+      "mp3quranId": 132,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/maher-shakhashiro/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_144",
+      "name": "Mahmood Al rifai",
+      "arabicName": "محمود الرفاعي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_144",
+      "mp3quranId": 144,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mahmoud-rifai/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_228",
+      "name": "Mahmoud Abdul Hakam",
+      "arabicName": "محمود عبدالحكم",
+      "style": "Murattal",
+      "subfolder": "mp3quran_228",
+      "mp3quranId": 228,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mahmoud-abdulhakam/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_117",
+      "name": "Mahmoud Ali Albanna",
+      "arabicName": "محمود علي البنا",
+      "style": "Mujawwad",
+      "subfolder": "mp3quran_117",
+      "mp3quranId": 117,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mahmoud-banna/r2/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_116",
+      "name": "Mahmoud Ali Albanna",
+      "arabicName": "محمود علي البنا",
+      "style": "Murattal",
+      "subfolder": "mp3quran_116",
+      "mp3quranId": 116,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mahmoud-banna/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_310",
+      "name": "Mahmoud Harfoush",
+      "arabicName": "محمود حرفوش",
+      "style": "Murattal",
+      "subfolder": "mp3quran_310",
+      "mp3quranId": 310,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mahmoud-harfoush/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_131",
+      "name": "Majed Al-Zamil",
+      "arabicName": "ماجد الزامل",
+      "style": "Murattal",
+      "subfolder": "mp3quran_131",
+      "mp3quranId": 131,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/majed-zamil/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_248",
+      "name": "Mal-Allah Abdulrhman Aljaber",
+      "arabicName": "مال الله عبدالرحمن الجابر",
+      "style": "Murattal",
+      "subfolder": "mp3quran_248",
+      "mp3quranId": 248,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/malallah-jaber/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_199",
+      "name": "Mansour Al-Salemi",
+      "arabicName": "منصور السالمي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_199",
+      "mp3quranId": 199,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mansour-salimi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_165",
+      "name": "Moeedh Alharthi",
+      "arabicName": "معيض الحارثي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_165",
+      "mp3quranId": 165,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/moeedh-harthi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_110",
+      "name": "Mohammad Abdullkarem",
+      "arabicName": "محمد عبدالكريم",
+      "style": "Murattal",
+      "subfolder": "mp3quran_110",
+      "mp3quranId": 110,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-abdulkareem/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_101",
+      "name": "Mohammad Al-Tablaway",
+      "arabicName": "محمد الطبلاوي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_101",
+      "mp3quranId": 101,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_203",
+      "name": "Mohammad Albukheet",
+      "arabicName": "محمد البخيت",
+      "style": "Murattal",
+      "subfolder": "mp3quran_203",
+      "mp3quranId": 203,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-bukhait/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_190",
+      "name": "Mohammad Khalil Al-Qari",
+      "arabicName": "محمد خليل القارئ",
+      "style": "Murattal",
+      "subfolder": "mp3quran_190",
+      "mp3quranId": 190,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-khalil/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_166",
+      "name": "Mohammad Rashad Alshareef",
+      "arabicName": "محمد رشاد الشريف",
+      "style": "Murattal",
+      "subfolder": "mp3quran_166",
+      "mp3quranId": 166,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-shareef/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_105",
+      "name": "Mohammad Saleh Alim Shah",
+      "arabicName": "محمد صالح عالم شاه",
+      "style": "Murattal",
+      "subfolder": "mp3quran_105",
+      "mp3quranId": 105,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-shah/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_102",
+      "name": "Mohammed Al-Lohaidan",
+      "arabicName": "محمد اللحيدان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_102",
+      "mp3quranId": 102,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-luhaidan/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_103",
+      "name": "Mohammed Al-Muhasny",
+      "arabicName": "محمد المحيسني",
+      "style": "Murattal",
+      "subfolder": "mp3quran_103",
+      "mp3quranId": 103,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-muhaisni/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_306",
+      "name": "Mohammed Al-Zubaidi",
+      "arabicName": "محمد الزبيدي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_306",
+      "mp3quranId": 306,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-zubaidi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_271",
+      "name": "Mohammed Ayyub",
+      "arabicName": "محمد أيوب",
+      "style": "Featured",
+      "subfolder": "mp3quran_271",
+      "mp3quranId": 271,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-ayyub/r2/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_104",
+      "name": "Mohammed Ayyub",
+      "arabicName": "محمد أيوب",
+      "style": "Murattal",
+      "subfolder": "mp3quran_104",
+      "mp3quranId": 104,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_106",
+      "name": "Mohammed Jibreel",
+      "arabicName": "محمد جبريل",
+      "style": "Murattal",
+      "subfolder": "mp3quran_106",
+      "mp3quranId": 106,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-jibreel/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_173",
+      "name": "Mohammed Osman Khan",
+      "arabicName": "محمد عثمان خان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_173",
+      "mp3quranId": 173,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-khan/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_108",
+      "name": "Mohammed Siddiq Al-Minshawi",
+      "arabicName": "محمد صديق المنشاوي",
+      "style": "Mujawwad",
+      "subfolder": "mp3quran_108",
+      "mp3quranId": 108,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r2/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_140",
+      "name": "Mousa Bilal",
+      "arabicName": "موسى بلال",
+      "style": "Murattal",
+      "subfolder": "mp3quran_140",
+      "mp3quranId": 140,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/musa-bilal/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_151",
+      "name": "Muftah Alsaltany",
+      "arabicName": "مفتاح السلطني",
+      "style": "Murattal",
+      "subfolder": "mp3quran_151",
+      "mp3quranId": 151,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muftah-saltani/r3/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_295",
+      "name": "Muhammad Al Faqih",
+      "arabicName": "محمد الفقيه",
+      "style": "Murattal",
+      "subfolder": "mp3quran_295",
+      "mp3quranId": 295,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-faqih/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_291",
+      "name": "Muhammad Burhaji",
+      "arabicName": "محمد برهجي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_291",
+      "mp3quranId": 291,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/muhammad-burhaji/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_234",
+      "name": "Mukhtar Al-Haj",
+      "arabicName": "مختار الحاج",
+      "style": "Murattal",
+      "subfolder": "mp3quran_234",
+      "mp3quranId": 234,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mukhtar-haj/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_121",
+      "name": "Mustafa Al-Lahoni",
+      "arabicName": "مصطفى اللاهوني",
+      "style": "Murattal",
+      "subfolder": "mp3quran_121",
+      "mp3quranId": 121,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mustafa-lahouni/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_120",
+      "name": "Mustafa Ismail",
+      "arabicName": "مصطفى إسماعيل",
+      "style": "Murattal",
+      "subfolder": "mp3quran_120",
+      "mp3quranId": 120,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mustafa-ismail/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_122",
+      "name": "Mustafa raad Alazawy",
+      "arabicName": "مصطفى رعد العزاوي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_122",
+      "mp3quranId": 122,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/mustafa-azzawi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_84",
+      "name": "Nabil Al Rifay",
+      "arabicName": "نبيل الرفاعي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_84",
+      "mp3quranId": 84,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/nabil-rifai/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_204",
+      "name": "Nasser Almajed",
+      "arabicName": "ناصر الماجد",
+      "style": "Murattal",
+      "subfolder": "mp3quran_204",
+      "mp3quranId": 204,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/nasser-majed/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_202",
+      "name": "Nasser Alosfor",
+      "arabicName": "ناصر العصفور",
+      "style": "Murattal",
+      "subfolder": "mp3quran_202",
+      "mp3quranId": 202,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/nasser-asfour/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_83",
+      "name": "Nasser Alqatami",
+      "arabicName": "ناصر القطامي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_83",
+      "mp3quranId": 83,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/nasser-qatami/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_222",
+      "name": "Nathier Almalki",
+      "arabicName": "نذير المالكي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_222",
+      "mp3quranId": 222,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/nadhir-maliki/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_85",
+      "name": "Neamah Al-Hassan",
+      "arabicName": "نعمة الحسان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_85",
+      "mp3quranId": 85,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/neama-hassan/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_213",
+      "name": "Omar Al Darweez",
+      "arabicName": "عمر الدريويز",
+      "style": "Murattal",
+      "subfolder": "mp3quran_213",
+      "mp3quranId": 213,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/omar-duraiwiz/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_219",
+      "name": "Peshawa Qadr Al-Kurdi",
+      "arabicName": "بيشه وا قادر الكردي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_219",
+      "mp3quranId": 219,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/peshawa-kurdi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_184",
+      "name": "Raad Al Kurdi",
+      "arabicName": "رعد محمد الكردي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_184",
+      "mp3quranId": 184,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/raad-kurdi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_191",
+      "name": "Rami Aldeais",
+      "arabicName": "رامي الدعيس",
+      "style": "Murattal",
+      "subfolder": "mp3quran_191",
+      "mp3quranId": 191,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/rami-duais/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_210",
+      "name": "Saad Almqren",
+      "arabicName": "سعد المقرن",
+      "style": "Murattal",
+      "subfolder": "mp3quran_210",
+      "mp3quranId": 210,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/saad-muqrin/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_38",
+      "name": "Saber Abdulhakm",
+      "arabicName": "صابر عبدالحكم",
+      "style": "Murattal",
+      "subfolder": "mp3quran_38",
+      "mp3quranId": 38,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/saber-abdulhakam/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_31",
+      "name": "Sahl Yassin",
+      "arabicName": "سهل ياسين",
+      "style": "Murattal",
+      "subfolder": "mp3quran_31",
+      "mp3quranId": 31,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/sahl-yassin/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_42",
+      "name": "Salah Albudair",
+      "arabicName": "صلاح البدير",
+      "style": "Murattal",
+      "subfolder": "mp3quran_42",
+      "mp3quranId": 42,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/salah-budair/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_43",
+      "name": "Salah Alhashim",
+      "arabicName": "صلاح الهاشم",
+      "style": "Murattal",
+      "subfolder": "mp3quran_43",
+      "mp3quranId": 43,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/salah-hashim/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_41",
+      "name": "Saleh Al-Habdan",
+      "arabicName": "صالح الهبدان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_41",
+      "mp3quranId": 41,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/saleh-habdan/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_257",
+      "name": "Saleh Alquraishi",
+      "arabicName": "صالح القريشي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_257",
+      "mp3quranId": 257,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/saleh-quraishi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_39",
+      "name": "Saleh Alsahood",
+      "arabicName": "صالح الصاهود",
+      "style": "Murattal",
+      "subfolder": "mp3quran_39",
+      "mp3quranId": 39,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/saleh-sahood/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_251",
+      "name": "Saleh Alshamrani",
+      "arabicName": "صالح الشمراني",
+      "style": "Murattal",
+      "subfolder": "mp3quran_251",
+      "mp3quranId": 251,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/saleh-shamrani/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_245",
+      "name": "Sayed Ahmad Hashemi",
+      "arabicName": "سيد أحمد هاشمي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_245",
+      "mp3quranId": 245,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/sayed-hashemi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_35",
+      "name": "Sayeed Ramadan",
+      "arabicName": "سيد رمضان",
+      "style": "Murattal",
+      "subfolder": "mp3quran_35",
+      "mp3quranId": 35,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/sayed-ramadan/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_37",
+      "name": "Shirazad Taher",
+      "arabicName": "شيرزاد عبدالرحمن طاهر",
+      "style": "Murattal",
+      "subfolder": "mp3quran_37",
+      "mp3quranId": 37,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/shirzad-taher/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_45",
+      "name": "Slaah Bukhatir",
+      "arabicName": "صلاح بو خاطر",
+      "style": "Murattal",
+      "subfolder": "mp3quran_45",
+      "mp3quranId": 45,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/salah-bukhatir/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_17",
+      "name": "Tawfeeq As-Sayegh",
+      "arabicName": "توفيق الصايغ",
+      "style": "Murattal",
+      "subfolder": "mp3quran_17",
+      "mp3quranId": 17,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/tawfeeq-sayegh/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_183",
+      "name": "Wadeea Al-Yamani",
+      "arabicName": "وديع اليمني",
+      "style": "Murattal",
+      "subfolder": "mp3quran_183",
+      "mp3quranId": 183,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/wadee-yamani/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_93",
+      "name": "Yahya Hawwa",
+      "arabicName": "يحيى حوا",
+      "style": "Murattal",
+      "subfolder": "mp3quran_93",
+      "mp3quranId": 93,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/yahya-hawwa/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_89",
+      "name": "Yasser Al-Dosari",
+      "arabicName": "ياسر الدوسري",
+      "style": "Murattal",
+      "subfolder": "mp3quran_89",
+      "mp3quranId": 89,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/yasser-dosari/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_90",
+      "name": "Yasser Al-Qurashi",
+      "arabicName": "ياسر القرشي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_90",
+      "mp3quranId": 90,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/yasser-qurashi/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_135",
+      "name": "Yasser Salamah",
+      "arabicName": "ياسر سلامة",
+      "style": "Murattal",
+      "subfolder": "mp3quran_135",
+      "mp3quranId": 135,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/yasser-salama/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_94",
+      "name": "Yousef Alshoaey",
+      "arabicName": "يوسف الشويعي",
+      "style": "Murattal",
+      "subfolder": "mp3quran_94",
+      "mp3quranId": 94,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/yousef-shoaey/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_161",
+      "name": "Yousef Bin Noah Ahmad",
+      "arabicName": "يوسف بن نوح أحمد",
+      "style": "Murattal",
+      "subfolder": "mp3quran_161",
+      "mp3quranId": 161,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/yousef-ahmad/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_293",
+      "name": "Yusuf ALaidroos",
+      "arabicName": "يوسف العيدروس",
+      "style": "Featured",
+      "subfolder": "mp3quran_293",
+      "mp3quranId": 293,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/yousef-aidarous/r1/{surah:03d}.mp3"
+    },
+    {
+      "id": "mp3quran_32",
+      "name": "Zaki Daghistani",
+      "arabicName": "زكي داغستاني",
+      "style": "Murattal",
+      "subfolder": "mp3quran_32",
+      "mp3quranId": 32,
+      "surahAudioUrl": "https://cdn.mp3quran.net/audio/zaki-daghistani/r1/{surah:03d}.mp3"
     }
   ],
   "translations": [
