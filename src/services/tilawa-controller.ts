@@ -10,6 +10,7 @@ import type {
 } from "@tilawa/core";
 import type { PreparedMicrophone } from "@tilawa/core/web";
 import type { PlatformAdapter } from "../platform/types";
+import type { RecitationStrictness } from "../data/types";
 import { claimMicSession } from "../platform/audio-session";
 import type { DeclaredPassage } from "./tasmi-logic";
 import { loadGzippedOrtWasm } from "./ort-wasm";
@@ -36,6 +37,8 @@ export interface TilawaController {
   ): Promise<void>;
   /** Checks the learner chose beyond the validated ones (TajweedFormer only), such as `qalqalah`. */
   setTajweedChecks?(checks: string[]): void;
+  /** Detail level for TajweedFormer feedback ("easy" | "normal" | "strict"). */
+  setStrictness?(strictness: RecitationStrictness): void;
   /** Synchronously unlocks AudioContext & requests mic inside a tap gesture (required on iOS Safari / PWA). */
   prepareMic?(memorization?: boolean): void;
   /** Releases an unused prepared microphone if startup was cancelled before listen(). */

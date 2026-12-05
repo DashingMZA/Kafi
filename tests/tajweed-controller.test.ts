@@ -5,6 +5,7 @@ import {
   createTajweedController,
   tajweedFormerAvailable,
 } from "../src/services/tajweed-controller";
+import { allowedClassesForStrictness } from "../src/services/tajweed-feedback";
 import type { TilawaController } from "../src/services/tilawa-controller";
 
 // A real take: the vectors' planted case of 112:1 (a vowel and a letter recited differently), with
@@ -164,5 +165,24 @@ describe("TajweedFormer engine", () => {
     const sw = createEngineSwitch(tilawa, null, () => true);
     await sw.startMemorization({ surah: 1, fromAyah: 1, toAyah: 7 }, () => {});
     expect(tilawa.calls).toEqual(["memo"]);
+  });
+
+  it("maps recitation strictness levels to calibrated feedback classes", () => {
+    const easy = allowedClassesForStrictness("easy");
+    expect(easy.has("heard_word")).toBe(true);
+    expect(easy.has("heard_letter")).toBe(true);
+    expect(easy.has("heard_vowel")).toBe(false);
+    expect(easy.has("heard_madd")).toBe(false);
+
+    const normal = allowedClassesForStrictness("normal");
+    expect(normal.has("heard_vowel")).toBe(true);
+    expect(normal.has("heard_length")).toBe(true);
+    expect(normal.has("heard_madd")).toBe(false);
+    expect(normal.has("heard_qalqalah")).toBe(false);
+
+    const strict = allowedClassesForStrictness("strict");
+    expect(strict.has("heard_madd")).toBe(true);
+    expect(strict.has("heard_qalqalah")).toBe(true);
+    expect(strict.has("heard_shadda")).toBe(true);
   });
 });

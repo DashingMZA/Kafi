@@ -110,6 +110,14 @@ export type LetterStyle = "1405" | "1441";
 
 export type TasmiEngine = "tilawa" | "tajweedformer";
 
+/**
+ * How detailed TajweedFormer's recitation feedback is:
+ * - "easy": core word & consonant letter differences only
+ * - "normal": adds vowels (harakat) and short/long vowel length
+ * - "strict": adds full tajweed checks (madd, qalqalah, shadda/gemination)
+ */
+export type RecitationStrictness = "easy" | "normal" | "strict";
+
 export interface AppSettings {
   language: AppLanguage;
   theme: ThemeMode;
@@ -131,6 +139,8 @@ export interface AppSettings {
   tilawahEngine: TasmiEngine;
   /** With TajweedFormer, read each Tilawah take with the engine once it ends and mark what was heard differently. */
   tilawahCheckTajweed: boolean;
+  /** Detail level for TajweedFormer feedback (easy / normal / strict). */
+  recitationStrictness: RecitationStrictness;
   /** TajweedFormer's qalqalah check, not validated yet: only where the learner turns it on. */
   qalqalahCheck: boolean;
   /** In talaqqi, listen to the learner's turn after each ayah and note what was heard. */

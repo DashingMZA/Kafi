@@ -354,6 +354,9 @@ export function App({
   useEffect(() => {
     tilawaController.setTajweedChecks?.(["qalqalah"]);
   }, [tilawaController]);
+  useEffect(() => {
+    tilawaController.setStrictness?.(userData.settings.recitationStrictness);
+  }, [tilawaController, userData.settings.recitationStrictness]);
   const [currentPage, setCurrentPage] = useState<number>(DEFAULT_USER_DATA.lastPage);
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window !== "undefined" ? window.innerWidth : 1280,
@@ -3792,6 +3795,12 @@ export function App({
             ? (engine) => persistUser(userStore.updateSettings({ tilawahEngine: engine }))
             : undefined
         }
+        strictness={userData.settings.recitationStrictness}
+        onChangeStrictness={
+          tajweedAvailable
+            ? (recitationStrictness) => persistUser(userStore.updateSettings({ recitationStrictness }))
+            : undefined
+        }
         onClose={() => setTilawahSheetOpen(false)}
         onCancelLoad={handleCancelModelLoad}
         onStart={(passage) => {
@@ -3830,6 +3839,12 @@ export function App({
         onChangeEngine={
           tajweedAvailable
             ? (engine) => persistUser(userStore.updateSettings({ tasmiEngine: engine }))
+            : undefined
+        }
+        strictness={userData.settings.recitationStrictness}
+        onChangeStrictness={
+          tajweedAvailable
+            ? (recitationStrictness) => persistUser(userStore.updateSettings({ recitationStrictness }))
             : undefined
         }
         onClose={() => closeChildModal(() => setTasmiSheetOpen(false))}

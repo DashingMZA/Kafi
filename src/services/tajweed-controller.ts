@@ -8,12 +8,69 @@ import type {
   TajweedSession,
 } from "@quran-lab/tajweedformer";
 import type { DeclaredPassage } from "./tasmi-logic";
+import type { RecitationStrictness } from "../data/types";
 import { claimMicSession } from "../platform/audio-session";
 import type { TilawaController } from "./tilawa-controller";
 import { buildExpected, createTajweedTracker, type AyahUnits, type TajweedTracker } from "./tajweed-tracker";
-import { ENGINE_HEADS } from "./quranlab-engine";
+import { ENGINE_HEADS, type EngineHead, type EngineHeads } from "./quranlab-engine";
 import { feedbackForTake } from "./tajweed-feedback";
 import { ayahTajweed } from "./quranlab-tajweed-table";
+
+/**
+ * Accumulates per-chunk head tensors while a TajweedSession is live so completed ayahs can be
+ * evaluated immediately with the calibrated Quran Lab engine (`feedbackForTake`) without waiting
+ * for the learner to stop the entire Tilawah / Tasmi' session.
+ */
+class ChunkHeadAccumulator {
+  private readonly chunks = new Map<string, Array<{ frames: number; classes: number; values: Float32Array }>>();
+
+  append(heads: EngineHeads | null | undefined): void {
+    if (!heads) return;
+    for (const name of ENGINE_HEADS) {
+      const h = heads.get(name);
+      if (!h || h.frames <= 0 || h.classes <= 0) continue;
+      let list = this.chunks.get(name);
+      if (!list) {
+        list = [];
+        this.chunks.set(name, list);
+      }
+      list.push({
+        frames: h.frames,
+        classes: h.classes,
+        values: Float32Array.from(h.values),
+      });
+    }
+  }
+
+  hasFrames(): boolean {
+    const lp = this.chunks.get("log_probs");
+    return Boolean(lp && lp.length > 0);
+  }
+
+  snapshot(): EngineHeads {
+    const merged = new Map<string, EngineHead>();
+    for (const [name, list] of this.chunks) {
+      if (list.length === 0) continue;
+      const classes = list[0].classes;
+      let totalFrames = 0;
+      for (const item of list) totalFrames += item.frames;
+      const values = new Float32Array(totalFrames * classes);
+      let offset = 0;
+      for (const item of list) {
+        values.set(item.values, offset);
+        offset += item.values.length;
+      }
+      merged.set(name, { frames: totalFrames, classes, values });
+    }
+    return {
+      get: (name: string) => merged.get(name) ?? null,
+    };
+  }
+
+  clear(): void {
+    this.chunks.clear();
+  }
+}
 
 /**
  * Tasmi' and Tilawah with Quran Lab's TajweedFormer instead of Tilawa: the same calls as the Tilawa
@@ -181,6 +238,14 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
   let judging = true;
   /** Checks the learner chose beyond `validated`. */
   let chosenChecks: string[] = [];
+  /** Detail level for TajweedFormer feedback ("easy" | "normal" | "strict"). */
+  let strictness: RecitationStrictness = "strict";
+  /** Rolling per-chunk head tensors for automatic per-ayah evaluation during live recitation. */
+  const headBuffer = new ChunkHeadAccumulator();
+  let lastSeenAyah: number | null = null;
+  let lastEvaluatedAyah: number | null = null;
+  const emittedMarkIds = new Set<string>();
+  let liveEvalChain: Promise<void> = Promise.resolve();
 
   async function ready(onProgress?: (p: LoadProgress) => void, signal?: AbortSignal): Promise<TajweedModel> {
     if (model) return model;
@@ -229,11 +294,64 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     return buildExpected(ayahs, m.tokens.wordBar, basmalah);
   }
 
-  function onChunk(chunk: TajweedChunk): void {
+  function queuePerAyahEvaluation(activeSession: TajweedSession, completedAyah: number, timeMs: number): void {
+    if (!judging || !headBuffer.hasFrames()) return;
+    if (lastEvaluatedAyah !== null && completedAyah <= lastEvaluatedAyah) return;
+    lastEvaluatedAyah = completedAyah;
+    const snapshot = headBuffer.snapshot();
+    const passage = passageOfSession;
+    const m = model;
+    const t = tracker;
+    const context = takeContext;
+    if (!passage || !m?.reference || !t) return;
+    const basmalah = t.reached().basmalah;
+    const currentStrictness = strictness;
+    const currentOptIn = [...chosenChecks];
+
+    liveEvalChain = liveEvalChain
+      .then(async () => {
+        if (session !== activeSession || !judging) return;
+        const fb = await feedbackForTake({
+          heads: snapshot,
+          calibration: m.calibration ? (m.calibration.json as Record<string, unknown>) : null,
+          context: context ?? m.defaultContext,
+          reference: m.reference!,
+          wordBar: m.tokens.wordBar,
+          passage,
+          reached: {
+            frontier: { surah: passage.surah, ayah: completedAyah, word: 9999 },
+            basmalah,
+          },
+          timeMs,
+          table: ayahTajweed,
+          optIn: currentOptIn,
+          strictness: currentStrictness,
+        }).catch(() => ({ marks: [] as CheckerEvent[], rules: [] as string[], ayahs: 0 }));
+        if (session !== activeSession) return;
+        for (const mark of fb.marks) {
+          if (mark.location && mark.location.ayah > completedAyah) continue;
+          if (emittedMarkIds.has(mark.id)) continue;
+          emittedMarkIds.add(mark.id);
+          emit?.(mark);
+        }
+      })
+      .catch(() => {});
+  }
+
+  function onChunk(activeSession: TajweedSession, chunk: TajweedChunk): void {
     if (!tracker) return;
+    if (judging && chunk.heads) {
+      headBuffer.append(chunk.heads);
+    }
     lastTokens = chunk.decoded.tokens.map((t) => ({ id: t.id, lastMs: t.lastMs }));
     const position = tracker.update(lastTokens, chunk.decoded.settled, chunk.endMs);
     if (position) emit?.(position);
+
+    const curAyah = tracker.reached().frontier?.ayah ?? null;
+    if (judging && curAyah !== null && lastSeenAyah !== null && curAyah > lastSeenAyah) {
+      queuePerAyahEvaluation(activeSession, curAyah - 1, chunk.endMs);
+    }
+    if (curAyah !== null) lastSeenAyah = curAyah;
   }
 
   async function stop(): Promise<CheckerEvent[]> {
@@ -264,8 +382,13 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
         timeMs: endMs,
         table: ayahTajweed,
         optIn: chosenChecks,
+        strictness,
       }).catch(() => ({ marks: [] as CheckerEvent[], rules: [] as string[], ayahs: 0 }));
-      for (const mark of fb.marks) emit?.(mark);
+      for (const mark of fb.marks) {
+        if (emittedMarkIds.has(mark.id)) continue;
+        emittedMarkIds.add(mark.id);
+        emit?.(mark);
+      }
       try {
         sess.reportRecited(passage.surah, passage.fromAyah, passage.toAyah, {
           outcome:
@@ -282,6 +405,10 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
       passageOfSession = null;
       takeContext = null;
       lastTokens = [];
+      headBuffer.clear();
+      lastSeenAyah = null;
+      lastEvaluatedAyah = null;
+      emittedMarkIds.clear();
     }
   }
 
@@ -306,6 +433,10 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
 
     setTajweedChecks(checks) {
       chosenChecks = [...checks];
+    },
+
+    setStrictness(level) {
+      strictness = level;
     },
 
     model: {
@@ -377,11 +508,16 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
       passageOfSession = null;
       throw translateError(err);
     }
+    headBuffer.clear();
+    lastSeenAyah = null;
+    lastEvaluatedAyah = null;
+    emittedMarkIds.clear();
+    liveEvalChain = Promise.resolve();
     const current = session;
     reading = (async () => {
       for await (const chunk of current.chunks) {
         if (session !== current) break;
-        onChunk(chunk);
+        onChunk(current, chunk);
       }
     })().catch(() => {});
   }
@@ -429,6 +565,9 @@ export function createEngineSwitch(
     },
     setTajweedChecks(checks) {
       tajweed?.setTajweedChecks?.(checks);
+    },
+    setStrictness(level) {
+      tajweed?.setStrictness?.(level);
     },
     prepareMic(memorization) {
       if (memorization === undefined) {

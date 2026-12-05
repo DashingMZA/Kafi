@@ -1,4 +1,5 @@
 import type { CheckerEvent, WordRef } from "@tilawa/core";
+import type { RecitationStrictness } from "../data/types";
 import { runEngine, type EngineHeads, type EngineResult, type LengtheningEntry } from "./quranlab-engine";
 import type { AyahTajweed } from "./quranlab-tajweed-table";
 import type { Reached } from "./tajweed-tracker";
@@ -37,6 +38,24 @@ const SITE_CLASS: Record<string, HeardClass> = {
   cons_del: "heard_letter",
 };
 
+const STRICTNESS_CLASSES: Record<RecitationStrictness, ReadonlySet<HeardClass>> = {
+  easy: new Set<HeardClass>(["heard_word", "heard_letter"]),
+  normal: new Set<HeardClass>(["heard_word", "heard_letter", "heard_vowel", "heard_length"]),
+  strict: new Set<HeardClass>([
+    "heard_word",
+    "heard_letter",
+    "heard_vowel",
+    "heard_length",
+    "heard_madd",
+    "heard_qalqalah",
+    "heard_shadda",
+  ]),
+};
+
+export function allowedClassesForStrictness(strictness: RecitationStrictness = "strict"): ReadonlySet<HeardClass> {
+  return STRICTNESS_CLASSES[strictness] ?? STRICTNESS_CLASSES.strict;
+}
+
 export const FEEDBACK_SET = "strict";
 
 /** Token ids of the model's vocabulary (engine.md, "The steps"). */
@@ -61,6 +80,8 @@ export interface TakeFeedbackInput {
   table?: (surah: number, ayah: number) => Promise<AyahTajweed | null>;
   /** Checks the learner chose beyond `validated` (shown as not validated yet). */
   optIn?: string[];
+  /** How detailed the reported marks should be (default "strict"). */
+  strictness?: RecitationStrictness;
 }
 
 /** What a mark carries beyond its place: what was heard, what the ayah has, and the rule's id. */
@@ -192,10 +213,12 @@ export function marksFrom(
   table: PathTable = { lengthening: [], geminate: [], qalqalah: [] },
   optIn: string[] = [],
   status: (check: string) => unknown = () => "validated",
+  strictness: RecitationStrictness = "strict",
 ): TakeFeedback {
+  const allowed = allowedClassesForStrictness(strictness);
   const byWord = new Map<number, Candidate & { site: boolean }>();
   const consider = (word: number, ref: WordRef | null, cls: HeardClass, fused: number, rule: string, site: boolean) => {
-    if (!ref) return;
+    if (!ref || !allowed.has(cls)) return;
     const have = byWord.get(word);
     // A site's mark says more than the word readout; between two of a kind, the stronger.
     const better = !have || (site && !have.site) || (site === have.site && fused > have.fused);
@@ -216,6 +239,7 @@ export function marksFrom(
   const tajweed = new Map<string, Candidate>();
   const unverified = (check: string) => (status(check) !== "validated" && optIn.includes(check)) || undefined;
   const add = (i: number, cls: HeardClass, rule: string, detail: MarkDetail) => {
+    if (!allowed.has(cls)) return;
     const ref = refOfPath[i] ?? null;
     const word = result.path_word[i];
     if (!ref || word === undefined) return;
@@ -302,6 +326,14 @@ export async function feedbackForTake(input: TakeFeedbackInput): Promise<TakeFee
     optIn,
   });
   const refOfPath = path.refs.filter((_, k) => path.units[k] !== input.wordBar);
-  const fb = marksFrom(result, refOfPath, input.timeMs, path.table, optIn, statusOf(input.calibration, input.context));
+  const fb = marksFrom(
+    result,
+    refOfPath,
+    input.timeMs,
+    path.table,
+    optIn,
+    statusOf(input.calibration, input.context),
+    input.strictness ?? "strict",
+  );
   return { ...fb, ayahs: path.ayahs };
 }

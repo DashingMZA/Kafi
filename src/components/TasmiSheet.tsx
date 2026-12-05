@@ -8,6 +8,7 @@ import type {
   HifzBlurLevel,
   MurajaahCard,
   PageEntry,
+  RecitationStrictness,
   ReciterInfo,
   SurahInfo,
   TasmiEngine,
@@ -44,6 +45,8 @@ export interface TasmiSheetProps {
   /** The engine that checks a declared passage; the choice shows only when both are offered. */
   engine?: TasmiEngine;
   onChangeEngine?: (engine: TasmiEngine) => void;
+  strictness?: RecitationStrictness;
+  onChangeStrictness?: (level: RecitationStrictness) => void;
   onClose: () => void;
   onCancelLoad: () => void;
   /** Close the sheet and start Tilawah, the follow-along reading mode. */
@@ -108,6 +111,8 @@ export function TasmiSheet({
   onChangeHifzBlurLevel,
   engine = "tilawa",
   onChangeEngine,
+  strictness = "strict",
+  onChangeStrictness,
   onClose,
   onCancelLoad,
   onStartTilawah,
@@ -869,6 +874,33 @@ export function TasmiSheet({
                     aria-checked={engine === value}
                     className={`app-menu__seg ${engine === value ? "app-menu__seg--active" : ""}`}
                     onClick={() => onChangeEngine(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {engine === "tajweedformer" && onChangeStrictness && (
+            <div className="tasmi-sheet__inline">
+              <span className="tasmi-sheet__label">{tr("Ketelitian", "Strictness")}</span>
+              <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Ketelitian koreksi", "Correction strictness")}>
+                {(
+                  [
+                    ["easy", tr("Ringan", "Easy")],
+                    ["normal", tr("Normal", "Normal")],
+                    ["strict", tr("Ketat", "Strict")],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    disabled={isBusy}
+                    aria-checked={strictness === value}
+                    className={`app-menu__seg ${strictness === value ? "app-menu__seg--active" : ""}`}
+                    onClick={() => onChangeStrictness(value)}
                   >
                     {label}
                   </button>

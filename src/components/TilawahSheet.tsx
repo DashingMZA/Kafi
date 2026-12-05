@@ -3,7 +3,14 @@ import type { LoadProgress } from "@tilawa/core";
 import { GlassSelect } from "./GlassSelect";
 import { NumberField } from "./NumberField";
 import { useI18n } from "../i18n";
-import type { AyahKey, PageEntry, SurahInfo, TasmiEngine, TilawahSessionRecord } from "../data/types";
+import type {
+  AyahKey,
+  PageEntry,
+  RecitationStrictness,
+  SurahInfo,
+  TasmiEngine,
+  TilawahSessionRecord,
+} from "../data/types";
 import { buildPageTasmiCandidates, type DeclaredPassage } from "../services/tasmi-logic";
 
 export interface TilawahSheetProps {
@@ -20,6 +27,8 @@ export interface TilawahSheetProps {
   /** The engine that follows Tilawah; the choice shows only when both are offered. */
   engine?: TasmiEngine;
   onChangeEngine?: (engine: TasmiEngine) => void;
+  strictness?: RecitationStrictness;
+  onChangeStrictness?: (level: RecitationStrictness) => void;
   onClose: () => void;
   onCancelLoad: () => void;
   /** Start reading from this ayah onward, to the end of its surah. */
@@ -56,6 +65,8 @@ export function TilawahSheet({
   error,
   engine = "tilawa",
   onChangeEngine,
+  strictness = "strict",
+  onChangeStrictness,
   onClose,
   onCancelLoad,
   onStart,
@@ -258,12 +269,48 @@ export function TilawahSheet({
               </div>
             </div>
           )}
+          {engine === "tajweedformer" && onChangeStrictness && (
+            <div className="tasmi-sheet__inline">
+              <span className="tasmi-sheet__label">{tr("Ketelitian", "Strictness")}</span>
+              <div className="app-menu__segmented" role="radiogroup" aria-label={tr("Ketelitian koreksi", "Correction strictness")}>
+                {(
+                  [
+                    ["easy", tr("Ringan", "Easy")],
+                    ["normal", tr("Normal", "Normal")],
+                    ["strict", tr("Ketat", "Strict")],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    disabled={isBusy}
+                    aria-checked={strictness === value}
+                    className={`app-menu__seg ${strictness === value ? "app-menu__seg--active" : ""}`}
+                    onClick={() => onChangeStrictness(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <p className="tasmi-sheet__disclaimer">
             {engine === "tajweedformer"
-              ? tr(
-                  "Otomatis cek tajwid, mad, qalqalah, & makhraj.",
-                  "Auto-checks tajweed, madd, qalqalah, & letters.",
-                )
+              ? strictness === "easy"
+                ? tr(
+                    "Cek per-ayat otomatis: fokus kata & huruf inti.",
+                    "Auto per-ayah check: core words & letters.",
+                  )
+                : strictness === "normal"
+                  ? tr(
+                      "Cek per-ayat otomatis: kata, huruf, harakat, & panjang-pendek.",
+                      "Auto per-ayah check: words, letters, vowels, & vowel length.",
+                    )
+                  : tr(
+                      "Cek per-ayat otomatis: lengkap + mad, qalqalah, & tasydid.",
+                      "Auto per-ayah check: full + madd, qalqalah, & shadda.",
+                    )
               : tr(
                   "Mengikuti bacaan dari ayat mana saja tanpa penilaian.",
                   "Follows your reading from any ayah without checks.",

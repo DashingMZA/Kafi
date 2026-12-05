@@ -58,6 +58,7 @@ export const DEFAULT_USER_DATA: UserData = {
     tasmiEngine: "tilawa",
     tilawahEngine: "tilawa",
     tilawahCheckTajweed: false,
+    recitationStrictness: "strict",
     qalqalahCheck: false,
     talaqqiCheck: true,
     tajweed: false,
@@ -152,6 +153,12 @@ export function normalizeUserData(raw: unknown): UserData {
     tilawahEngine: rawSettings.tilawahEngine === "tajweedformer" ? "tajweedformer" : "tilawa",
     tilawahCheckTajweed:
       typeof rawSettings.tilawahCheckTajweed === "boolean" ? rawSettings.tilawahCheckTajweed : defaults.tilawahCheckTajweed,
+    recitationStrictness:
+      rawSettings.recitationStrictness === "easy" ||
+      rawSettings.recitationStrictness === "normal" ||
+      rawSettings.recitationStrictness === "strict"
+        ? rawSettings.recitationStrictness
+        : defaults.recitationStrictness,
     qalqalahCheck: typeof rawSettings.qalqalahCheck === "boolean" ? rawSettings.qalqalahCheck : defaults.qalqalahCheck,
     talaqqiCheck: typeof rawSettings.talaqqiCheck === "boolean" ? rawSettings.talaqqiCheck : defaults.talaqqiCheck,
     tajweed: typeof rawSettings.tajweed === "boolean" ? rawSettings.tajweed : defaults.tajweed,
