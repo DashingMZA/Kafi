@@ -8,6 +8,7 @@ export interface TilawahHistoryModalProps {
   onClose: () => void;
   /** Close and open the mushaf at this ayah. */
   onContinue: (ayah: AyahKey) => void;
+  onOpenMistakes?: (rec: TilawahSessionRecord) => void;
   onDelete: (id: string) => void;
   onStartTilawah: () => void;
 }
@@ -31,6 +32,7 @@ export function TilawahHistoryModal({
   surahs,
   onClose,
   onContinue,
+  onOpenMistakes,
   onDelete,
   onStartTilawah,
 }: TilawahHistoryModalProps) {
@@ -157,6 +159,18 @@ export function TilawahHistoryModal({
                             {" · "}
                             {tr(`${minutes(rec.durationSec)} mnt`, `${minutes(rec.durationSec)} min`)}
                           </span>
+                          {rec.mistakes && rec.mistakes.length > 0 && onOpenMistakes && (
+                            <button
+                              type="button"
+                              className="tilawah-history__mistakes-btn"
+                              onClick={() => onOpenMistakes(rec)}
+                            >
+                              {tr(
+                                `Kesalahan ${rec.mistakes.length}`,
+                                `Mistakes ${rec.mistakes.length}`,
+                              )}
+                            </button>
+                          )}
                         </div>
                         <button
                           type="button"

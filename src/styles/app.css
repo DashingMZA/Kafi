@@ -9896,3 +9896,202 @@ textarea:focus-visible {
     font-size: 16px !important;
   }
 }
+
+
+/* Al-Ketab-style Mistakes Modal (post-Tilawah & Tilawah history) */
+.mistakes-sheet {
+  width: min(520px, calc(100vw - 24px));
+  max-height: min(84dvh, 720px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.mistakes-sheet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 18px 8px;
+}
+
+.mistakes-sheet__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.mistakes-sheet__meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 18px 12px;
+}
+
+.mistakes-sheet__range {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.mistakes-sheet__count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+[data-theme="light"] .mistakes-sheet__count-pill,
+[data-theme="sepia"] .mistakes-sheet__count-pill {
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
+.mistakes-sheet__list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mistakes-card {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--bg-elevated, rgba(255, 255, 255, 0.04));
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.mistakes-card:hover {
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.mistakes-card__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.mistakes-card__ayah {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mistakes-card__reason {
+  color: var(--text-secondary);
+}
+
+.mistakes-card__arabic {
+  font-family: var(--font-arabic);
+  font-size: 24px;
+  line-height: 1.9;
+  text-align: right;
+  color: var(--text-primary);
+  word-spacing: 2px;
+}
+
+.mistakes-card__word--err {
+  color: #ef4444;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .mistakes-card__word--err,
+[data-theme="black"] .mistakes-card__word--err {
+  color: #f87171;
+}
+
+.mistakes-card__end-mark {
+  font-size: 18px;
+  opacity: 0.72;
+  margin-inline-start: 4px;
+}
+
+.mistakes-card__ellipsis {
+  opacity: 0.45;
+}
+
+.mistakes-card__compare {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px;
+}
+
+.mistakes-card__compare-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mistakes-card__compare-label {
+  min-width: 78px;
+  color: var(--text-muted);
+}
+
+.mistakes-card__compare-expected {
+  color: #10b981;
+  font-weight: 600;
+}
+
+.mistakes-card__compare-recited {
+  color: #f87171;
+  font-weight: 600;
+}
+
+.mistakes-sheet__footer {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 18px calc(14px + var(--safe-bottom));
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.mistakes-sheet__info-icon {
+  flex-shrink: 0;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.tilawah-history__mistakes-btn {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+[data-theme="light"] .tilawah-history__mistakes-btn,
+[data-theme="sepia"] .tilawah-history__mistakes-btn {
+  color: #b91c1c;
+}

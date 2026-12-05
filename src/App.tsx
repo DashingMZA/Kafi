@@ -101,6 +101,7 @@ import { getDueMurajaahCards, murajaahCardId, scheduleAdvancedBySession } from "
 import { AudioDownloadsPanel, type DownloadsTab } from "./components/AudioDownloadsPanel";
 import { TasmiLauncher } from "./components/TasmiLauncher";
 import { TilawahHistoryModal } from "./components/TilawahHistoryModal";
+import { MistakesModal } from "./components/MistakesModal";
 import { useFocusFullscreen } from "./state/useFocusFullscreen";
 import { useSystemBars } from "./state/useSystemBars";
 import { useFrozenReader } from "./state/useFrozenReader";
@@ -383,6 +384,11 @@ export function App({
   const [tajweedGuideOpen, setTajweedGuideOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [tilawahHistoryOpen, setTilawahHistoryOpen] = useState(false);
+  const [tilawahMistakesModal, setTilawahMistakesModal] = useState<{
+    firstAyah: AyahKey;
+    lastAyah: AyahKey;
+    mistakes: TasmiMistakeRecord[];
+  } | null>(null);
   const [topMenuOpen, setTopMenuOpen] = useState(false);
   const [dockPopupOpen, setDockPopupOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -1132,14 +1138,24 @@ export function App({
     [glyphAyahs, rightPage, leftPage],
   );
 
-  // With read-along on, the recited glyphs carry the highlight, so the whole ayah is not tinted.
   // Free recitation always reads along; declared Tasmi' follows the ribbon toggle.
   const readAlongOn = tasmiState?.mode === "free" || userData.settings.tasmiReadAlong;
-  const tasmiAyahHighlight = tasmiActive && !readAlongOn ? (tasmiState?.activeAyah ?? null) : null;
+  const tasmiLiveAyah: AyahKey | null =
+    tasmiActive && tasmiState?.activeWord
+      ? `${tasmiState.activeWord.surah}:${tasmiState.activeWord.ayah}`
+      : tasmiActive
+        ? (tasmiState?.activeAyah ?? null)
+        : null;
+  const tasmiLiveWordRange = useMemo<[number, number] | null>(() => {
+    if (!tasmiActive || !readAlongOn || !tasmiState?.activeWord) return null;
+    const w = Math.max(0, tasmiState.activeWord.word - 1);
+    return [w, w + 1];
+  }, [tasmiActive, readAlongOn, tasmiState?.activeWord?.surah, tasmiState?.activeWord?.ayah, tasmiState?.activeWord?.word]);
+  const effectivePlayingWordRange = tasmiActive ? tasmiLiveWordRange : playingWordRange;
   const effectivePlayingAyah =
     playingAyah ??
     (tasmiActive
-      ? (tasmiAyahHighlight ?? kuttabRibbon?.ayah ?? errorDrill?.ayah ?? randomPrompt?.ayah ?? null)
+      ? (tasmiLiveAyah ?? kuttabRibbon?.ayah ?? errorDrill?.ayah ?? randomPrompt?.ayah ?? null)
       : // Only while it sounds: a paused ayah's tint would read as a second, stray highlight.
         audioState.isPlaying || audioState.isLoading || audioState.isTalaqqiPause
         ? audioState.currentAyah
@@ -2257,32 +2273,39 @@ export function App({
       setSummaryModal({ open: true, tab: "progress", summaryOnly: true, record });
     } else if (finalState) {
       const span = recitedAyahSpan(finalState);
-      if (span) {
+      const mistakes = finalState.confirmedMistakes;
+      const firstAyah: AyahKey | null =
+        span?.first ??
+        (mistakes.length > 0 ? `${mistakes[0].surah}:${mistakes[0].ayah}` : null);
+      const lastAyah: AyahKey | null =
+        span?.last ??
+        (mistakes.length > 0
+          ? `${mistakes[mistakes.length - 1].surah}:${mistakes[mistakes.length - 1].ayah}`
+          : null);
+      if (firstAyah && lastAyah) {
         const record: TilawahSessionRecord = {
           id: `tilawah-${Date.now()}`,
           startedAt: new Date(tasmiStartedAtRef.current || Date.now()).toISOString(),
           durationSec,
-          recitedAyahs: span.count,
-          firstAyah: span.first,
-          lastAyah: span.last,
-          ...(finalState.confirmedMistakes.length > 0 ? { mistakes: finalState.confirmedMistakes } : {}),
+          recitedAyahs: span?.count ?? 1,
+          firstAyah,
+          lastAyah,
+          ...(mistakes.length > 0 ? { mistakes } : {}),
         };
         persistUser(userStore.addTilawahHistory(record));
       }
-      const ayahs = span?.count ?? 0;
-      const marks = finalState.confirmedMistakes.length;
-      const marked =
-        marks > 0
-          ? trApp(
-              ` · ${marks} kata ditandai — ketuk kata merah untuk lihat catatan`,
-              ` · ${marks} ${marks === 1 ? "word" : "words"} marked — tap a red word to view notes`,
-            )
-          : "";
-      showToast(
-        (ayahs > 0
-          ? trApp(`Tilawah selesai · ${ayahs} ayat`, `Tilawah finished · ${ayahs} ${ayahs === 1 ? "ayah" : "ayahs"}`)
-          : trApp("Tilawah selesai", "Tilawah finished")) + marked,
-      );
+      if (mistakes.length > 0 && firstAyah && lastAyah) {
+        void ensureWordLookup();
+        clearModalReturn();
+        setTilawahMistakesModal({ firstAyah, lastAyah, mistakes });
+      } else {
+        const ayahs = span?.count ?? 0;
+        showToast(
+          ayahs > 0
+            ? trApp(`Tilawah selesai · ${ayahs} ayat`, `Tilawah finished · ${ayahs} ${ayahs === 1 ? "ayah" : "ayahs"}`)
+            : trApp("Tilawah selesai", "Tilawah finished"),
+        );
+      }
     }
   }, [stopPromptAudio, errorDrill, kuttabSession, tilawaController, userStore, persistUser, showToast, trApp, clearModalReturn]);
 
@@ -3420,7 +3443,7 @@ export function App({
           selectedAyah={selected?.ayah ?? null}
           locatedAyah={locatedAyah}
           playingAyah={effectivePlayingAyah}
-          playingWordRange={tasmiActive ? null : playingWordRange}
+          playingWordRange={effectivePlayingWordRange}
           highlights={userData.highlights}
           bookmarks={bookmarkSet}
           blurSet={blurSet}
@@ -3452,7 +3475,7 @@ export function App({
           selectedAyah={selected?.ayah ?? null}
           locatedAyah={locatedAyah}
           playingAyah={effectivePlayingAyah}
-          playingWordRange={tasmiActive ? null : playingWordRange}
+          playingWordRange={effectivePlayingWordRange}
           highlights={userData.highlights}
           bookmarks={bookmarkSet}
           blurSet={blurSet}
@@ -3488,7 +3511,7 @@ export function App({
           selectedAyah={selected?.ayah ?? null}
           locatedAyah={locatedAyah}
           playingAyah={effectivePlayingAyah}
-          playingWordRange={tasmiActive ? null : playingWordRange}
+          playingWordRange={effectivePlayingWordRange}
           highlights={userData.highlights}
           bookmarks={bookmarkSet}
           blurSet={blurSet}
@@ -3934,6 +3957,17 @@ export function App({
         }}
       />
 
+      <MistakesModal
+        open={tilawahMistakesModal !== null}
+        firstAyah={tilawahMistakesModal?.firstAyah ?? activeAyah}
+        lastAyah={tilawahMistakesModal?.lastAyah ?? activeAyah}
+        mistakes={tilawahMistakesModal?.mistakes ?? []}
+        surahs={localizedSurahs}
+        getAyahWords={wordLookup}
+        onClose={() => setTilawahMistakesModal(null)}
+        onJumpToAyah={handleJumpToAyah}
+      />
+
       {tajweedGuideOpen && (
         <TajweedGuide onClose={() => closeChildModal(() => setTajweedGuideOpen(false))} />
       )}
@@ -3947,6 +3981,16 @@ export function App({
             clearModalReturn();
             setTilawahHistoryOpen(false);
             handleJumpToAyah(ayah);
+          }}
+          onOpenMistakes={(rec) => {
+            if (!rec.mistakes || rec.mistakes.length === 0) return;
+            void ensureWordLookup();
+            setTilawahHistoryOpen(false);
+            setTilawahMistakesModal({
+              firstAyah: rec.firstAyah,
+              lastAyah: rec.lastAyah,
+              mistakes: rec.mistakes,
+            });
           }}
           onDelete={(id) => persistUser(userStore.deleteTilawahHistory(id))}
           onStartTilawah={() => {
