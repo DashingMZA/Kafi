@@ -482,10 +482,10 @@ describe("audio-controller", () => {
     });
 
     const p = ctrl.playAyah(1, 1);
-    // Synchronously unlocked before fetch resolves, muted, without standby being killed by guardDeck.
+    // Synchronously unlocked before fetch resolves, unmuted (silent WAV), without standby being killed by guardDeck.
     expect(events).toEqual([
-      "play:data:audio/wav;base64,UNLOCK:muted=true",
-      "play:data:audio/wav;base64,UNLOCK:muted=true",
+      "play:data:audio/wav;base64,UNLOCK:muted=false",
+      "play:data:audio/wav;base64,UNLOCK:muted=false",
     ]);
 
     resolveFetch({ url: "blob:1:1", fromCache: false });

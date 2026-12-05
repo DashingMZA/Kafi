@@ -266,7 +266,10 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       if (deck === standby && standbyReady) continue;
       unlocked.add(deck);
       unlocking.add(deck);
-      deck.muted = true;
+      // Do NOT set `deck.muted = true`: iOS Standalone PWA allows muted play() without a user
+      // gesture, so a muted play() does NOT unlock subsequent unmuted audio playback.
+      // `unlockSrc` is already digital silence (all PCM samples = 128).
+      deck.muted = false;
       deck.src = src;
       const p = deck.play();
       if (p && typeof p.then === "function") {
@@ -275,13 +278,11 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
             unlocking.delete(deck);
             if (deck.src === src) {
               deck.pause();
-              deck.muted = false;
             }
           },
           () => {
             unlocking.delete(deck);
             if (deck.src === src) {
-              deck.muted = false;
               // Unlock itself failed or was aborted before real audio replaced it: retry on next tap.
               unlocked.delete(deck);
             }
@@ -289,7 +290,6 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
         );
       } else {
         unlocking.delete(deck);
-        deck.muted = false;
       }
     }
   }
@@ -1046,12 +1046,6 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
               }
             };
             deck.src = fatihah.url;
-            deck.load?.();
-            try {
-              if (typeof deck.currentTime === "number") deck.currentTime = bStartSec;
-            } catch {
-              // Will seek on metadata.
-            }
             gapless = {
               reciterId,
               surah: 1,
@@ -1127,18 +1121,26 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
               // Not seekable yet; onplaying will retry.
             }
           };
+          // Do not call `deck.load()` or seek before metadata (`readyState === 0`) on a freshly
+          // assigned `src`: on iOS WebKit PWA, `load()` + premature seek can stall `play()`.
           deck.src = payload.url;
-          deck.load?.();
+          const readyState = (deck as { readyState?: number }).readyState;
+          if (typeof deck.currentTime === "number" && (readyState === undefined || readyState >= 1)) {
+            try {
+              deck.currentTime = startSec;
+            } catch {
+              // Will seek in onloadedmetadata / onplaying once metadata arrives.
+            }
+          }
         } else {
           deck.onloadedmetadata = null;
-        }
-
-        try {
-          if (typeof deck.currentTime === "number") {
-            deck.currentTime = startSec;
+          try {
+            if (typeof deck.currentTime === "number") {
+              deck.currentTime = startSec;
+            }
+          } catch {
+            // Will seek in onplaying.
           }
-        } catch {
-          // Will seek in onloadedmetadata / onplaying once metadata arrives.
         }
 
         gapless = {
@@ -1237,7 +1239,6 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       deck.muted = false;
       deck.onloadedmetadata = () => skipLeadIn(deck);
       audio.src = url;
-      audio.load?.();
       audio.playbackRate = state.speed;
       skipLeadIn(audio);
       bindEnd(audio, () => {
