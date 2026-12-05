@@ -1,7 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { CanvasRenderer, T, type QvpPage, type QvpView } from "@quran.ws/engine";
+import catalogJson from "../data/catalog.json";
+import {
+  PAGE_FRAME_HEIGHT,
+  PAGE_FRAME_INK_PATHS,
+  PAGE_FRAME_SCALE,
+  PAGE_FRAME_WIDTH,
+  SURAH_HEADER_HEIGHT,
+  SURAH_HEADER_INK_PATHS,
+  SURAH_HEADER_SCALE,
+  SURAH_HEADER_SLOT_PATHS,
+  SURAH_HEADER_WIDTH,
+} from "../data/quran-assets-ornaments";
 import type {
   AyahKey,
+  Catalog,
   HifzBlurLevel,
   HighlightColor,
   MistakeBadge,
@@ -9,6 +22,35 @@ import type {
 } from "../data/types";
 import type { QvpMushafLoader } from "../services/qvp-mushaf";
 import type { SelectedWord } from "../services/word-translations";
+
+const SURAH_BY_NUMBER = new Map(
+  (catalogJson as unknown as Catalog).surahs.map((s) => [s.number, s]),
+);
+const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
+function toArabicDigits(n: number): string {
+  return String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)]);
+}
+
+let cachedHeaderSlotPaths: Path2D[] | null = null;
+let cachedHeaderInkPaths: Path2D[] | null = null;
+let cachedFrameInkPaths: Path2D[] | null = null;
+
+function getHeaderPaths(): { slot: Path2D[]; ink: Path2D[] } {
+  if (!cachedHeaderSlotPaths) {
+    cachedHeaderSlotPaths = SURAH_HEADER_SLOT_PATHS.map((d) => new Path2D(d));
+  }
+  if (!cachedHeaderInkPaths) {
+    cachedHeaderInkPaths = SURAH_HEADER_INK_PATHS.map((d) => new Path2D(d));
+  }
+  return { slot: cachedHeaderSlotPaths, ink: cachedHeaderInkPaths };
+}
+
+function getFramePaths(): Path2D[] {
+  if (!cachedFrameInkPaths) {
+    cachedFrameInkPaths = PAGE_FRAME_INK_PATHS.map((d) => new Path2D(d));
+  }
+  return cachedFrameInkPaths;
+}
 
 const HIGHLIGHT_BANDS: Record<HighlightColor, { light: string; dark: string }> = {
   amber: { light: "rgba(245, 158, 11, 0.22)", dark: "rgba(251, 191, 36, 0.22)" },
@@ -26,12 +68,40 @@ const THEME_INK: Record<ThemeMode, string> = {
 
 const THEME_HEADER: Record<
   ThemeMode,
-  { fill: string; stroke: string; accent: string }
+  { bg: string; slot: string; gold: string; pillBg: string; pillText: string; frame: string }
 > = {
-  light: { fill: "rgba(21, 112, 93, 0.08)", stroke: "rgba(184, 146, 72, 0.65)", accent: "#15705d" },
-  sepia: { fill: "rgba(140, 102, 46, 0.11)", stroke: "rgba(166, 124, 58, 0.7)", accent: "#7c5626" },
-  dark: { fill: "rgba(52, 211, 153, 0.10)", stroke: "rgba(214, 173, 100, 0.55)", accent: "#6ee7b7" },
-  black: { fill: "rgba(52, 211, 153, 0.10)", stroke: "rgba(214, 173, 100, 0.50)", accent: "#6ee7b7" },
+  light: {
+    bg: "rgba(15, 118, 110, 0.13)",
+    slot: "rgba(15, 118, 110, 0.08)",
+    gold: "#b8861e",
+    pillBg: "rgba(255, 252, 244, 0.88)",
+    pillText: "#0f5949",
+    frame: "rgba(15, 118, 110, 0.34)",
+  },
+  sepia: {
+    bg: "rgba(15, 118, 110, 0.14)",
+    slot: "rgba(15, 118, 110, 0.09)",
+    gold: "#a67518",
+    pillBg: "rgba(250, 243, 228, 0.9)",
+    pillText: "#0f5949",
+    frame: "rgba(166, 117, 24, 0.38)",
+  },
+  dark: {
+    bg: "rgba(13, 86, 74, 0.42)",
+    slot: "rgba(15, 42, 37, 0.78)",
+    gold: "#e5b94c",
+    pillBg: "rgba(11, 30, 26, 0.88)",
+    pillText: "#f3d47d",
+    frame: "rgba(229, 185, 76, 0.28)",
+  },
+  black: {
+    bg: "rgba(13, 86, 74, 0.38)",
+    slot: "rgba(8, 22, 19, 0.85)",
+    gold: "#e5b94c",
+    pillBg: "rgba(6, 18, 15, 0.92)",
+    pillText: "#f3d47d",
+    frame: "rgba(229, 185, 76, 0.25)",
+  },
 };
 
 export interface QvpPageCanvasProps {
@@ -53,6 +123,35 @@ export interface QvpPageCanvasProps {
   onError?: () => void;
 }
 
+function paintWebPageFrame(
+  ctx: CanvasRenderingContext2D,
+  widthPx: number,
+  heightPx: number,
+  dpr: number,
+  theme: ThemeMode,
+): void {
+  const palette = THEME_HEADER[theme];
+  const framePaths = getFramePaths();
+  const pad = 4 * dpr;
+  const drawW = widthPx - pad * 2;
+  const drawH = heightPx - pad * 2;
+  if (drawW <= 0 || drawH <= 0) return;
+
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = "destination-over";
+  ctx.translate(pad, pad);
+  ctx.scale(
+    (drawW / PAGE_FRAME_WIDTH) * PAGE_FRAME_SCALE,
+    (drawH / PAGE_FRAME_HEIGHT) * PAGE_FRAME_SCALE,
+  );
+  ctx.fillStyle = palette.frame;
+  for (const p of framePaths) {
+    ctx.fill(p);
+  }
+  ctx.restore();
+}
+
 function paintSurahHeaderFrames(
   ctx: CanvasRenderingContext2D,
   page: QvpPage,
@@ -64,25 +163,72 @@ function paintSurahHeaderFrames(
   if (!headers || headers.length === 0) return;
 
   const palette = THEME_HEADER[theme];
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalCompositeOperation = "destination-over";
+  const { slot, ink } = getHeaderPaths();
 
   for (const h of headers) {
     const x = (h.x0 * view.scale + view.offsetX) * dpr;
     const y = (h.y0 * view.scale + view.offsetY) * dpr;
     const w = (h.x1 - h.x0) * view.scale * dpr;
     const ht = (h.y1 - h.y0) * view.scale * dpr;
-    const r = Math.min(ht * 0.22, 8 * dpr);
+    if (w <= 0 || ht <= 0) continue;
 
-    // Subtle theme tint behind the authentic KFGQPC surah header ornament drawn by QvpPage
+    // 1. Paint teal backdrop + gold quran-assets filigree BEHIND the calligraphic surah title
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = "destination-over";
+
+    // Center slot & teal ribbon fill
     ctx.beginPath();
-    ctx.roundRect(x, y, w, ht, r);
-    ctx.fillStyle = palette.fill;
+    ctx.roundRect(x, y, w, ht, Math.min(ht * 0.16, 6 * dpr));
+    ctx.fillStyle = palette.bg;
     ctx.fill();
-  }
 
-  ctx.restore();
+    ctx.translate(x, y);
+    ctx.scale(
+      (w / SURAH_HEADER_WIDTH) * SURAH_HEADER_SCALE,
+      (ht / SURAH_HEADER_HEIGHT) * SURAH_HEADER_SCALE,
+    );
+    ctx.fillStyle = palette.slot;
+    for (const p of slot) ctx.fill(p);
+    ctx.fillStyle = palette.gold;
+    for (const p of ink) ctx.fill(p);
+    ctx.restore();
+
+    // 2. Paint Surah number (right) & Ayah count (left) in crisp pill badges flanking the ornament
+    const info = SURAH_BY_NUMBER.get(h.surah);
+    if (info) {
+      const rightLabel = `سورة ${toArabicDigits(info.number)}`;
+      const leftLabel = `${toArabicDigits(info.ayahs)} آية`;
+      const fontSize = Math.max(9 * dpr, Math.min(ht * 0.34, 13 * dpr));
+      const cy = y + ht / 2;
+      const pillH = ht * 0.56;
+      const pillW = Math.min(w * 0.19, fontSize * 5.2);
+      const pillPad = w * 0.045;
+
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.font = `600 ${fontSize}px "Amiri", "Scheherazade New", serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const drawBadge = (cx: number, text: string) => {
+        ctx.beginPath();
+        ctx.roundRect(cx - pillW / 2, cy - pillH / 2, pillW, pillH, pillH / 2);
+        ctx.fillStyle = palette.pillBg;
+        ctx.fill();
+        ctx.lineWidth = Math.max(0.8, 0.9 * dpr);
+        ctx.strokeStyle = palette.gold;
+        ctx.stroke();
+        ctx.fillStyle = palette.pillText;
+        ctx.fillText(text, cx, cy + 0.5 * dpr, pillW - 6 * dpr);
+      };
+
+      // RTL: Surah number on right, Ayah count on left
+      drawBadge(x + w - pillPad - pillW / 2, rightLabel);
+      drawBadge(x + pillPad + pillW / 2, leftLabel);
+      ctx.restore();
+    }
+  }
 }
 
 export function QvpPageCanvas({
@@ -286,13 +432,15 @@ export function QvpPageCanvas({
         }
       }
 
+      const showWebFrame = typeof window !== "undefined" && window.innerWidth >= 901;
       const layout = qvpPage.layout({
         viewportW: size.w,
         viewportH: size.h,
-        padTop: 8,
-        padBottom: 8,
-        padLeft: 8,
-        padRight: 8,
+        padTop: showWebFrame ? 26 : 8,
+        padBottom: showWebFrame ? 26 : 8,
+        padLeft: showWebFrame ? 24 : 8,
+        padRight: showWebFrame ? 24 : 8,
+        surahFrames: false,
       });
       const view: QvpView = {
         scale: layout.fitScale,
@@ -303,6 +451,9 @@ export function QvpPageCanvas({
       renderer.baseKey = "";
       renderer.draw(qvpPage, view, dpr);
       paintSurahHeaderFrames(renderer.ctx, qvpPage, view, dpr, theme);
+      if (showWebFrame) {
+        paintWebPageFrame(renderer.ctx, canvas.width, canvas.height, dpr, theme);
+      }
     } catch (err) {
       console.warn("[qvp] page render failed:", err);
       onError?.();

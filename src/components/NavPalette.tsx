@@ -11,6 +11,7 @@ import { claimMicSession } from "../platform/audio-session";
 import type { TilawaController } from "../services/tilawa-controller";
 import { clampPage, MAX_PAGE, MIN_PAGE } from "../state/reader-logic";
 import { getSurahEnglishMeaning } from "../data/surah-names";
+import { surahCalligraphyGlyph } from "../data/quran-assets-ornaments";
 import { useI18n } from "../i18n";
 
 export type PaletteTab = "surah" | "juz" | "page" | "search" | "bookmarks";
@@ -398,7 +399,12 @@ export function NavPalette({
                         </div>
                       </div>
                     </div>
-                    <span className="palette__arabic">{surah.arabicName}</span>
+                    <span
+                      className="palette__arabic palette__arabic--calligraphy"
+                      aria-label={surah.arabicName}
+                    >
+                      {surahCalligraphyGlyph(surah.number)}
+                    </span>
                   </button>
                 );
               })}

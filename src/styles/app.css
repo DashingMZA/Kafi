@@ -1,3 +1,32 @@
+@font-face {
+  font-family: "QuranWsSurahNames";
+  src: url("https://cdn.quran.ws/qvp/v0.6.0/surah-names/surah-names.woff2") format("woff2");
+  font-display: swap;
+}
+
+.surah-banner__name--calligraphy {
+  font-family: "QuranWsSurahNames", "Amiri", serif;
+  font-size: 1.55em;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.surah-banner__pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--banner-window);
+  border: 1px solid var(--banner-gold);
+  font-size: 0.72em;
+  white-space: nowrap;
+}
+
+.palette__arabic--calligraphy {
+  font-family: "QuranWsSurahNames", "Amiri", serif;
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 400;
+}
+
 *,
 *::before,
 *::after {
