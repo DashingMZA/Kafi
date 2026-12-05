@@ -208,6 +208,8 @@ export function clearTajweedFromQvpPage(page: QvpPage): void {
 
 export interface QvpMushafLoader {
   loadPage(pageNumber: number, withTajweed: boolean, isDark: boolean): Promise<QvpPage>;
+  /** Synchronously returns an already-loaded QvpPage so page turns render on frame 0. */
+  peekPage(pageNumber: number): QvpPage | null;
   prefetch(pageNumber: number): void;
   dispose(): void;
 }
@@ -218,6 +220,7 @@ export function createQvpMushafLoader(
 ): QvpMushafLoader {
   let enginePromise: Promise<{ engine: QvpEngine; atlas: QvpAtlas | null }> | null = null;
   const openPages = new Map<number, Promise<QvpPage>>();
+  const readyPages = new Map<number, QvpPage>();
   const letterAttached = new WeakSet<QvpPage>();
   const textDecoder = new TextDecoder();
 
@@ -260,6 +263,7 @@ export function createQvpMushafLoader(
       if (oldestKey === undefined) break;
       const oldest = openPages.get(oldestKey);
       openPages.delete(oldestKey);
+      readyPages.delete(oldestKey);
       oldest?.then((p) => {
         try {
           p.free();
@@ -283,7 +287,9 @@ export function createQvpMushafLoader(
         initEngine(),
         fetchCachedBytes(`${padPage3(pageNumber)}.qvp`),
       ]);
-      return engine.loadPage(bytes);
+      const loaded = engine.loadPage(bytes);
+      readyPages.set(pageNumber, loaded);
+      return loaded;
     })();
 
     promise.catch(() => {
@@ -350,6 +356,7 @@ export function createQvpMushafLoader(
       }, () => undefined);
     }
     openPages.clear();
+    readyPages.clear();
     enginePromise?.then(({ engine, atlas }) => {
       try {
         atlas?.free();
@@ -361,5 +368,10 @@ export function createQvpMushafLoader(
     enginePromise = null;
   }
 
-  return { loadPage, prefetch, dispose };
+  return {
+    loadPage,
+    peekPage: (pageNumber: number) => readyPages.get(pageNumber) ?? null,
+    prefetch,
+    dispose,
+  };
 }

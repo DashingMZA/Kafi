@@ -164,8 +164,8 @@ function paintWebPageFrame(
 }
 
 /**
- * Paints the Qalun 'an Nafi' surah header ornament from quran-assets in soft teal & soft gold
- * directly behind QvpPage's calligraphic surah title.
+ * Paints the 4-fold symmetrical Qalun 'an Nafi' surah header ornament from quran-assets
+ * in soft teal & soft gold directly behind QvpPage's calligraphic surah title.
  */
 function paintSurahHeaderFrames(
   ctx: CanvasRenderingContext2D,
@@ -179,34 +179,56 @@ function paintSurahHeaderFrames(
 
   const palette = QALUN_PALETTE[theme];
   const layers = getQalunLayers();
+  const W = QALUN_HEADER_WIDTH;
+  const H = QALUN_HEADER_HEIGHT;
+  // 4-fold symmetry matching mushaf-qalon/color.svg (<use> transforms)
+  const quads: Array<[number, number, number, number, number, number]> = [
+    [1, 0, 0, 1, 0, 0],
+    [-1, 0, 0, 1, W, 0],
+    [1, 0, 0, -1, 0, H],
+    [-1, 0, 0, -1, W, H],
+  ];
 
   ctx.save();
   ctx.globalCompositeOperation = "destination-over";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
   for (const h of headers) {
     const w = h.x1 - h.x0;
     const ht = (h.y1 - h.y0) * 0.94;
     const y = (h.titleY0 + h.titleY1) / 2 - ht / 2;
     if (w <= 0 || ht <= 0) continue;
 
-    ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.offsetX, dpr * view.offsetY);
-    ctx.translate(h.x0, y);
-    ctx.scale(
-      (w / QALUN_HEADER_WIDTH) * QALUN_HEADER_SCALE,
-      (ht / QALUN_HEADER_HEIGHT) * QALUN_HEADER_SCALE,
-    );
+    const sx = w / W;
+    const sy = ht / H;
 
-    // Draw in reverse order under destination-over so top layers stay on top of background layers
+    // Draw top layers first under destination-over so foreground lines stay crisp above fills
     for (let i = layers.length - 1; i >= 0; i -= 1) {
       const layer = layers[i];
       const color = palette[layer.cls];
       if (!color) continue;
-      if (layer.stroke) {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 4.2;
-        for (const p of layer.paths) ctx.stroke(p);
-      } else {
-        ctx.fillStyle = color;
-        for (const p of layer.paths) ctx.fill(p);
+      for (const [a, b, c, d, e, f] of quads) {
+        ctx.setTransform(
+          dpr * view.scale,
+          0,
+          0,
+          dpr * view.scale,
+          dpr * view.offsetX,
+          dpr * view.offsetY,
+        );
+        ctx.translate(h.x0, y);
+        ctx.scale(sx, sy);
+        ctx.transform(a, b, c, d, e, f);
+        ctx.scale(QALUN_HEADER_SCALE, QALUN_HEADER_SCALE);
+        if (layer.stroke) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 4.39;
+          for (const p of layer.paths) ctx.stroke(p);
+        } else {
+          ctx.fillStyle = color;
+          for (const p of layer.paths) ctx.fill(p);
+        }
       }
     }
   }
@@ -241,14 +263,20 @@ export function QvpPageCanvas({
   const downPosRef = useRef<{ x: number; y: number; id: number } | null>(null);
   const movedRef = useRef(false);
 
-  const [readyPage, setReadyPage] = useState<QvpPage | null>(null);
+  const [readyPage, setReadyPage] = useState<QvpPage | null>(() => loader.peekPage(page));
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const lastBaseSigRef = useRef<string>("");
 
   const isDark = theme === "dark" || theme === "black";
 
   // Load QVP page (+ letter layer & Tajweed annotations when tajweed is enabled)
   useEffect(() => {
     let live = true;
+    const peeked = loader.peekPage(page);
+    if (peeked) {
+      qvpPageRef.current = peeked;
+      setReadyPage(peeked);
+    }
     loader
       .loadPage(page, tajweed, isDark)
       .then((loaded) => {
@@ -295,8 +323,10 @@ export function QvpPageCanvas({
     if (!canvas || !qvpPage || size.w <= 0 || size.h <= 0) return;
 
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    canvas.width = Math.round(size.w * dpr);
-    canvas.height = Math.round(size.h * dpr);
+    const targetW = Math.round(size.w * dpr);
+    const targetH = Math.round(size.h * dpr);
+    if (canvas.width !== targetW) canvas.width = targetW;
+    if (canvas.height !== targetH) canvas.height = targetH;
 
     if (!rendererRef.current || rendererRef.current.canvas !== canvas) {
       rendererRef.current = new CanvasRenderer(canvas);
@@ -343,13 +373,13 @@ export function QvpPageCanvas({
         }
       }
 
-      // Playing ayah + active word
+      // Playing ayah (green band) + active spoken word (yellow/gold highlight)
       if (playingAyah) {
         const [s, a] = playingAyah.split(":").map(Number);
         if (Number.isInteger(s) && Number.isInteger(a)) {
           qvpPage.highlight(T.ayah(s, a), {
             mode: "band",
-            band: isDark ? "rgba(52, 211, 153, 0.16)" : "rgba(21, 112, 93, 0.11)",
+            band: isDark ? "rgba(16, 185, 129, 0.22)" : "rgba(16, 185, 129, 0.15)",
             radius: 4,
           });
           if (playingWordRange) {
@@ -362,8 +392,8 @@ export function QvpPageCanvas({
             if (activeIndices.length > 0) {
               qvpPage.highlight(T.words(activeIndices), {
                 mode: "both",
-                band: isDark ? "rgba(52, 211, 153, 0.34)" : "rgba(21, 112, 93, 0.24)",
-                ink: isDark ? "#6ee7b7" : "#0f5949",
+                band: isDark ? "rgba(250, 204, 21, 0.26)" : "rgba(250, 204, 21, 0.36)",
+                ink: isDark ? "#facc15" : "#b45309",
                 radius: 4,
               });
             }
@@ -432,7 +462,13 @@ export function QvpPageCanvas({
         offsetY: layout.fitY,
       };
       viewRef.current = view;
-      renderer.baseKey = "";
+      // Only invalidate the cached base ink bitmap when geometry/theme/tajweed actually changes,
+      // keeping word highlights and page turns instant (60fps).
+      const baseSig = `${qvpPage.page}:${Math.round(size.w)}x${Math.round(size.h)}:${theme}:${tajweed ? 1 : 0}`;
+      if (lastBaseSigRef.current !== baseSig) {
+        renderer.baseKey = "";
+        lastBaseSigRef.current = baseSig;
+      }
       renderer.draw(qvpPage, view, dpr);
       paintSurahHeaderFrames(renderer.ctx, qvpPage, view, dpr, theme);
       if (showWebFrame) {

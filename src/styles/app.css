@@ -1,6 +1,6 @@
 @font-face {
   font-family: "QuranWsSurahNames";
-  src: url("https://cdn.quran.ws/qvp/v0.6.0/surah-names/surah-names.woff2") format("woff2");
+  src: url("/fonts/surah-names.woff2") format("woff2");
   font-display: swap;
 }
 
