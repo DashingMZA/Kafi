@@ -19,6 +19,7 @@ import {
 } from "../services/word-translations";
 import { useLongPress } from "../state/useLongPress";
 import { getSurahEnglishMeaning } from "../data/surah-names";
+import { SurahBanner } from "./SurahBanner";
 import { useI18n } from "../i18n";
 import { useReadAlong } from "../state/read-along";
 import { isMistakeWord } from "../services/tasmi-logic";
@@ -222,34 +223,12 @@ export interface FlowReaderProps {
 
 function FlowSurahHeader({ surah }: { surah: SurahInfo | undefined }) {
   const { isEn } = useI18n();
-  const meaning = isEn && surah ? getSurahEnglishMeaning(surah.number) : "";
-  const title = surah ? (meaning ? `${surah.name} · ${meaning}` : surah.name) : "Surah";
+  if (!surah) return null;
+  const meaning = isEn ? getSurahEnglishMeaning(surah.number) : "";
+  const title = meaning ? `${surah.name} · ${meaning}` : surah.name;
   return (
     <div className="flow-surah-header" aria-label={title}>
-      <svg
-        className="flow-surah-header__frame"
-        viewBox="0 0 600 64"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M6 32 L32 8 H568 L594 32 L568 56 H32 Z"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.2"
-          opacity="0.34"
-        />
-        <path
-          d="M16 32 L38 14 H562 L584 32 L562 50 H38 Z"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="0.7"
-          opacity="0.2"
-        />
-        <circle cx="300" cy="8" r="2.2" fill="currentColor" opacity="0.45" />
-        <circle cx="300" cy="56" r="2.2" fill="currentColor" opacity="0.45" />
-      </svg>
-      <span className="flow-surah-header__name">{title}</span>
+      <SurahBanner surah={surah.number} subtitle={title} />
     </div>
   );
 }

@@ -1,62 +1,49 @@
-import catalogJson from "../data/catalog.json";
 import {
-  SURAH_FRAME_BOX,
-  SURAH_FRAME_PATH,
-  SURAH_FRAME_VIEWBOX,
+  QALUN_HEADER_LAYERS,
+  QALUN_HEADER_SCALE,
+  QALUN_HEADER_VIEWBOX,
   surahCalligraphyGlyph,
 } from "../data/quran-assets-ornaments";
-import type { Catalog } from "../data/types";
-
-const surahByNumber = new Map(
-  (catalogJson as unknown as Catalog).surahs.map((s) => [s.number, s]),
-);
-
-const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
-
-function toArabicDigits(n: number): string {
-  return String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)]);
-}
 
 /**
- * Symmetrical 1441H filigree surah header matching the Mushaf QVP canvas header,
- * with Surah number in the right medallion, calligraphic surah name centered, and
- * Makkiyah/Madaniyah in the left medallion (regular weight, teal & gold theme).
+ * Qalun 'an Nafi' surah header ornament from quran-ws/quran-assets recolored to Kafi's
+ * soft teal & soft gold theme, with calligraphic surah name centered (QuranWsSurahNames).
+ * Shared across Mushaf fallback, Reading mode, and Translation mode.
  */
-export function SurahBanner({ surah }: { surah: number }) {
-  const info = surahByNumber.get(surah);
-  const surahNumLabel = info ? toArabicDigits(info.number) : "";
-  const placeLabel = info?.location === "medina" ? "مدنية" : "مكية";
-
+export function SurahBanner({ surah, subtitle }: { surah: number; subtitle?: string }) {
   return (
-    <div className="surah-banner surah-banner--ornate" aria-hidden="true">
-      <svg
-        className="surah-banner__bg"
-        viewBox={SURAH_FRAME_VIEWBOX}
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <rect
-          x={SURAH_FRAME_BOX.x}
-          y={SURAH_FRAME_BOX.y}
-          width={SURAH_FRAME_BOX.w}
-          height={SURAH_FRAME_BOX.h}
-          rx="180"
-          fill="var(--banner-bg)"
-        />
-        <path d={SURAH_FRAME_PATH} fill="var(--banner-gold)" />
-      </svg>
+    <div className="surah-banner surah-banner--qalun" aria-hidden={!subtitle}>
+      <div className="surah-banner__box">
+        <svg
+          className="surah-banner__bg"
+          viewBox={QALUN_HEADER_VIEWBOX}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <g transform={`scale(${QALUN_HEADER_SCALE})`}>
+            {QALUN_HEADER_LAYERS.map((layer) => (
+              <g
+                key={layer.cls}
+                className={`qalun-hdr__${layer.cls}`}
+                fill={layer.stroke ? "none" : undefined}
+                stroke={layer.stroke ? "currentColor" : "none"}
+                strokeWidth={layer.stroke ? 4.2 : undefined}
+              >
+                {layer.paths.map((d, i) => (
+                  <path key={i} d={d} />
+                ))}
+              </g>
+            ))}
+          </g>
+        </svg>
 
-      <div className="surah-banner__content surah-banner__content--medallion" dir="rtl">
-        <span className="surah-banner__medallion surah-banner__medallion--right">
-          {surahNumLabel}
-        </span>
-        <span className="surah-banner__name surah-banner__name--calligraphy">
-          {surahCalligraphyGlyph(surah)}
-        </span>
-        <span className="surah-banner__medallion surah-banner__medallion--left">
-          {placeLabel}
-        </span>
+        <div className="surah-banner__content" dir="rtl">
+          <span className="surah-banner__name surah-banner__name--calligraphy">
+            {surahCalligraphyGlyph(surah)}
+          </span>
+        </div>
       </div>
+      {subtitle && <span className="surah-banner__sub">{subtitle}</span>}
     </div>
   );
 }

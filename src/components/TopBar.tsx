@@ -187,7 +187,10 @@ export function TopBar({
       )}
       <header className={`topbar ${focusMode ? "topbar--hidden" : ""}`}>
         <div className="topbar__left">
-          <span className="topbar__brand">Kafi</span>
+          <span className="topbar__brand">
+            <img src="/icons/icon.svg?v=2" className="topbar__logo" alt="" aria-hidden="true" />
+            <span>Kafi</span>
+          </span>
           <button
             type="button"
             className="topbar__location-pill"

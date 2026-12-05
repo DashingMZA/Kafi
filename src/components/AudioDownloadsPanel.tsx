@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GlassSelect } from "./GlassSelect";
+import { sortRecitersWithFavorites, useFavoriteReciters } from "../state/useFavoriteReciters";
 import { getSurahEnglishMeaning } from "../data/surah-names";
 import { useI18n } from "../i18n";
 import type { LoadProgress } from "@tilawa/core";
@@ -73,6 +74,12 @@ export function AudioDownloadsPanel({
   const fmtBytes = (bytes: number) => formatBytes(bytes, lang);
   const { state, status, storage, wifiOnly } = downloads;
   const [tab, setTab] = useState<DownloadsTab>(initialTab);
+  const [reciterSearch, setReciterSearch] = useState("");
+  const { favoriteIds, toggleFavorite } = useFavoriteReciters();
+  const sortedReciters = useMemo(
+    () => sortRecitersWithFavorites(reciters, favoriteIds, reciterSearch),
+    [reciters, favoriteIds, reciterSearch],
+  );
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [tilawaKeys, setTilawaKeys] = useState<string[] | null>(null);
@@ -702,13 +709,53 @@ export function AudioDownloadsPanel({
               <section className="dl-panel__section">
                 <div className="dl-panel__field">
                   <span>{tr("Qari", "Reciter")}</span>
-                  <GlassSelect
-                    ariaLabel={tr("Pilih Qari", "Select Reciter")}
-                    value={reciterId}
-                    disabled={busy}
-                    options={reciters.map((r) => ({ value: r.id, label: r.name }))}
-                    onChange={onChangeReciter}
-                  />
+                  <div className="dl-panel__reciter-picker">
+                    <div className="dl-panel__reciter-search-row">
+                      <input
+                        type="search"
+                        className="reciter-menu__search"
+                        value={reciterSearch}
+                        onChange={(e) => setReciterSearch(e.target.value)}
+                        placeholder={tr("Cari qari (★ favorit di atas)...", "Search reciter (★ favorites first)...")}
+                        aria-label={tr("Cari qari", "Search reciter")}
+                      />
+                      <button
+                        type="button"
+                        className={`reciter-menu__star ${favoriteIds.has(reciterId) ? "reciter-menu__star--on" : ""}`}
+                        aria-pressed={favoriteIds.has(reciterId)}
+                        title={
+                          favoriteIds.has(reciterId)
+                            ? tr("Hapus qari dari favorit", "Remove reciter from favorites")
+                            : tr("Favoritkan qari ini", "Star this reciter")
+                        }
+                        onClick={() => toggleFavorite(reciterId)}
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill={favoriteIds.has(reciterId) ? "currentColor" : "none"}
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                      </button>
+                    </div>
+                    <GlassSelect
+                      ariaLabel={tr("Pilih Qari", "Select Reciter")}
+                      value={reciterId}
+                      disabled={busy}
+                      options={(sortedReciters.length > 0 ? sortedReciters : reciters).map((r) => ({
+                        value: r.id,
+                        label: `${favoriteIds.has(r.id) ? "★ " : ""}${r.name}`,
+                      }))}
+                      onChange={onChangeReciter}
+                    />
+                  </div>
                 </div>
 
                 <p className="dl-panel__summary">

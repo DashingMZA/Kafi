@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CoreModes } from "./CoreModes";
 import { useBackClose } from "../state/useBackClose";
+import { sortRecitersWithFavorites, useFavoriteReciters } from "../state/useFavoriteReciters";
 import type { AyahKey, ReciterInfo, SurahInfo } from "../data/types";
 import type { AudioState, PlaybackScope, RepeatCount } from "../services/audio-controller";
 import { PlaybackMenu } from "./PlaybackMenu";
@@ -47,18 +48,6 @@ export interface AudioDockProps {
 
 const RING_R = 20.5;
 const RING_LENGTH = 2 * Math.PI * RING_R;
-const FAVORITE_RECITERS_KEY = "kafi:favorite-reciters";
-
-function loadFavoriteReciters(): Set<string> {
-  try {
-    const raw = window.localStorage.getItem(FAVORITE_RECITERS_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? new Set(parsed.filter((x): x is string => typeof x === "string")) : new Set();
-  } catch {
-    return new Set();
-  }
-}
 
 export function AudioDock({
   audioState,
@@ -97,20 +86,7 @@ export function AudioDock({
   const [menuOpen, setMenuOpen] = useState(false);
   const [reciterOpen, setReciterOpen] = useState(false);
   const [reciterQuery, setReciterQuery] = useState("");
-  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => loadFavoriteReciters());
-  const toggleFavoriteReciter = (id: string) => {
-    setFavoriteIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      try {
-        window.localStorage.setItem(FAVORITE_RECITERS_KEY, JSON.stringify([...next]));
-      } catch {
-        // Ignore storage quota errors.
-      }
-      return next;
-    });
-  };
+  const { favoriteIds, toggleFavorite: toggleFavoriteReciter } = useFavoriteReciters();
   useEffect(() => {
     if (!reciterOpen) setReciterQuery("");
   }, [reciterOpen]);
@@ -366,23 +342,7 @@ export function AudioDock({
               aria-label={tr("Cari qari", "Search reciter")}
             />
             <div className="reciter-menu__list" role="radiogroup" aria-label={tr("Daftar Qari", "Reciter list")}>
-              {[...reciters]
-                .filter((r) => {
-                  const q = reciterQuery.trim().toLowerCase();
-                  if (!q) return true;
-                  return (
-                    r.name.toLowerCase().includes(q) ||
-                    (r.arabicName?.toLowerCase().includes(q) ?? false) ||
-                    (r.style?.toLowerCase().includes(q) ?? false)
-                  );
-                })
-                .sort((a, b) => {
-                  const aFav = favoriteIds.has(a.id) ? 0 : 1;
-                  const bFav = favoriteIds.has(b.id) ? 0 : 1;
-                  if (aFav !== bFav) return aFav - bFav;
-                  return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
-                })
-                .map((r) => {
+              {sortRecitersWithFavorites(reciters, favoriteIds, reciterQuery).map((r) => {
                   const active = r.id === audioState.reciterId;
                   const fav = favoriteIds.has(r.id);
                   return (

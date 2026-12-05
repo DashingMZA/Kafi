@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { CanvasRenderer, T, type QvpPage, type QvpView } from "@quran.ws/engine";
-import catalogJson from "../data/catalog.json";
 import {
-  SURAH_FRAME_BOX,
-  SURAH_FRAME_MEDALLIONS,
-  SURAH_FRAME_PATH,
+  QALUN_HEADER_HEIGHT,
+  QALUN_HEADER_LAYERS,
+  QALUN_HEADER_SCALE,
+  QALUN_HEADER_WIDTH,
 } from "../data/quran-assets-ornaments";
 import type {
   AyahKey,
-  Catalog,
   HifzBlurLevel,
   HighlightColor,
   MistakeBadge,
@@ -17,20 +16,16 @@ import type {
 import type { QvpMushafLoader } from "../services/qvp-mushaf";
 import type { SelectedWord } from "../services/word-translations";
 
-const SURAH_BY_NUMBER = new Map(
-  (catalogJson as unknown as Catalog).surahs.map((s) => [s.number, s]),
-);
-const ARABIC_DIGITS = "٠١٢٣٤٥٦٧٨٩";
-function toArabicDigits(n: number): string {
-  return String(n).replace(/\d/g, (d) => ARABIC_DIGITS[Number(d)]);
-}
-
-let cachedSurahFramePath: Path2D | null = null;
-function getSurahFramePath(): Path2D {
-  if (!cachedSurahFramePath) {
-    cachedSurahFramePath = new Path2D(SURAH_FRAME_PATH);
+let cachedQalunLayers: Array<{ cls: string; stroke: boolean; paths: Path2D[] }> | null = null;
+function getQalunLayers() {
+  if (!cachedQalunLayers) {
+    cachedQalunLayers = QALUN_HEADER_LAYERS.map((l) => ({
+      cls: l.cls,
+      stroke: l.stroke,
+      paths: l.paths.map((d) => new Path2D(d)),
+    }));
   }
-  return cachedSurahFramePath;
+  return cachedQalunLayers;
 }
 
 const HIGHLIGHT_BANDS: Record<HighlightColor, { light: string; dark: string }> = {
@@ -47,37 +42,53 @@ const THEME_INK: Record<ThemeMode, string> = {
   black: "#f2f5f7",
 };
 
-const THEME_HEADER: Record<
+const QALUN_PALETTE: Record<
   ThemeMode,
-  { tint: string; gold: string; text: string; frameOuter: string; frameInner: string }
+  Record<string, string> & { frameTeal: string; frameGold: string }
 > = {
   light: {
-    tint: "rgba(15, 118, 110, 0.09)",
-    gold: "#b8861e",
-    text: "#0f5949",
-    frameOuter: "rgba(184, 134, 30, 0.42)",
-    frameInner: "rgba(15, 118, 110, 0.22)",
+    c1: "#f5faf8",
+    c2: "#d6eae4",
+    c3: "#ede1be",
+    c4: "#6ba69b",
+    c5: "#c7a35a",
+    c6: "#11665b",
+    line: "#134740",
+    frameTeal: "rgba(17, 102, 91, 0.42)",
+    frameGold: "rgba(199, 163, 90, 0.55)",
   },
   sepia: {
-    tint: "rgba(15, 118, 110, 0.10)",
-    gold: "#a67518",
-    text: "#0f5949",
-    frameOuter: "rgba(166, 117, 24, 0.45)",
-    frameInner: "rgba(15, 118, 110, 0.24)",
+    c1: "#f7f2e6",
+    c2: "#dbe7df",
+    c3: "#e8d9b0",
+    c4: "#669c90",
+    c5: "#ba9449",
+    c6: "#125e54",
+    line: "#1c4740",
+    frameTeal: "rgba(18, 94, 84, 0.42)",
+    frameGold: "rgba(186, 148, 73, 0.55)",
   },
   dark: {
-    tint: "rgba(15, 118, 110, 0.20)",
-    gold: "#d9b052",
-    text: "#e9d295",
-    frameOuter: "rgba(217, 176, 82, 0.34)",
-    frameInner: "rgba(45, 212, 191, 0.18)",
+    c1: "#0f2622",
+    c2: "#163b34",
+    c3: "#4d4124",
+    c4: "#216156",
+    c5: "#bfa05a",
+    c6: "#197568",
+    line: "#7fb3a8",
+    frameTeal: "rgba(45, 168, 152, 0.34)",
+    frameGold: "rgba(191, 160, 90, 0.38)",
   },
   black: {
-    tint: "rgba(15, 118, 110, 0.18)",
-    gold: "#d9b052",
-    text: "#e9d295",
-    frameOuter: "rgba(217, 176, 82, 0.30)",
-    frameInner: "rgba(45, 212, 191, 0.15)",
+    c1: "#0a1c19",
+    c2: "#12312b",
+    c3: "#453a20",
+    c4: "#1c544a",
+    c5: "#b59652",
+    c6: "#16685d",
+    line: "#72a69b",
+    frameTeal: "rgba(45, 168, 152, 0.30)",
+    frameGold: "rgba(181, 150, 82, 0.34)",
   },
 };
 
@@ -100,7 +111,7 @@ export interface QvpPageCanvasProps {
   onError?: () => void;
 }
 
-/** Thin, lightweight double-hairline page frame for desktop web, zero overlap with Quran text. */
+/** Thin, lightweight teal & soft-gold web page frame with delicate corner accents. */
 function paintWebPageFrame(
   ctx: CanvasRenderingContext2D,
   widthPx: number,
@@ -108,32 +119,53 @@ function paintWebPageFrame(
   dpr: number,
   theme: ThemeMode,
 ): void {
-  const palette = THEME_HEADER[theme];
-  const outer = 6 * dpr;
-  const inner = 9.5 * dpr;
-  const rOuter = 10 * dpr;
-  const rInner = 7 * dpr;
+  const palette = QALUN_PALETTE[theme];
+  const outer = 5.5 * dpr;
+  const inner = 9 * dpr;
+  const rOuter = 8 * dpr;
+  const rInner = 5.5 * dpr;
   if (widthPx <= inner * 2 || heightPx <= inner * 2) return;
 
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // Outer soft teal frame
   ctx.beginPath();
   ctx.roundRect(outer, outer, widthPx - outer * 2, heightPx - outer * 2, rOuter);
-  ctx.lineWidth = Math.max(1, 1.1 * dpr);
-  ctx.strokeStyle = palette.frameOuter;
+  ctx.lineWidth = Math.max(1, 1.2 * dpr);
+  ctx.strokeStyle = palette.frameTeal;
   ctx.stroke();
 
+  // Inner soft gold hairline
   ctx.beginPath();
   ctx.roundRect(inner, inner, widthPx - inner * 2, heightPx - inner * 2, rInner);
-  ctx.lineWidth = Math.max(0.6, 0.65 * dpr);
-  ctx.strokeStyle = palette.frameInner;
+  ctx.lineWidth = Math.max(0.65, 0.75 * dpr);
+  ctx.strokeStyle = palette.frameGold;
   ctx.stroke();
+
+  // Delicate small gold corner diamonds
+  const d = 3.2 * dpr;
+  const corners = [
+    [inner, inner],
+    [widthPx - inner, inner],
+    [inner, heightPx - inner],
+    [widthPx - inner, heightPx - inner],
+  ];
+  ctx.fillStyle = palette.frameGold;
+  for (const [cx, cy] of corners) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - d);
+    ctx.lineTo(cx + d, cy);
+    ctx.lineTo(cx, cy + d);
+    ctx.lineTo(cx - d, cy);
+    ctx.closePath();
+    ctx.fill();
+  }
   ctx.restore();
 }
 
 /**
- * Paints the symmetrical 1441H filigree surah header aligned cleanly to QvpPage.surahHeadersView(),
- * with Surah number in the right medallion and Makkiyah/Madaniyah in the left medallion (regular weight).
+ * Paints the Qalun 'an Nafi' surah header ornament from quran-assets in soft teal & soft gold
+ * directly behind QvpPage's calligraphic surah title.
  */
 function paintSurahHeaderFrames(
   ctx: CanvasRenderingContext2D,
@@ -145,61 +177,37 @@ function paintSurahHeaderFrames(
   const headers = page.surahHeadersView();
   if (!headers || headers.length === 0) return;
 
-  const palette = THEME_HEADER[theme];
-  const framePath = getSurahFramePath();
+  const palette = QALUN_PALETTE[theme];
+  const layers = getQalunLayers();
 
   ctx.save();
+  ctx.globalCompositeOperation = "destination-over";
   for (const h of headers) {
     const w = h.x1 - h.x0;
-    const ht = (h.y1 - h.y0) * 0.9;
+    const ht = (h.y1 - h.y0) * 0.94;
     const y = (h.titleY0 + h.titleY1) / 2 - ht / 2;
-    const sx = w / SURAH_FRAME_BOX.w;
-    const sy = ht / SURAH_FRAME_BOX.h;
     if (w <= 0 || ht <= 0) continue;
 
-    // 1. Subtle teal ribbon behind the header & title
-    ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.offsetX, dpr * view.offsetY);
-    ctx.globalCompositeOperation = "destination-over";
-    ctx.beginPath();
-    ctx.roundRect(h.x0, y, w, ht, Math.min(ht * 0.12, 4));
-    ctx.fillStyle = palette.tint;
-    ctx.fill();
-
-    // 2. Symmetrical filigree ornament in gold
-    ctx.globalCompositeOperation = "source-over";
     ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.offsetX, dpr * view.offsetY);
     ctx.translate(h.x0, y);
-    ctx.scale(sx, sy);
-    ctx.translate(-SURAH_FRAME_BOX.x, -SURAH_FRAME_BOX.y);
-    ctx.fillStyle = palette.gold;
-    ctx.fill(framePath);
+    ctx.scale(
+      (w / QALUN_HEADER_WIDTH) * QALUN_HEADER_SCALE,
+      (ht / QALUN_HEADER_HEIGHT) * QALUN_HEADER_SCALE,
+    );
 
-    // 3. Regular-weight labels inside the built-in right (surah number) & left (Makkiyah/Madaniyah) medallions
-    const info = SURAH_BY_NUMBER.get(h.surah);
-    if (info) {
-      ctx.setTransform(dpr * view.scale, 0, 0, dpr * view.scale, dpr * view.offsetX, dpr * view.offsetY);
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = palette.text;
-
-      const medSize = Math.min(SURAH_FRAME_MEDALLIONS.size * sx, SURAH_FRAME_MEDALLIONS.size * sy);
-      const drawMedallionText = (text: string, medX: number, scaleFactor: number) => {
-        const px = h.x0 + (medX - SURAH_FRAME_BOX.x) * sx;
-        const py = y + (SURAH_FRAME_MEDALLIONS.y - SURAH_FRAME_BOX.y) * sy;
-        let fontPx = medSize * scaleFactor;
-        ctx.font = `400 ${fontPx}px "Amiri", "Scheherazade New", serif`;
-        const maxW = medSize * 0.92;
-        const measured = ctx.measureText(text).width;
-        if (measured > maxW && measured > 0) {
-          fontPx *= Math.max(maxW / measured, 0.55);
-          ctx.font = `400 ${fontPx}px "Amiri", "Scheherazade New", serif`;
-        }
-        ctx.fillText(text, px, py);
-      };
-
-      const placeLabel = info.location === "medina" ? "مدنية" : "مكية";
-      drawMedallionText(toArabicDigits(info.number), SURAH_FRAME_MEDALLIONS.rightX, 0.62);
-      drawMedallionText(placeLabel, SURAH_FRAME_MEDALLIONS.leftX, 0.54);
+    // Draw in reverse order under destination-over so top layers stay on top of background layers
+    for (let i = layers.length - 1; i >= 0; i -= 1) {
+      const layer = layers[i];
+      const color = palette[layer.cls];
+      if (!color) continue;
+      if (layer.stroke) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4.2;
+        for (const p of layer.paths) ctx.stroke(p);
+      } else {
+        ctx.fillStyle = color;
+        for (const p of layer.paths) ctx.fill(p);
+      }
     }
   }
   ctx.restore();
@@ -230,6 +238,8 @@ export function QvpPageCanvas({
   const viewRef = useRef<QvpView | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressedRef = useRef(false);
+  const downPosRef = useRef<{ x: number; y: number; id: number } | null>(null);
+  const movedRef = useRef(false);
 
   const [readyPage, setReadyPage] = useState<QvpPage | null>(null);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
@@ -476,13 +486,21 @@ export function QvpPageCanvas({
       ref={containerRef}
       className="qvp-page-canvas-wrap"
       onPointerDown={(e) => {
+        if (!e.isPrimary) {
+          movedRef.current = true;
+          cancelLongPress();
+          return;
+        }
         longPressedRef.current = false;
+        movedRef.current = false;
+        downPosRef.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
         if (!onPeekAyah) return;
         const cx = e.clientX;
         const cy = e.clientY;
         cancelLongPress();
         longPressTimerRef.current = window.setTimeout(() => {
           longPressTimerRef.current = null;
+          if (movedRef.current) return;
           const res = resolveHit(cx, cy);
           if (res) {
             longPressedRef.current = true;
@@ -490,10 +508,29 @@ export function QvpPageCanvas({
           }
         }, 420);
       }}
+      onPointerMove={(e) => {
+        const start = downPosRef.current;
+        if (!start || start.id !== e.pointerId) return;
+        const dx = Math.abs(e.clientX - start.x);
+        const dy = Math.abs(e.clientY - start.y);
+        if (dx > 8 || dy > 8) {
+          movedRef.current = true;
+          cancelLongPress();
+        }
+      }}
       onPointerUp={(e) => {
         cancelLongPress();
+        const start = downPosRef.current;
+        downPosRef.current = null;
         if (longPressedRef.current) {
           longPressedRef.current = false;
+          return;
+        }
+        if (movedRef.current || !start || start.id !== e.pointerId) {
+          movedRef.current = false;
+          return;
+        }
+        if (Math.abs(e.clientX - start.x) > 8 || Math.abs(e.clientY - start.y) > 8) {
           return;
         }
         const res = resolveHit(e.clientX, e.clientY);
@@ -501,8 +538,11 @@ export function QvpPageCanvas({
           onSelectAyah(res.ayahKey, res.anchorRect, res.selectedWord);
         }
       }}
-      onPointerCancel={cancelLongPress}
-      onPointerMove={cancelLongPress}
+      onPointerCancel={() => {
+        downPosRef.current = null;
+        movedRef.current = true;
+        cancelLongPress();
+      }}
     >
       <canvas ref={canvasRef} className="qvp-page-canvas" />
     </div>
