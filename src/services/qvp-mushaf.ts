@@ -221,6 +221,7 @@ export function createQvpMushafLoader(
   let enginePromise: Promise<{ engine: QvpEngine; atlas: QvpAtlas | null }> | null = null;
   const openPages = new Map<number, Promise<QvpPage>>();
   const readyPages = new Map<number, QvpPage>();
+  const tajweedState = new WeakMap<QvpPage, string>();
   const letterAttached = new WeakSet<QvpPage>();
   const textDecoder = new TextDecoder();
 
@@ -324,6 +325,10 @@ export function createQvpMushafLoader(
     isDark: boolean,
   ): Promise<QvpPage> {
     const page = await getBasePage(pageNumber);
+    const desiredState = withTajweed ? (isDark ? "dark" : "light") : "off";
+    if (tajweedState.get(page) === desiredState) {
+      return page;
+    }
     if (withTajweed) {
       try {
         const [, dataset] = await Promise.all([
@@ -331,11 +336,13 @@ export function createQvpMushafLoader(
           loadTajwidDataset(fetcher),
         ]);
         applyTajweedToQvpPage(page, dataset, isDark);
+        tajweedState.set(page, desiredState);
       } catch {
         // If letter layer or annotations fail, still show the crisp mushaf page.
       }
     } else {
       clearTajweedFromQvpPage(page);
+      tajweedState.set(page, "off");
     }
     return page;
   }

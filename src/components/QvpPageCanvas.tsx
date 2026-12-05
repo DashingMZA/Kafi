@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CanvasRenderer, T, type QvpPage, type QvpView } from "@quran.ws/engine";
 import {
   QALUN_HEADER_HEIGHT,
@@ -26,6 +26,39 @@ function getQalunLayers() {
     }));
   }
   return cachedQalunLayers;
+}
+
+/**
+ * Small LRU cache of already-rasterized static page canvases (ink + Tajweed + Qalun header + frame).
+ * When a swipe commits and React swaps a neighbor page into the active slot, blitting from this
+ * cache takes ~0.1ms (zero blank frame, zero WASM/Path2D re-rasterization stutter).
+ */
+const MAX_CACHED_CANVASES = 8;
+const STATIC_CANVAS_CACHE = new Map<string, HTMLCanvasElement>();
+
+function getCachedStaticCanvas(key: string): HTMLCanvasElement | null {
+  const hit = STATIC_CANVAS_CACHE.get(key);
+  if (!hit) return null;
+  STATIC_CANVAS_CACHE.delete(key);
+  STATIC_CANVAS_CACHE.set(key, hit);
+  return hit;
+}
+
+function storeStaticCanvas(key: string, source: HTMLCanvasElement): void {
+  if (typeof document === "undefined" || source.width <= 0 || source.height <= 0) return;
+  const copy = document.createElement("canvas");
+  copy.width = source.width;
+  copy.height = source.height;
+  const ctx = copy.getContext("2d");
+  if (!ctx) return;
+  ctx.drawImage(source, 0, 0);
+  STATIC_CANVAS_CACHE.delete(key);
+  STATIC_CANVAS_CACHE.set(key, copy);
+  while (STATIC_CANVAS_CACHE.size > MAX_CACHED_CANVASES) {
+    const oldest = STATIC_CANVAS_CACHE.keys().next().value;
+    if (oldest === undefined) break;
+    STATIC_CANVAS_CACHE.delete(oldest);
+  }
 }
 
 /** @quran.ws/engine rgba() requires #RRGGBBAA hex strings (CSS rgba() parses as 0). */
@@ -296,8 +329,8 @@ export function QvpPageCanvas({
     };
   }, [loader, page, tajweed, isDark, onError]);
 
-  // Observe container dimensions
-  useEffect(() => {
+  // Measure container synchronously before first paint so cached pages blit on frame 0 (no flash).
+  useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
     const measure = () => {
@@ -317,8 +350,8 @@ export function QvpPageCanvas({
     return () => ro.disconnect();
   }, []);
 
-  // Paint page whenever page data, size, theme, highlights, playback, or blur state changes
-  useEffect(() => {
+  // Paint synchronously in useLayoutEffect so swipe handoff never shows a blank canvas frame.
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const qvpPage = readyPage;
     if (!canvas || !qvpPage || size.w <= 0 || size.h <= 0) return;
@@ -329,6 +362,39 @@ export function QvpPageCanvas({
     const targetH = Math.round(size.h * dpr);
     if (canvas.width !== targetW) canvas.width = targetW;
     if (canvas.height !== targetH) canvas.height = targetH;
+
+    const showWebFrame = typeof window !== "undefined" && window.innerWidth >= 901;
+    const staticKey = `${qvpPage.page}:${targetW}x${targetH}:${theme}:${tajweed ? 1 : 0}:${showWebFrame ? 1 : 0}`;
+    const hasOverlays =
+      Boolean(selectedAyah) ||
+      Boolean(locatedAyah) ||
+      Boolean(playingAyah) ||
+      Object.keys(highlights).length > 0 ||
+      Boolean(blurSet && blurSet.size > 0) ||
+      Boolean(mistakeAyahs && mistakeAyahs.size > 0);
+
+    // Fast path (~0.1ms GPU blit): reuse already-rasterized static page canvas when no overlays exist.
+    if (!hasOverlays) {
+      const cached = getCachedStaticCanvas(staticKey);
+      if (cached) {
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.clearRect(0, 0, targetW, targetH);
+          ctx.drawImage(cached, 0, 0);
+          // Ensure layout is current for hitTestView on tap.
+          qvpPage.layout({
+            viewportW: size.w,
+            viewportH: size.h,
+            padTop: showWebFrame ? 16 : 2,
+            padBottom: showWebFrame ? 16 : 2,
+            padLeft: showWebFrame ? 16 : 1,
+            padRight: showWebFrame ? 16 : 1,
+            surahFrames: false,
+          });
+          return;
+        }
+      }
+    }
 
     if (!rendererRef.current || rendererRef.current.canvas !== canvas) {
       rendererRef.current = new CanvasRenderer(canvas);
@@ -448,7 +514,6 @@ export function QvpPageCanvas({
         }
       }
 
-      const showWebFrame = typeof window !== "undefined" && window.innerWidth >= 901;
       const layout = qvpPage.layout({
         viewportW: size.w,
         viewportH: size.h,
@@ -475,6 +540,9 @@ export function QvpPageCanvas({
       paintSurahHeaderFrames(renderer.ctx, qvpPage, view, dpr, theme);
       if (showWebFrame) {
         paintWebPageFrame(renderer.ctx, canvas.width, canvas.height, dpr, theme);
+      }
+      if (!hasOverlays) {
+        storeStaticCanvas(staticKey, canvas);
       }
     } catch (err) {
       console.warn("[qvp] page render failed:", err);

@@ -434,6 +434,14 @@ textarea:focus-visible {
 /* Only wide screens dock the study drawer beside the page; narrower ones lay it over the page,
    which must not move or shrink underneath. */
 @media (min-width: 901px) {
+  .mushaf-neighbor--left {
+    right: calc(100% + 68px);
+  }
+
+  .mushaf-neighbor--right {
+    left: calc(100% + 68px);
+  }
+
   .app-shell--drawer-open .reader-stage {
     padding-right: 416px;
   }
@@ -571,11 +579,11 @@ textarea:focus-visible {
 }
 
 .mushaf-neighbor--left {
-  right: calc(100% + 68px);
+  right: calc(100% + 16px);
 }
 
 .mushaf-neighbor--right {
-  left: calc(100% + 68px);
+  left: calc(100% + 16px);
 }
 
 /* Mushaf Spread (explicit LTR so leftPage is always visual left, rightPage always visual right) */
