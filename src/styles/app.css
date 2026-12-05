@@ -6952,16 +6952,16 @@ textarea:focus-visible {
 .flow-reading-paragraph {
   margin: 0;
   font-size: var(--flow-arabic-size);
-  line-height: 2.15;
+  line-height: 2.28;
   text-align: justify;
   text-align-last: center;
   color: var(--text-primary);
 }
 
-/* QCF v4 (1441) fonts have taller ascender+descender metrics (~2.3em); a slightly taller line-height
-   keeps adjacent inline highlight boxes from overlapping vertically between lines. */
+/* QCF v4 (1441) fonts have taller ascender+descender metrics (~2.62em on iOS/Android); keep
+   line-height above the inline content-area so adjacent highlight bands never overlap vertically. */
 .glyph-page--tajweed .flow-reading-paragraph {
-  line-height: 2.48;
+  line-height: 2.72;
 }
 
 /* Pages 1 & 2 (Al-Fatihah and Al-Baqarah 1-5) use smaller QCF em-squares (8-line opening frames);
