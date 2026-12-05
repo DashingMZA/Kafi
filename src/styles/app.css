@@ -3901,7 +3901,7 @@ textarea:focus-visible {
   }
 
   .audio-dock-zone {
-    padding: 0 8px calc(8px + var(--safe-bottom));
+    padding: 0 8px calc(2px + var(--safe-bottom));
   }
 
   .audio-dock {
@@ -6199,7 +6199,7 @@ textarea:focus-visible {
   .reader-stage {
     align-items: flex-start;
     padding-top: calc(46px + var(--safe-top));
-    padding-bottom: calc(54px + var(--core-modes-row) + var(--safe-bottom));
+    padding-bottom: calc(48px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
@@ -6207,7 +6207,7 @@ textarea:focus-visible {
   /* Focus only hides the bars: the pages stay exactly where they are, in every reading mode. */
   .app-shell--focus .reader-stage {
     padding-top: calc(46px + var(--safe-top));
-    padding-bottom: calc(54px + var(--core-modes-row) + var(--safe-bottom));
+    padding-bottom: calc(48px + var(--core-modes-row) + var(--safe-bottom));
     padding-left: 0;
     padding-right: 0;
   }
@@ -6646,7 +6646,7 @@ textarea:focus-visible {
   .reader-stage:not(.reader-scroll),
   .app-shell--focus .reader-stage:not(.reader-scroll) {
     padding-top: calc(46px + var(--safe-top));
-    padding-bottom: calc(54px + var(--core-modes-row) + var(--safe-bottom));
+    padding-bottom: calc(48px + var(--core-modes-row) + var(--safe-bottom));
   }
 
   .reader-stage:not(.reader-scroll) .mushaf-spread {
@@ -6657,8 +6657,8 @@ textarea:focus-visible {
     aspect-ratio: auto;
     height: clamp(
       calc(100vw * 1020 / 699),
-      calc(var(--reader-vh, 100dvh) - 100px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
-      calc(100vw * 2.02)
+      calc(var(--reader-vh, 100dvh) - 94px - var(--core-modes-row) - var(--safe-top) - var(--safe-bottom)),
+      calc(100vw * 2.04)
     );
   }
 
