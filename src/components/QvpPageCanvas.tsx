@@ -257,8 +257,8 @@ function paintSurahHeaderFrames(
 }
 
 /**
- * Softly blurs hidden (Hifz) words directly on the canvas (matching Alpha 11's `filter: blur(7px)`
- * look across all browsers including iOS Safari, via a fast downscale/upscale box blur).
+ * Softly blurs hidden (Hifz) words directly on the canvas using a true smooth Gaussian blur
+ * (`ctx.filter = "blur(7px)"`) matching Alpha 11's soft blur aesthetic with zero pixelation.
  */
 function paintHifzBlurRegions(
   canvas: HTMLCanvasElement,
@@ -269,42 +269,54 @@ function paintHifzBlurRegions(
   theme: ThemeMode,
 ): void {
   if (boxes.length === 0) return;
-  const scratch = document.createElement("canvas");
-  const sctx = scratch.getContext("2d");
-  if (!sctx) return;
+  const blurred = document.createElement("canvas");
+  blurred.width = canvas.width;
+  blurred.height = canvas.height;
+  const bctx = blurred.getContext("2d");
+  if (!bctx) return;
 
   const surface = THEME_SURFACE[theme];
-  const blurScale = Math.max(6, 7 * dpr);
+  const blurPx = Math.max(5, Math.round(7 * dpr));
+
+  // Single GPU-accelerated Gaussian blur pass of the page so adjacent words blend smoothly.
+  bctx.fillStyle = surface;
+  bctx.fillRect(0, 0, blurred.width, blurred.height);
+  if (typeof bctx.filter === "string") {
+    bctx.filter = `blur(${blurPx}px)`;
+    bctx.drawImage(canvas, 0, 0);
+    bctx.filter = "none";
+  } else {
+    // Fallback for engines without Canvas2D filter: soft 2-step downscale/upscale.
+    const fallbackCtx = bctx as CanvasRenderingContext2D;
+    const tmp = document.createElement("canvas");
+    tmp.width = Math.max(16, Math.round(canvas.width / (4 * dpr)));
+    tmp.height = Math.max(16, Math.round(canvas.height / (4 * dpr)));
+    const tctx = tmp.getContext("2d");
+    if (tctx) {
+      tctx.imageSmoothingEnabled = true;
+      tctx.imageSmoothingQuality = "high";
+      tctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
+      fallbackCtx.imageSmoothingEnabled = true;
+      fallbackCtx.imageSmoothingQuality = "high";
+      fallbackCtx.drawImage(tmp, 0, 0, blurred.width, blurred.height);
+    }
+  }
 
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const pad = Math.round(2 * dpr);
   for (const b of boxes) {
-    const px = Math.max(0, Math.floor((view.offsetX + b.x0 * view.scale) * dpr) - 2);
-    const py = Math.max(0, Math.floor((view.offsetY + b.y0 * view.scale) * dpr) - 2);
-    const px1 = Math.min(canvas.width, Math.ceil((view.offsetX + b.x1 * view.scale) * dpr) + 2);
-    const py1 = Math.min(canvas.height, Math.ceil((view.offsetY + b.y1 * view.scale) * dpr) + 2);
+    const px = Math.max(0, Math.floor((view.offsetX + b.x0 * view.scale) * dpr) - pad);
+    const py = Math.max(0, Math.floor((view.offsetY + b.y0 * view.scale) * dpr) - pad);
+    const px1 = Math.min(canvas.width, Math.ceil((view.offsetX + b.x1 * view.scale) * dpr) + pad);
+    const py1 = Math.min(canvas.height, Math.ceil((view.offsetY + b.y1 * view.scale) * dpr) + pad);
     const pw = px1 - px;
     const ph = py1 - py;
-    if (pw <= 2 || ph <= 2) continue;
-
-    const sw = Math.max(3, Math.round(pw / blurScale));
-    const sh = Math.max(3, Math.round(ph / blurScale));
-    scratch.width = sw;
-    scratch.height = sh;
-    sctx.imageSmoothingEnabled = true;
-    sctx.imageSmoothingQuality = "high";
-    sctx.clearRect(0, 0, sw, sh);
-    sctx.drawImage(canvas, px, py, pw, ph, 0, 0, sw, sh);
+    if (pw <= 0 || ph <= 0) continue;
 
     ctx.fillStyle = surface;
     ctx.fillRect(px, py, pw, ph);
-
-    ctx.save();
-    ctx.globalAlpha = 0.68;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(scratch, 0, 0, sw, sh, px, py, pw, ph);
-    ctx.restore();
+    ctx.drawImage(blurred, px, py, pw, ph, px, py, pw, ph);
   }
   ctx.restore();
 }

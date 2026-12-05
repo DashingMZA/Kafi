@@ -71,7 +71,7 @@
   left: 0;
   right: 0;
   width: 100%;
-  font-size: clamp(32px, 10.6cqi, 60px);
+  font-size: clamp(78px, 26cqi, 150px);
   line-height: 1;
   font-weight: 400;
   padding-top: 0;
@@ -121,8 +121,8 @@
 
 .palette__arabic.palette__arabic--calligraphy {
   font-family: "QuranWsSurahNames", "Amiri", serif;
-  font-size: 28px;
-  line-height: 1.1;
+  font-size: 42px;
+  line-height: 1.05;
   font-weight: 400;
 }
 
@@ -6119,24 +6119,22 @@ textarea:focus-visible {
 
   .reader-stage.reader-stage--hscroll {
     overflow-y: hidden;
-    padding-left: 0;
-    padding-right: 0;
+    padding: 0;
   }
 
   .app-shell--focus .reader-stage {
-    padding: calc(8px + var(--safe-top))
+    padding: calc(4px + var(--safe-top))
       max(12px, env(safe-area-inset-right, 0px))
-      calc(8px + var(--safe-bottom))
+      calc(4px + var(--safe-bottom))
       max(12px, env(safe-area-inset-left, 0px));
   }
 
   .app-shell--focus .reader-stage.reader-stage--hscroll {
-    padding-left: 0;
-    padding-right: 0;
+    padding: 0;
   }
 
-  /* Native horizontal scroll-snap slots each scroll vertically from the top in landscape so the
-     full-width page is never clipped and can be scrolled smoothly while keeping horizontal swipe. */
+  /* Native horizontal scroll-snap slots fill 100% of screen height in landscape and scroll
+     vertically edge-to-edge behind the floating pills (never trapped in a narrow band). */
   .mushaf-hscroll {
     height: 100%;
     overflow-x: auto;
@@ -6150,9 +6148,16 @@ textarea:focus-visible {
     overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
-    padding: 0
+    padding: calc(50px + var(--safe-top))
       max(12px, env(safe-area-inset-right, 0px))
-      0
+      calc(58px + var(--core-modes-row) + var(--safe-bottom))
+      max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .app-shell--focus .mushaf-hscroll__slot {
+    padding: calc(4px + var(--safe-top))
+      max(12px, env(safe-area-inset-right, 0px))
+      calc(4px + var(--safe-bottom))
       max(12px, env(safe-area-inset-left, 0px));
   }
 
