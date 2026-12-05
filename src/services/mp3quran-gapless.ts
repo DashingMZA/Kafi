@@ -204,7 +204,12 @@ export interface GaplessAudioService {
     surah: number,
     signal?: AbortSignal,
   ): Promise<GaplessSurahPayload | null>;
-  downloadSurah(reciter: ReciterInfo, surah: number, signal?: AbortSignal): Promise<void>;
+  downloadSurah(
+    reciter: ReciterInfo,
+    surah: number,
+    signal?: AbortSignal,
+    onProgress?: (loadedBytes: number, totalBytes: number) => void,
+  ): Promise<void>;
   dispose(): void;
 }
 
@@ -311,17 +316,45 @@ export function createGaplessAudioService(
     reciter: ReciterInfo,
     surah: number,
     signal?: AbortSignal,
+    onProgress?: (loadedBytes: number, totalBytes: number) => void,
   ): Promise<void> {
     if (!isGaplessReciter(reciter)) return;
     await loadRecitationTimings(reciter.mp3quranId, signal);
     const audioKey = gaplessSurahAudioCacheKey(reciter.id, surah);
-    if (await platform.cacheHas(AUDIO_BUCKET, audioKey)) return;
+    if (await platform.cacheHas(AUDIO_BUCKET, audioKey)) {
+      onProgress?.(1, 1);
+      return;
+    }
     const url = buildSurahAudioUrl(reciter.surahAudioUrl, surah);
     const res = await fetcher(url, { signal });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status} fetching ${url}`);
     }
-    const bytes = new Uint8Array(await res.arrayBuffer());
+    const totalBytes = Number(res.headers?.get("content-length") ?? 0);
+    let bytes: Uint8Array;
+    if (onProgress && res.body && totalBytes > 0) {
+      const reader = res.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let loaded = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value);
+          loaded += value.byteLength;
+          onProgress(loaded, totalBytes);
+        }
+      }
+      bytes = new Uint8Array(loaded);
+      let offset = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+    } else {
+      bytes = new Uint8Array(await res.arrayBuffer());
+      onProgress?.(bytes.byteLength, bytes.byteLength);
+    }
     await platform.cachePut(AUDIO_BUCKET, audioKey, bytes);
   }
 

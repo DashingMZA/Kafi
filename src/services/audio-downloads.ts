@@ -2,12 +2,15 @@ import type { SurahInfo } from "../data/types";
 import { browserNetworkKind } from "../platform/network";
 import type { NetworkKind, PlatformAdapter } from "../platform/types";
 import { audioCacheKey, type QuranApi } from "./quran-api";
+import { gaplessSurahAudioCacheKey } from "./mp3quran-gapless";
 
-/** The platform cache bucket that holds recitation audio, one entry per ayah. */
+/** The platform cache bucket that holds recitation audio (per-ayah or gapless per-surah). */
 export const AUDIO_BUCKET = "audio";
 
 /** Cache keys end in the surah and ayah as three digits each. */
 const KEY_TAIL = /^\d{6}$/;
+/** Gapless surah cache keys end in `_s` plus three surah digits. */
+const GAPLESS_SURAH_TAIL = /^\d{3}$/;
 
 export interface SurahAudioStatus {
   surah: number;
@@ -49,18 +52,30 @@ export async function readAudioStatus(
   surahs: readonly SurahInfo[],
 ): Promise<AudioStatus> {
   const prefix = audioCacheKey(reciterFolder, 1, 1).slice(0, -6);
+  const gaplessPrefix = gaplessSurahAudioCacheKey(reciterFolder, 1).slice(0, -3);
   const bySurah = new Map<number, SurahAudioStatus>(
     surahs.map((s) => [s.number, { surah: s.number, cached: 0, total: s.ayahs, bytes: 0 }]),
   );
 
   for (const { key, size } of await platform.cacheList(AUDIO_BUCKET)) {
+    if (key.startsWith(gaplessPrefix)) {
+      const tail = key.slice(gaplessPrefix.length);
+      if (GAPLESS_SURAH_TAIL.test(tail)) {
+        const entry = bySurah.get(Number(tail));
+        if (entry) {
+          entry.cached = entry.total;
+          entry.bytes += size;
+        }
+        continue;
+      }
+    }
     if (!key.startsWith(prefix)) continue;
     const tail = key.slice(prefix.length);
     if (!KEY_TAIL.test(tail)) continue;
     const entry = bySurah.get(Number(tail.slice(0, 3)));
     const ayah = Number(tail.slice(3));
     if (!entry || ayah < 1 || ayah > entry.total) continue;
-    entry.cached += 1;
+    entry.cached = Math.min(entry.total, entry.cached + 1);
     entry.bytes += size;
   }
 
@@ -81,6 +96,7 @@ export async function deleteSurahAudio(
   reciterFolder: string,
   surah: SurahInfo,
 ): Promise<void> {
+  await platform.cacheDelete(AUDIO_BUCKET, gaplessSurahAudioCacheKey(reciterFolder, surah.number));
   for (let ayah = 1; ayah <= surah.ayahs; ayah++) {
     await platform.cacheDelete(AUDIO_BUCKET, audioCacheKey(reciterFolder, surah.number, ayah));
   }

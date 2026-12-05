@@ -1218,9 +1218,33 @@ export function App({
     [userStore, persistUser],
   );
 
+  const downloadAudioApi = useMemo(
+    () => ({
+      downloadSurahAudio: async (
+        folder: string,
+        surah: number,
+        ayahCount: number,
+        onProgress: (done: number, total: number) => void,
+        signal?: AbortSignal,
+      ) => {
+        const reciter = reciterById.get(folder);
+        if (isGaplessReciter(reciter)) {
+          await gaplessAudio.downloadSurah(reciter, surah, signal, (loaded, total) => {
+            const done = total > 0 ? Math.min(ayahCount, Math.round((loaded / total) * ayahCount)) : 0;
+            onProgress(done, ayahCount);
+          });
+          onProgress(ayahCount, ayahCount);
+          return;
+        }
+        await quranApi.downloadSurahAudio(folder, surah, ayahCount, onProgress, signal);
+      },
+    }),
+    [quranApi, gaplessAudio, reciterById],
+  );
+
   const downloads = useAudioDownloads({
     platform,
-    api: quranApi,
+    api: downloadAudioApi,
     surahs: catalog.surahs,
     reciterId: audioState.reciterId,
     folder: reciterById.get(audioState.reciterId)?.subfolder ?? audioState.reciterId,

@@ -4,9 +4,12 @@ import { createAudioController, type AudioElementLike } from "../src/services/au
 import {
   buildSurahAudioUrl,
   buildTimingsUrl,
+  createGaplessAudioService,
   findGaplessAyahAtMs,
+  gaplessSurahAudioCacheKey,
   parseGaplessSurahTimings,
 } from "../src/services/mp3quran-gapless";
+import { deleteSurahAudio, readAudioStatus } from "../src/services/audio-downloads";
 import type { SurahInfo } from "../src/data/types";
 
 const SURAHS: SurahInfo[] = [
@@ -197,5 +200,63 @@ describe("mp3quran gapless reciters & timings", () => {
     // Seeked back to ayah 1 start (2.0s) instead of advancing to ayah 2
     expect(deck.currentTime).toBe(2);
     controller.dispose();
+  });
+
+  it("downloads gapless surah MP3 + timings offline, reports status, and deletes cleanly", async () => {
+    const store = new Map<string, Uint8Array>();
+    const platform = {
+      cacheGet: async (bucket: string, key: string) => store.get(`${bucket}:${key}`) ?? null,
+      cachePut: async (bucket: string, key: string, bytes: Uint8Array) => {
+        store.set(`${bucket}:${key}`, bytes);
+      },
+      cacheHas: async (bucket: string, key: string) => store.has(`${bucket}:${key}`),
+      cacheDelete: async (bucket: string, key: string) => {
+        store.delete(`${bucket}:${key}`);
+      },
+      cacheList: async (bucket: string) =>
+        [...store.entries()]
+          .filter(([k]) => k.startsWith(`${bucket}:`))
+          .map(([k, v]) => ({ key: k.slice(bucket.length + 1), size: v.byteLength })),
+    };
+
+    const timingsJson = JSON.stringify({
+      surahs: {
+        "1": {
+          ayah_timings: { ayahs: [[1, 0, 3000], [2, 3000, 6000]] },
+          word_timings: { duration_ms: 6000 },
+        },
+      },
+    });
+    const fakeMp3 = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
+    const fetcher = vi.fn(async (url: string | URL | Request) => {
+      const s = String(url);
+      if (s.includes("/timings/")) {
+        return new Response(timingsJson, { status: 200 });
+      }
+      return new Response(fakeMp3, {
+        status: 200,
+        headers: { "content-length": String(fakeMp3.byteLength) },
+      });
+    }) as unknown as typeof fetch;
+
+    const service = createGaplessAudioService(platform, fetcher);
+    const shatri = catalog.reciters.find((r) => r.id === "Abu_Bakr_Ash-Shaatree_128kbps")!;
+    const progress: Array<[number, number]> = [];
+
+    await service.downloadSurah(shatri, 1, undefined, (loaded, total) => progress.push([loaded, total]));
+    expect(progress.length).toBeGreaterThan(0);
+    expect(store.has(`audio:${gaplessSurahAudioCacheKey(shatri.id, 1)}`)).toBe(true);
+
+    const status = await readAudioStatus(platform, shatri.subfolder, SURAHS);
+    expect(status.bySurah.get(1)?.cached).toBe(2);
+    expect(status.bySurah.get(1)?.bytes).toBe(fakeMp3.byteLength);
+    expect(status.bySurah.get(2)?.cached).toBe(0);
+
+    await deleteSurahAudio(platform, shatri.subfolder, SURAHS[0]);
+    const afterDelete = await readAudioStatus(platform, shatri.subfolder, SURAHS);
+    expect(afterDelete.bySurah.get(1)?.cached).toBe(0);
+    expect(afterDelete.bytes).toBe(0);
+
+    service.dispose();
   });
 });

@@ -72,7 +72,8 @@ describe("deleteSurahAudio", () => {
   it("removes every ayah of the surah for that reciter", async () => {
     const cacheDelete = vi.fn(async () => undefined);
     await deleteSurahAudio({ cacheDelete }, FOLDER, SURAHS[1]);
-    expect(cacheDelete).toHaveBeenCalledTimes(4);
+    expect(cacheDelete).toHaveBeenCalledTimes(5);
+    expect(cacheDelete).toHaveBeenCalledWith(AUDIO_BUCKET, `${FOLDER}_s002`);
     expect(cacheDelete).toHaveBeenCalledWith(AUDIO_BUCKET, audioCacheKey(FOLDER, 2, 1));
     expect(cacheDelete).toHaveBeenCalledWith(AUDIO_BUCKET, audioCacheKey(FOLDER, 2, 4));
   });
