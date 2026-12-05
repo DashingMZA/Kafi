@@ -415,7 +415,7 @@ export function QvpPageCanvas({
         qvpPage.highlight(T.ayah(s, a), {
           mode: "band",
           band: isDark ? palette.dark : palette.light,
-          radius: 4,
+          radius: 0,
         });
       }
 
@@ -426,7 +426,7 @@ export function QvpPageCanvas({
           qvpPage.highlight(T.ayah(s, a), {
             mode: "band",
             band: isDark ? "#38bdf83d" : "#0ea5e92e",
-            radius: 4,
+            radius: 0,
           });
         }
       }
@@ -436,19 +436,19 @@ export function QvpPageCanvas({
           qvpPage.highlight(T.ayah(s, a), {
             mode: "band",
             band: isDark ? "#34d39938" : "#15705d24",
-            radius: 4,
+            radius: 0,
           });
         }
       }
 
-      // Playing ayah (green band) + active spoken word (yellow/gold highlight)
+      // Playing ayah (sharp green band) + active spoken word (yellow glyph ink only, no box)
       if (playingAyah) {
         const [s, a] = playingAyah.split(":").map(Number);
         if (Number.isInteger(s) && Number.isInteger(a)) {
           qvpPage.highlight(T.ayah(s, a), {
             mode: "band",
             band: isDark ? "#10b9813d" : "#10b98129",
-            radius: 4,
+            radius: 0,
           });
           if (playingWordRange) {
             const [startW, endW] = playingWordRange;
@@ -459,10 +459,9 @@ export function QvpPageCanvas({
             });
             if (activeIndices.length > 0) {
               qvpPage.highlight(T.words(activeIndices), {
-                mode: "both",
-                band: isDark ? "#facc1547" : "#facc155c",
+                mode: "ink",
                 ink: isDark ? "#facc15" : "#b45309",
-                radius: 4,
+                radius: 0,
               });
             }
           }
@@ -478,7 +477,7 @@ export function QvpPageCanvas({
             qvpPage.highlight(T.ayah(s, a), {
               mode: "band",
               band: isDark ? "#f871713d" : "#dc262629",
-              radius: 4,
+              radius: 0,
             });
           } else {
             const wordSet = new Set(badge.words);
@@ -489,7 +488,7 @@ export function QvpPageCanvas({
               qvpPage.highlight(T.words(indices), {
                 mode: "band",
                 band: isDark ? "#f8717152" : "#dc262638",
-                radius: 4,
+                radius: 0,
               });
             }
           }
