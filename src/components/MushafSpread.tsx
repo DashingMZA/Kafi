@@ -56,8 +56,8 @@ interface SpreadSlot {
   left: PageEntry | null;
 }
 
-/** Mounted slots on each side of the visible spread; the rest are empty snap placeholders. */
-const WINDOW = 2;
+/** Mounted slots on each side of the visible spread (prev/current/next); the rest are snap placeholders. */
+const WINDOW = 1;
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;

@@ -38,8 +38,13 @@ export interface MushafScrollProps {
   onTogglePalette: () => void;
 }
 
-/** Pages mounted on each side of the current one; the rest are same-sized placeholders. */
-const WINDOW = 2;
+/** Pages mounted on each side of the current one (prev/current/next); the rest are placeholders. */
+const WINDOW = 1;
+
+function pageContainsAyah(entry: PageEntry, ayah: AyahKey | null): boolean {
+  if (!ayah) return false;
+  return entry.ayahs.some((seg) => `${seg.surah}:${seg.ayah}` === ayah);
+}
 
 /**
  * The mushaf as one vertical column that scrolls like a document. Every page slot has the same
@@ -225,6 +230,10 @@ export function MushafScroll({
       ref={scrollRef} onClick={onTapPage ?? onClearSelection}>
       {pages.map((entry) => {
         const mounted = entry.page >= from && entry.page <= to;
+        const isCurrent = entry.page === currentPage;
+        const hasPlaying = isCurrent || pageContainsAyah(entry, playingAyah);
+        const hasSelected = isCurrent || pageContainsAyah(entry, selectedAyah);
+        const hasLocated = isCurrent || pageContainsAyah(entry, locatedAyah);
         return (
           <div key={entry.page} className="reader-scroll__slot" data-page={entry.page}>
             {mounted && (
@@ -237,10 +246,10 @@ export function MushafScroll({
                   theme={theme}
                   tajweed={tajweed}
                   side="single"
-                  selectedAyah={selectedAyah}
-                  locatedAyah={locatedAyah}
-                  playingAyah={playingAyah}
-            playingWordRange={playingWordRange}
+                  selectedAyah={hasSelected ? selectedAyah : null}
+                  locatedAyah={hasLocated ? locatedAyah : null}
+                  playingAyah={hasPlaying ? playingAyah : null}
+                  playingWordRange={hasPlaying ? playingWordRange : null}
                   highlights={highlights}
                   bookmarks={bookmarks}
                   blurSet={blurSet}

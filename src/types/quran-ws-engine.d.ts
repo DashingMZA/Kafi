@@ -92,6 +92,8 @@ declare module "@quran.ws/engine" {
     maskBoxesView(): Array<{ id: number; x0: number; y0: number; x1: number; y1: number; radius: number; color: number }>;
     unmask(): void;
     hitTestView(viewX: number, viewY: number, opts?: Record<string, unknown>): QvpHit | null;
+    buildPaths(): Path2D[];
+    pathEvenOdd(index: number): boolean;
   }
 
   export class QvpAtlas {
@@ -110,9 +112,19 @@ declare module "@quran.ws/engine" {
   export class CanvasRenderer {
     canvas: HTMLCanvasElement;
     ctx: CanvasRenderingContext2D;
+    base: HTMLCanvasElement;
+    ornamentLayer: HTMLCanvasElement | null;
     baseKey: string;
     constructor(canvas: HTMLCanvasElement);
     draw(page: QvpPage, view: QvpView, dpr: number): void;
+    pathGroup(page: QvpPage, pathIndex: number): number;
+    setGroupTransform(
+      ctx: CanvasRenderingContext2D,
+      page: QvpPage,
+      view: QvpView,
+      group: number,
+      dpr: number,
+    ): void;
   }
 
   export const Sel: {

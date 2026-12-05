@@ -28,13 +28,31 @@ function getQalunLayers() {
   return cachedQalunLayers;
 }
 
+/** Detects iOS / iPadOS (WebKit enforces a strict ~224-384 MB per-process canvas GPU limit). */
+function isIOSDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  if (/iP(hone|ad|od)/i.test(ua)) return true;
+  return navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+}
+
+/** Explicitly drops a canvas's GPU backing store (critical on iOS WebKit to prevent Jetsam OOM). */
+function releaseCanvas(canvas: HTMLCanvasElement | null | undefined): void {
+  if (!canvas) return;
+  if (canvas.width !== 0) canvas.width = 0;
+  if (canvas.height !== 0) canvas.height = 0;
+}
+
 /**
  * Small LRU cache of already-rasterized static page canvases (ink + Tajweed + Qalun header + frame).
  * When a swipe commits and React swaps a neighbor page into the active slot, blitting from this
  * cache takes ~0.1ms (zero blank frame, zero WASM/Path2D re-rasterization stutter).
  */
-const MAX_CACHED_CANVASES = 8;
 const STATIC_CANVAS_CACHE = new Map<string, HTMLCanvasElement>();
+
+function maxCachedCanvases(): number {
+  return isIOSDevice() ? 3 : 6;
+}
 
 function getCachedStaticCanvas(key: string): HTMLCanvasElement | null {
   const hit = STATIC_CANVAS_CACHE.get(key);
@@ -50,14 +68,22 @@ function storeStaticCanvas(key: string, source: HTMLCanvasElement): void {
   copy.width = source.width;
   copy.height = source.height;
   const ctx = copy.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) {
+    releaseCanvas(copy);
+    return;
+  }
   ctx.drawImage(source, 0, 0);
+  const existing = STATIC_CANVAS_CACHE.get(key);
+  if (existing && existing !== copy) releaseCanvas(existing);
   STATIC_CANVAS_CACHE.delete(key);
   STATIC_CANVAS_CACHE.set(key, copy);
-  while (STATIC_CANVAS_CACHE.size > MAX_CACHED_CANVASES) {
+  const limit = maxCachedCanvases();
+  while (STATIC_CANVAS_CACHE.size > limit) {
     const oldest = STATIC_CANVAS_CACHE.keys().next().value;
     if (oldest === undefined) break;
+    const evicted = STATIC_CANVAS_CACHE.get(oldest);
     STATIC_CANVAS_CACHE.delete(oldest);
+    releaseCanvas(evicted);
   }
 }
 
@@ -257,6 +283,53 @@ function paintSurahHeaderFrames(
 }
 
 /**
+ * Paints the active spoken word's yellow/amber ink directly onto the target canvas without
+ * calling `qvpPage.highlight(..., { mode: "ink" })`.
+ *
+ * Using `mode: "ink"` mutates `styledPaths()`, which invalidates `CanvasRenderer.baseKey` and
+ * forces `this.base.width = W; this.base.height = baseH;` on every single spoken word (~2-4x/sec).
+ * On iOS WebKit, that rapid IOSurface reallocation (~10 MB/word at 3x DPR) triggers Jetsam OOM.
+ */
+function paintSpokenWordInk(
+  renderer: CanvasRenderer,
+  qvpPage: QvpPage,
+  activeIndices: number[],
+  view: QvpView,
+  dpr: number,
+  isDark: boolean,
+): void {
+  if (activeIndices.length === 0) return;
+  if (
+    typeof qvpPage.buildPaths !== "function" ||
+    typeof renderer.setGroupTransform !== "function" ||
+    typeof renderer.pathGroup !== "function"
+  ) {
+    return;
+  }
+  const paths = qvpPage.buildPaths();
+  const ctx = renderer.ctx;
+  ctx.save();
+  ctx.fillStyle = isDark ? "#facc15" : "#b45309";
+  let curGroup = -1;
+  for (const wi of activeIndices) {
+    const w = qvpPage.words[wi];
+    if (!w) continue;
+    const endPath = w.firstPath + w.nPaths;
+    for (let p = w.firstPath; p < endPath; p += 1) {
+      const path2d = paths[p];
+      if (!path2d) continue;
+      const group = renderer.pathGroup(qvpPage, p);
+      if (group !== curGroup) {
+        renderer.setGroupTransform(ctx, qvpPage, view, group, dpr);
+        curGroup = group;
+      }
+      ctx.fill(path2d, qvpPage.pathEvenOdd(p) ? "evenodd" : "nonzero");
+    }
+  }
+  ctx.restore();
+}
+
+/**
  * Softly blurs hidden (Hifz) words directly on the canvas using a true smooth Gaussian blur
  * (`ctx.filter = "blur(7px)"`) with uniform line height across the page and zero horizontal bleed
  * into adjacent ayah medallions.
@@ -273,96 +346,104 @@ function paintHifzBlurRegions(
   const blurred = document.createElement("canvas");
   blurred.width = canvas.width;
   blurred.height = canvas.height;
-  const bctx = blurred.getContext("2d");
-  if (!bctx) return;
+  try {
+    const bctx = blurred.getContext("2d");
+    if (!bctx) return;
 
-  const surface = THEME_SURFACE[theme];
-  const blurPx = Math.max(5, Math.round(7 * dpr));
+    const surface = THEME_SURFACE[theme];
+    const blurPx = Math.max(5, Math.round(7 * dpr));
 
-  // Single GPU-accelerated Gaussian blur pass of the page so adjacent words blend smoothly.
-  bctx.fillStyle = surface;
-  bctx.fillRect(0, 0, blurred.width, blurred.height);
-  if (typeof bctx.filter === "string") {
-    bctx.filter = `blur(${blurPx}px)`;
-    bctx.drawImage(canvas, 0, 0);
-    bctx.filter = "none";
-  } else {
-    const fallbackCtx = bctx as CanvasRenderingContext2D;
-    const tmp = document.createElement("canvas");
-    tmp.width = Math.max(16, Math.round(canvas.width / (4 * dpr)));
-    tmp.height = Math.max(16, Math.round(canvas.height / (4 * dpr)));
-    const tctx = tmp.getContext("2d");
-    if (tctx) {
-      tctx.imageSmoothingEnabled = true;
-      tctx.imageSmoothingQuality = "high";
-      tctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
-      fallbackCtx.imageSmoothingEnabled = true;
-      fallbackCtx.imageSmoothingQuality = "high";
-      fallbackCtx.drawImage(tmp, 0, 0, blurred.width, blurred.height);
-    }
-  }
-
-  // Group word boxes into printed lines and give every line the exact same uniform height.
-  const lines: Array<{
-    midY: number;
-    avgH: number;
-    boxes: Array<{ x0: number; y0: number; x1: number; y1: number }>;
-  }> = [];
-  for (const b of boxes) {
-    const h = b.y1 - b.y0;
-    if (h <= 0 || b.x1 <= b.x0) continue;
-    const midY = (b.y0 + b.y1) / 2;
-    let line = lines.find((l) => Math.abs(l.midY - midY) <= Math.max(h, l.avgH) * 0.5);
-    if (!line) {
-      line = { midY, avgH: h, boxes: [] };
-      lines.push(line);
-    }
-    line.boxes.push(b);
-    const n = line.boxes.length;
-    line.midY += (midY - line.midY) / n;
-    line.avgH += (h - line.avgH) / n;
-  }
-
-  const lineHeights = lines
-    .map((l) => {
-      let top = Infinity;
-      let bottom = -Infinity;
-      for (const b of l.boxes) {
-        if (b.y0 < top) top = b.y0;
-        if (b.y1 > bottom) bottom = b.y1;
+    // Single GPU-accelerated Gaussian blur pass of the page so adjacent words blend smoothly.
+    bctx.fillStyle = surface;
+    bctx.fillRect(0, 0, blurred.width, blurred.height);
+    if (typeof bctx.filter === "string") {
+      bctx.filter = `blur(${blurPx}px)`;
+      bctx.drawImage(canvas, 0, 0);
+      bctx.filter = "none";
+    } else {
+      const fallbackCtx = bctx as CanvasRenderingContext2D;
+      const tmp = document.createElement("canvas");
+      tmp.width = Math.max(16, Math.round(canvas.width / (4 * dpr)));
+      tmp.height = Math.max(16, Math.round(canvas.height / (4 * dpr)));
+      try {
+        const tctx = tmp.getContext("2d");
+        if (tctx) {
+          tctx.imageSmoothingEnabled = true;
+          tctx.imageSmoothingQuality = "high";
+          tctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
+          fallbackCtx.imageSmoothingEnabled = true;
+          fallbackCtx.imageSmoothingQuality = "high";
+          fallbackCtx.drawImage(tmp, 0, 0, blurred.width, blurred.height);
+        }
+      } finally {
+        releaseCanvas(tmp);
       }
-      return bottom - top;
-    })
-    .filter((h) => h > 0)
-    .sort((a, b) => a - b);
-  const uniformLineH =
-    lineHeights.length > 0 ? lineHeights[Math.floor(lineHeights.length / 2)] : 0;
-
-  ctx.save();
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  for (const line of lines) {
-    const halfH = uniformLineH / 2;
-    const py = Math.max(0, Math.floor((view.offsetY + (line.midY - halfH) * view.scale) * dpr));
-    const py1 = Math.min(
-      canvas.height,
-      Math.ceil((view.offsetY + (line.midY + halfH) * view.scale) * dpr),
-    );
-    const ph = py1 - py;
-    if (ph <= 0) continue;
-
-    for (const b of line.boxes) {
-      // Zero horizontal padding so adjacent ayah medallions are never clipped.
-      const px = Math.max(0, Math.floor((view.offsetX + b.x0 * view.scale) * dpr));
-      const px1 = Math.min(canvas.width, Math.ceil((view.offsetX + b.x1 * view.scale) * dpr));
-      const pw = px1 - px;
-      if (pw <= 0) continue;
-
-      ctx.fillStyle = surface;
-      ctx.fillRect(px, py, pw, ph);
-      ctx.drawImage(blurred, px, py, pw, ph, px, py, pw, ph);
     }
+
+    // Group word boxes into printed lines and give every line the exact same uniform height.
+    const lines: Array<{
+      midY: number;
+      avgH: number;
+      boxes: Array<{ x0: number; y0: number; x1: number; y1: number }>;
+    }> = [];
+    for (const b of boxes) {
+      const h = b.y1 - b.y0;
+      if (h <= 0 || b.x1 <= b.x0) continue;
+      const midY = (b.y0 + b.y1) / 2;
+      let line = lines.find((l) => Math.abs(l.midY - midY) <= Math.max(h, l.avgH) * 0.5);
+      if (!line) {
+        line = { midY, avgH: h, boxes: [] };
+        lines.push(line);
+      }
+      line.boxes.push(b);
+      const n = line.boxes.length;
+      line.midY += (midY - line.midY) / n;
+      line.avgH += (h - line.avgH) / n;
+    }
+
+    const lineHeights = lines
+      .map((l) => {
+        let top = Infinity;
+        let bottom = -Infinity;
+        for (const b of l.boxes) {
+          if (b.y0 < top) top = b.y0;
+          if (b.y1 > bottom) bottom = b.y1;
+        }
+        return bottom - top;
+      })
+      .filter((h) => h > 0)
+      .sort((a, b) => a - b);
+    const uniformLineH =
+      lineHeights.length > 0 ? lineHeights[Math.floor(lineHeights.length / 2)] : 0;
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    for (const line of lines) {
+      const halfH = uniformLineH / 2;
+      const py = Math.max(0, Math.floor((view.offsetY + (line.midY - halfH) * view.scale) * dpr));
+      const py1 = Math.min(
+        canvas.height,
+        Math.ceil((view.offsetY + (line.midY + halfH) * view.scale) * dpr),
+      );
+      const ph = py1 - py;
+      if (ph <= 0) continue;
+
+      for (const b of line.boxes) {
+        // Zero horizontal padding so adjacent ayah medallions are never clipped.
+        const px = Math.max(0, Math.floor((view.offsetX + b.x0 * view.scale) * dpr));
+        const px1 = Math.min(canvas.width, Math.ceil((view.offsetX + b.x1 * view.scale) * dpr));
+        const pw = px1 - px;
+        if (pw <= 0) continue;
+
+        ctx.fillStyle = surface;
+        ctx.fillRect(px, py, pw, ph);
+        ctx.drawImage(blurred, px, py, pw, ph, px, py, pw, ph);
+      }
+    }
+    ctx.restore();
+  } finally {
+    releaseCanvas(blurred);
   }
-  ctx.restore();
 }
 
 export function QvpPageCanvas({
@@ -447,14 +528,30 @@ export function QvpPageCanvas({
     return () => ro.disconnect();
   }, []);
 
+  // Release GPU backing stores immediately on unmount so iOS WebKit never accumulates dead IOSurfaces.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    return () => {
+      const renderer = rendererRef.current;
+      if (renderer) {
+        releaseCanvas(renderer.base);
+        releaseCanvas(renderer.ornamentLayer);
+        renderer.baseKey = "";
+        rendererRef.current = null;
+      }
+      releaseCanvas(canvas);
+    };
+  }, []);
+
   // Paint synchronously in useLayoutEffect so swipe handoff never shows a blank canvas frame.
   useLayoutEffect(() => {
     const canvas = canvasRef.current;
     const qvpPage = readyPage;
     if (!canvas || !qvpPage || size.w <= 0 || size.h <= 0) return;
 
-    // Use full native Retina DPR (up to 3x on iPhone) for razor-sharp HD calligraphy.
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    // Cap iOS canvas DPR at 2x to stay well below WebKit's ~224-384 MB GPU canvas limit (>55% savings).
+    const maxDpr = isIOSDevice() ? 2 : 3;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const targetW = Math.round(size.w * dpr);
     const targetH = Math.round(size.h * dpr);
     if (canvas.width !== targetW) canvas.width = targetW;
@@ -544,23 +641,18 @@ export function QvpPageCanvas({
         });
       }
 
-      // Active spoken word (yellow glyph ink only, no stacked box)
+      // Active spoken word indices — painted as a lightweight overlay after renderer.draw()
+      // so CanvasRenderer.base is NEVER reallocated on word changes.
+      let activeSpokenIndices: number[] = [];
       if (playingAyah && playingWordRange) {
         const [s, a] = playingAyah.split(":").map(Number);
         if (Number.isInteger(s) && Number.isInteger(a)) {
           const [startW, endW] = playingWordRange;
           const ayahWordIndices = qvpPage.targetWords(T.ayah(s, a));
-          const activeIndices = ayahWordIndices.filter((wi) => {
+          activeSpokenIndices = ayahWordIndices.filter((wi) => {
             const wordPos = (qvpPage.words[wi]?.word ?? 1) - 1;
             return wordPos >= startW && wordPos < endW;
           });
-          if (activeIndices.length > 0) {
-            qvpPage.highlight(T.words(activeIndices), {
-              mode: "ink",
-              ink: isDark ? "#facc15" : "#b45309",
-              radius: 0,
-            });
-          }
         }
       }
 
@@ -634,6 +726,9 @@ export function QvpPageCanvas({
         lastBaseSigRef.current = baseSig;
       }
       renderer.draw(qvpPage, view, dpr);
+      if (activeSpokenIndices.length > 0) {
+        paintSpokenWordInk(renderer, qvpPage, activeSpokenIndices, view, dpr, isDark);
+      }
       if (blurBoxes.length > 0) {
         paintHifzBlurRegions(canvas, renderer.ctx, blurBoxes, view, dpr, theme);
       }
