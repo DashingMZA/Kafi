@@ -154,13 +154,20 @@ describe("mp3quran gapless reciters & timings", () => {
     expect(deck.pauseCalls).toBe(pausesBefore);
     expect(getGaplessSurah).toHaveBeenCalledTimes(1);
 
-    // Cross end of surah 1 -> moves to surah 2 ayah 1
+    // Cross end of surah 1 -> plays same-reciter Bismillah (1:1) first when surah 2 has no ayah-0 timing, then surah 2
     deck.currentTime = 10.6;
     deck.ontimeupdate?.();
     await vi.waitFor(() => {
-      expect(getGaplessSurah).toHaveBeenCalledTimes(2);
+      expect(getGaplessSurah).toHaveBeenCalledTimes(3);
     });
-    expect(deck.src).toContain("/002.mp3");
+    expect(deck.src).toContain("/001.mp3");
+
+    // Finish Bismillah (1:1 ends at 5000ms) -> transitions to surah 2 MP3
+    deck.currentTime = 5.05;
+    deck.ontimeupdate?.();
+    await vi.waitFor(() => {
+      expect(deck.src).toContain("/002.mp3");
+    });
 
     controller.dispose();
   });
