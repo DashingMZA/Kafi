@@ -17,7 +17,7 @@ const REQUIRED_PERMISSIONS = [
 ];
 
 const MARKER = "KafiAndroid";
-const PATCH_VERSION_MARKER = "setPlaybackState";
+const PATCH_VERSION_MARKER = "topBarPadded";
 const WORK_RUNTIME_DEP = 'implementation("androidx.work:work-runtime:2.10.0")';
 const PROGUARD_MARKER = "# Kafi WorkManager, Room, and WebView JS bridge keep rules";
 const PROGUARD_RULES = `
@@ -157,12 +157,13 @@ class MainActivity : TauriActivity() {
       )
       val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
       val keyboardOpen = ime.bottom > bars.bottom
-      v.setPadding(bars.left, 0, bars.right, if (keyboardOpen) ime.bottom else 0)
-      // Report the bars' room even while focus mode hides them, so hiding them moves nothing.
+      // topBarPadded: keep WebView strictly below the notification bar (painted in app theme color),
+      // while letting the bottom bar remain immersive.
+      v.setPadding(bars.left, bars.top, bars.right, if (keyboardOpen) ime.bottom else 0)
       val room = windowInsets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars())
       val cutout = windowInsets.getInsets(WindowInsetsCompat.Type.displayCutout())
       val density = resources.displayMetrics.density
-      safeTopDp = maxOf(room.top, cutout.top) / density
+      safeTopDp = 0f
       safeBottomDp = if (keyboardOpen) 0f else maxOf(room.bottom, cutout.bottom) / density
       pushSafeArea()
       WindowInsetsCompat.CONSUMED
