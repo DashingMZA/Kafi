@@ -2,6 +2,16 @@ import { useEffect, useRef } from "react";
 
 interface AndroidBridge {
   setPlaybackActive?: (on: boolean, title: string) => void;
+  setPlaybackState?: (
+    visible: boolean,
+    playing: boolean,
+    keepAlive: boolean,
+    title: string,
+    subtitle: string,
+    positionMs: number,
+    durationMs: number,
+    speed: number,
+  ) => void;
 }
 
 type MediaActionHook = ((action: string) => void) | undefined;
@@ -16,11 +26,15 @@ export interface BackgroundPlaybackOptions {
   /** "Ayat 5" or "Basmalah"; the line under it, which changes every ayah. */
   ayahLabel: string;
   reciter: string;
+  speed?: number;
+  getPositionMs?: () => number;
+  getDurationMs?: () => number;
   onPlay: () => void;
   onPause: () => void;
   onStop: () => void;
   onNext: () => void;
   onPrev: () => void;
+  onSeekTo?: (ms: number) => void;
 }
 
 /**
@@ -44,44 +58,81 @@ const ARTWORK = [
  * with each ayah; the Android notification shows the surah and reciter and changes only with them.
  */
 export function useBackgroundPlayback(opts: BackgroundPlaybackOptions): void {
-  const { active, playing, surah, ayahLabel, reciter } = opts;
+  const { active, playing, surah, ayahLabel, reciter, speed = 1 } = opts;
   const handlers = useRef(opts);
   handlers.current = opts;
 
-  // Android foreground service.
+  // Android foreground media service & native MediaSession (lock screen, shade & HyperIsland).
   const androidTitle = surah && reciter ? `${surah} · ${reciter}` : surah;
+  const androidSubline = [ayahLabel, reciter].filter(Boolean).join(" · ") || "Kafi · murottal";
   const androidOn = useRef(false);
   useEffect(() => {
     if (typeof window === "undefined") return;
     const android = (window as unknown as { KafiAndroid?: AndroidBridge }).KafiAndroid;
-    if (!android?.setPlaybackActive) return;
-    if (active) {
-      androidOn.current = true;
+    if (!android?.setPlaybackState && !android?.setPlaybackActive) return;
+
+    const pushState = (visible: boolean, isPlaying: boolean, keepAlive: boolean) => {
       try {
-        android.setPlaybackActive(true, androidTitle);
+        if (android.setPlaybackState) {
+          const pos = Math.max(0, Math.round(handlers.current.getPositionMs?.() ?? 0));
+          const dur = Math.max(0, Math.round(handlers.current.getDurationMs?.() ?? 0));
+          android.setPlaybackState(
+            visible,
+            isPlaying,
+            keepAlive,
+            visible ? surah || "Murottal" : "",
+            visible ? androidSubline : "",
+            pos,
+            dur,
+            isPlaying ? speed : 0,
+          );
+        } else {
+          android.setPlaybackActive?.(keepAlive, keepAlive ? androidTitle : "");
+        }
       } catch {
         // An older app build without the bridge method.
       }
-      return;
+    };
+
+    if (active) {
+      androidOn.current = true;
+      pushState(true, true, true);
+      // Audio metadata (duration) often arrives slightly after play starts; sync once more so the seekbar populates.
+      const syncTimer = window.setTimeout(() => pushState(true, true, true), 450);
+      return () => window.clearTimeout(syncTimer);
     }
+
     if (!androidOn.current) return;
+
+    // If a surah is still loaded (paused), detach foreground after a short gap but keep the paused player card resumable.
+    if (surah && android.setPlaybackState) {
+      const pauseTimer = window.setTimeout(() => {
+        pushState(true, false, false);
+      }, ANDROID_OFF_DELAY_MS);
+      return () => window.clearTimeout(pauseTimer);
+    }
+
     const timer = window.setTimeout(() => {
       androidOn.current = false;
-      try {
-        android.setPlaybackActive?.(false, "");
-      } catch {
-        // ignore
-      }
+      pushState(false, false, false);
     }, ANDROID_OFF_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [active, androidTitle]);
+  }, [active, playing, surah, ayahLabel, reciter, speed, androidTitle, androidSubline]);
 
-  // The "Jeda" button on the Android notification calls back into the page.
+  // Native Android MediaSession / notification buttons call back into the page.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const w = window as unknown as { __kafiMediaAction?: MediaActionHook };
     w.__kafiMediaAction = (action) => {
-      if (action === "pause") handlers.current.onPause();
+      if (action === "play") handlers.current.onPlay();
+      else if (action === "pause") handlers.current.onPause();
+      else if (action === "stop") handlers.current.onStop();
+      else if (action === "next") handlers.current.onNext();
+      else if (action === "prev") handlers.current.onPrev();
+      else if (action.startsWith("seek:")) {
+        const ms = Number(action.slice(5));
+        if (Number.isFinite(ms)) handlers.current.onSeekTo?.(ms);
+      }
     };
     return () => {
       w.__kafiMediaAction = undefined;
@@ -89,7 +140,11 @@ export function useBackgroundPlayback(opts: BackgroundPlaybackOptions): void {
       androidOn.current = false;
       const android = (window as unknown as { KafiAndroid?: AndroidBridge }).KafiAndroid;
       try {
-        android?.setPlaybackActive?.(false, "");
+        if (android?.setPlaybackState) {
+          android.setPlaybackState(false, false, false, "", "", 0, 0, 0);
+        } else {
+          android?.setPlaybackActive?.(false, "");
+        }
       } catch {
         // ignore
       }

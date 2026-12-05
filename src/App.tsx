@@ -2837,6 +2837,9 @@ export function App({
     surah: mediaSurah,
     ayahLabel: mediaAyahLabel,
     reciter: reciterById.get(audioState.reciterId)?.name ?? "",
+    speed: audioState.speed,
+    getPositionMs: () => audioController.getCurrentTimeMs(),
+    getDurationMs: () => audioController.getDurationMs(),
     onPlay: () => {
       if (!audioState.isPlaying) audioController.togglePlay();
     },
@@ -2844,6 +2847,7 @@ export function App({
     onStop: () => audioController.stop(),
     onNext: () => void audioController.next(),
     onPrev: () => void audioController.prev(),
+    onSeekTo: (ms) => audioController.seekToMs(ms),
   });
 
   const hideAudioDock = focusMode;

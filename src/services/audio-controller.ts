@@ -117,6 +117,8 @@ export interface AudioController {
   setSpeed(rate: number): void;
   /** Current playback position in milliseconds for word-level highlighting. */
   getCurrentTimeMs(): number;
+  getDurationMs(): number;
+  seekToMs(ms: number): void;
   /**
    * How far into the loaded ayah the playhead is, 0 to 1, measured over the recitation itself
    * (lead-in and trailing silence excluded). 0 while a new ayah is still loading.
@@ -901,6 +903,20 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       return typeof audio.currentTime === "number" && Number.isFinite(audio.currentTime)
         ? audio.currentTime * 1000
         : 0;
+    },
+    getDurationMs() {
+      const d = audio.duration;
+      return typeof d === "number" && Number.isFinite(d) && d > 0 ? d * 1000 : 0;
+    },
+    seekToMs(ms: number) {
+      const d = audio.duration;
+      if (typeof d !== "number" || !Number.isFinite(d) || d <= 0) return;
+      const target = Math.min(d, Math.max(0, ms / 1000));
+      try {
+        audio.currentTime = target;
+      } catch {
+        // Not seekable yet.
+      }
     },
     getProgress() {
       if (state.isLoading || !loadedKey || !audio.src) return 0;

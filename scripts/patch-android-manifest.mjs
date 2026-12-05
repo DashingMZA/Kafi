@@ -17,7 +17,7 @@ const REQUIRED_PERMISSIONS = [
 ];
 
 const MARKER = "KafiAndroid";
-const PATCH_VERSION_MARKER = "takeAuthUrl";
+const PATCH_VERSION_MARKER = "setPlaybackState";
 const WORK_RUNTIME_DEP = 'implementation("androidx.work:work-runtime:2.10.0")';
 const PROGUARD_MARKER = "# Kafi WorkManager, Room, and WebView JS bridge keep rules";
 const PROGUARD_RULES = `
@@ -59,6 +59,21 @@ const PLAYBACK_SERVICE_XML = `        <service
             android:name=".PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />`;
+
+const IC_STAT_KAFI_XML = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+  <path
+      android:fillColor="#FFFFFF"
+      android:pathData="M304,134 L354,96 L378,114 L378,342 Q378,394 326,394 L158,394 Q106,394 106,342 L106,286 L154,260 L154,328 Q154,344 170,344 L312,344 Q328,344 328,328 L328,150 Z" />
+  <path
+      android:fillColor="#FFFFFF"
+      android:pathData="M184,222.5 A9.5,9.5 0 0,1 203,222.5 L203,249.5 A9.5,9.5 0 0,1 184,249.5 Z M216,193.5 A9.5,9.5 0 0,1 235,193.5 L235,278.5 A9.5,9.5 0 0,1 216,278.5 Z M248,213.5 A9.5,9.5 0 0,1 267,213.5 L267,258.5 A9.5,9.5 0 0,1 248,258.5 Z M280,203.5 A9.5,9.5 0 0,1 299,203.5 L299,268.5 A9.5,9.5 0 0,1 280,268.5 Z" />
+</vector>
+`;
 
 const FILE_PATHS_XML = `<?xml version="1.0" encoding="utf-8"?>
 <paths>
@@ -222,20 +237,37 @@ class MainActivity : TauriActivity() {
     super.onDestroy()
   }
 
-  private fun applyPlayback(on: Boolean, title: String) {
+  private fun applyPlayback(
+    visible: Boolean,
+    playing: Boolean,
+    keepAlive: Boolean,
+    title: String,
+    subtitle: String,
+    positionMs: Long,
+    durationMs: Long,
+    speed: Float,
+  ) {
     val wasActive = playbackActive
-    playbackActive = on
-    if (on) {
-      if (PlaybackService.isRunning) {
-        PlaybackService.updateTitle(this, title)
-      } else {
-        try {
-          val intent = Intent(this, PlaybackService::class.java).putExtra(PlaybackService.EXTRA_TITLE, title)
+    playbackActive = visible && keepAlive
+    if (visible) {
+      val intent = Intent(this, PlaybackService::class.java).apply {
+        putExtra(PlaybackService.EXTRA_TITLE, title)
+        putExtra(PlaybackService.EXTRA_SUBTITLE, subtitle)
+        putExtra(PlaybackService.EXTRA_PLAYING, playing)
+        putExtra(PlaybackService.EXTRA_KEEP_ALIVE, keepAlive)
+        putExtra(PlaybackService.EXTRA_POSITION_MS, positionMs)
+        putExtra(PlaybackService.EXTRA_DURATION_MS, durationMs)
+        putExtra(PlaybackService.EXTRA_SPEED, speed)
+      }
+      try {
+        if (!PlaybackService.isRunning && keepAlive) {
           ContextCompat.startForegroundService(this, intent)
-        } catch (_: Throwable) {
-          // Starting a foreground service from the background is refused on Android 12+;
-          // the WebView still keeps running while the activity is alive.
+        } else if (PlaybackService.isRunning || keepAlive) {
+          startService(intent)
         }
+      } catch (_: Throwable) {
+        // Starting a foreground service from the background is refused on Android 12+;
+        // the WebView still keeps running while the activity is alive.
       }
     } else {
       if (wasActive || PlaybackService.isRunning) {
@@ -373,7 +405,21 @@ class MainActivity : TauriActivity() {
 
     @JavascriptInterface
     fun setPlaybackActive(on: Boolean, title: String) {
-      runOnUiThread { applyPlayback(on, title) }
+      runOnUiThread { applyPlayback(on, on, on, title, "Kafi · murottal", 0L, 0L, 1f) }
+    }
+
+    @JavascriptInterface
+    fun setPlaybackState(
+      visible: Boolean,
+      playing: Boolean,
+      keepAlive: Boolean,
+      title: String,
+      subtitle: String,
+      positionMs: Long,
+      durationMs: Long,
+      speed: Float,
+    ) {
+      runOnUiThread { applyPlayback(visible, playing, keepAlive, title, subtitle, positionMs, durationMs, speed) }
     }
 
     @JavascriptInterface
@@ -521,41 +567,129 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.Icon
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
-import androidx.core.app.NotificationCompat
 
 class PlaybackService : Service() {
   private var wakeLock: PowerManager.WakeLock? = null
+  private var mediaSession: MediaSession? = null
 
   override fun onBind(intent: Intent?): IBinder? = null
 
-  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    if (intent?.action == ACTION_PAUSE) {
-      val handler = onAction
-      if (handler != null) handler("pause") else stopSelf()
-      return START_NOT_STICKY
+  override fun onCreate() {
+    super.onCreate()
+    mediaSession = MediaSession(this, "KafiMurottal").apply {
+      setCallback(object : MediaSession.Callback() {
+        override fun onPlay() { dispatchAction("play") }
+        override fun onPause() { dispatchAction("pause") }
+        override fun onStop() { dispatchAction("stop") }
+        override fun onSkipToNext() { dispatchAction("next") }
+        override fun onSkipToPrevious() { dispatchAction("prev") }
+        override fun onSeekTo(pos: Long) { dispatchAction("seek:$pos") }
+      })
+      isActive = true
     }
-    val title = intent?.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() } ?: DEFAULT_TITLE
-    val notification = build(this, title)
-    try {
-      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-      } else {
-        startForeground(NOTIFICATION_ID, notification)
-      }
-    } catch (_: Throwable) {
+  }
+
+  private fun dispatchAction(action: String) {
+    val handler = onAction
+    if (handler != null) {
+      handler(action)
+    } else if (action == "pause" || action == "stop") {
       stopSelf()
-      return START_NOT_STICKY
     }
-    isRunning = true
-    if (wakeLock == null) {
-      val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kafi:murottal").apply {
-        setReferenceCounted(false)
-        acquire(6 * 60 * 60 * 1000L)
+  }
+
+  override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    when (intent?.action) {
+      ACTION_PLAY -> { dispatchAction("play"); return START_NOT_STICKY }
+      ACTION_PAUSE -> { dispatchAction("pause"); return START_NOT_STICKY }
+      ACTION_NEXT -> { dispatchAction("next"); return START_NOT_STICKY }
+      ACTION_PREV -> { dispatchAction("prev"); return START_NOT_STICKY }
+      ACTION_STOP -> { dispatchAction("stop"); stopSelf(); return START_NOT_STICKY }
+    }
+
+    val title = intent?.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() } ?: DEFAULT_TITLE
+    val subtitle = intent?.getStringExtra(EXTRA_SUBTITLE)?.takeIf { it.isNotBlank() } ?: DEFAULT_SUBTITLE
+    val playing = intent?.getBooleanExtra(EXTRA_PLAYING, true) ?: true
+    val keepAlive = intent?.getBooleanExtra(EXTRA_KEEP_ALIVE, playing) ?: playing
+    val positionMs = intent?.getLongExtra(EXTRA_POSITION_MS, 0L) ?: 0L
+    val durationMs = intent?.getLongExtra(EXTRA_DURATION_MS, 0L) ?: 0L
+    val speed = intent?.getFloatExtra(EXTRA_SPEED, if (playing) 1f else 0f) ?: if (playing) 1f else 0f
+
+    val session = mediaSession
+    val artwork = loadArtwork(this)
+    if (session != null) {
+      val meta = MediaMetadata.Builder()
+        .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+        .putString(MediaMetadata.METADATA_KEY_ARTIST, subtitle)
+        .putString(MediaMetadata.METADATA_KEY_ALBUM, "Kafi")
+      if (durationMs > 0L) meta.putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
+      if (artwork != null) {
+        meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork)
+        meta.putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, artwork)
       }
+      session.setMetadata(meta.build())
+
+      var actions = PlaybackState.ACTION_PLAY or
+        PlaybackState.ACTION_PAUSE or
+        PlaybackState.ACTION_PLAY_PAUSE or
+        PlaybackState.ACTION_SKIP_TO_PREVIOUS or
+        PlaybackState.ACTION_SKIP_TO_NEXT or
+        PlaybackState.ACTION_STOP
+      if (durationMs > 0L) actions = actions or PlaybackState.ACTION_SEEK_TO
+
+      val pbState = PlaybackState.Builder()
+        .setActions(actions)
+        .setState(
+          if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+          positionMs.coerceAtLeast(0L),
+          if (playing) speed.coerceAtLeast(0.5f) else 0f
+        )
+        .build()
+      session.setPlaybackState(pbState)
+      session.isActive = true
+    }
+
+    val notification = buildNotification(this, session?.sessionToken, title, subtitle, playing, keepAlive, artwork)
+    if (keepAlive) {
+      try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+          startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        } else {
+          startForeground(NOTIFICATION_ID, notification)
+        }
+      } catch (_: Throwable) {
+        stopSelf()
+        return START_NOT_STICKY
+      }
+      isRunning = true
+      if (wakeLock == null) {
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "kafi:murottal").apply {
+          setReferenceCounted(false)
+          acquire(6 * 60 * 60 * 1000L)
+        }
+      }
+    } else {
+      // Paused: release foreground & wake lock so battery isn't drained, but keep the media card resumable.
+      wakeLock?.let { if (it.isHeld) it.release() }
+      wakeLock = null
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+        stopForeground(STOP_FOREGROUND_DETACH)
+      } else {
+        @Suppress("DEPRECATION")
+        stopForeground(false)
+      }
+      val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+      manager.notify(NOTIFICATION_ID, notification)
     }
     return START_NOT_STICKY
   }
@@ -567,6 +701,11 @@ class PlaybackService : Service() {
 
   override fun onDestroy() {
     isRunning = false
+    mediaSession?.let {
+      it.isActive = false
+      it.release()
+    }
+    mediaSession = null
     wakeLock?.let { if (it.isHeld) it.release() }
     wakeLock = null
     super.onDestroy()
@@ -574,26 +713,69 @@ class PlaybackService : Service() {
 
   companion object {
     const val EXTRA_TITLE = "title"
+    const val EXTRA_SUBTITLE = "subtitle"
+    const val EXTRA_PLAYING = "playing"
+    const val EXTRA_KEEP_ALIVE = "keep_alive"
+    const val EXTRA_POSITION_MS = "position_ms"
+    const val EXTRA_DURATION_MS = "duration_ms"
+    const val EXTRA_SPEED = "speed"
+
+    private const val ACTION_PLAY = "com.zuddin.kafi.action.PLAY_MUROTTAL"
     private const val ACTION_PAUSE = "com.zuddin.kafi.action.PAUSE_MUROTTAL"
+    private const val ACTION_NEXT = "com.zuddin.kafi.action.NEXT_MUROTTAL"
+    private const val ACTION_PREV = "com.zuddin.kafi.action.PREV_MUROTTAL"
+    private const val ACTION_STOP = "com.zuddin.kafi.action.STOP_MUROTTAL"
 
     @Volatile var onAction: ((String) -> Unit)? = null
     private const val CHANNEL_ID = "kafi_playback"
     private const val NOTIFICATION_ID = 7101
     private const val DEFAULT_TITLE = "Murottal"
+    private const val DEFAULT_SUBTITLE = "Kafi · murottal"
 
     @Volatile var isRunning = false
       private set
 
-    fun updateTitle(context: Context, title: String) {
-      val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-      manager.notify(NOTIFICATION_ID, build(context, title.ifBlank { DEFAULT_TITLE }))
+    @Volatile private var cachedArtwork: Bitmap? = null
+
+    private fun loadArtwork(context: Context): Bitmap? {
+      cachedArtwork?.let { return it }
+      return try {
+        val drawable = context.packageManager.getApplicationIcon(context.packageName)
+        val size = 256
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        drawable.setBounds(0, 0, size, size)
+        drawable.draw(canvas)
+        cachedArtwork = bmp
+        bmp
+      } catch (_: Throwable) {
+        null
+      }
     }
 
-    private fun build(context: Context, title: String): Notification {
+    private fun servicePendingIntent(context: Context, reqCode: Int, action: String): PendingIntent {
+      val intent = Intent(context, PlaybackService::class.java).setAction(action)
+      return PendingIntent.getService(
+        context,
+        reqCode,
+        intent,
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+      )
+    }
+
+    private fun buildNotification(
+      context: Context,
+      token: MediaSession.Token?,
+      title: String,
+      subtitle: String,
+      playing: Boolean,
+      keepAlive: Boolean,
+      artwork: Bitmap?,
+    ): Notification {
       val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.getNotificationChannel(CHANNEL_ID) == null) {
         val channel = NotificationChannel(CHANNEL_ID, "Murottal", NotificationManager.IMPORTANCE_LOW)
-        channel.description = "Menjaga murottal tetap berjalan saat Kafi di latar belakang"
+        channel.description = "Kontrol pemutar murottal Kafi di latar belakang"
         channel.setShowBadge(false)
         manager.createNotificationChannel(channel)
       }
@@ -602,25 +784,56 @@ class PlaybackService : Service() {
       val contentIntent = launch?.let {
         PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
       }
-      val pauseIntent = PendingIntent.getService(
-        context,
-        1,
-        Intent(context, PlaybackService::class.java).setAction(ACTION_PAUSE),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-      )
-      return NotificationCompat.Builder(context, CHANNEL_ID)
-        .setSmallIcon(context.applicationInfo.icon)
+
+      val prevAction = Notification.Action.Builder(
+        Icon.createWithResource(context, android.R.drawable.ic_media_previous),
+        "Sebelumnya",
+        servicePendingIntent(context, 1, ACTION_PREV)
+      ).build()
+      val toggleAction = Notification.Action.Builder(
+        Icon.createWithResource(
+          context,
+          if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
+        ),
+        if (playing) "Jeda" else "Putar",
+        servicePendingIntent(context, 2, if (playing) ACTION_PAUSE else ACTION_PLAY)
+      ).build()
+      val nextAction = Notification.Action.Builder(
+        Icon.createWithResource(context, android.R.drawable.ic_media_next),
+        "Berikutnya",
+        servicePendingIntent(context, 3, ACTION_NEXT)
+      ).build()
+
+      val style = Notification.MediaStyle().setShowActionsInCompactView(0, 1, 2)
+      if (token != null) style.setMediaSession(token)
+
+      val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Notification.Builder(context, CHANNEL_ID)
+      } else {
+        @Suppress("DEPRECATION")
+        Notification.Builder(context)
+      }
+
+      builder
+        .setSmallIcon(R.drawable.ic_stat_kafi)
         .setContentTitle(title)
-        .setContentText("Kafi · murottal")
+        .setContentText(subtitle)
         .setContentIntent(contentIntent)
-        .addAction(0, "Jeda", pauseIntent)
-        .setOngoing(true)
+        .setDeleteIntent(servicePendingIntent(context, 4, ACTION_STOP))
+        .addAction(prevAction)
+        .addAction(toggleAction)
+        .addAction(nextAction)
+        .setStyle(style)
+        .setOngoing(keepAlive)
         .setOnlyAlertOnce(true)
-        .setSilent(true)
-        .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
-        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        .build()
+        .setCategory(Notification.CATEGORY_TRANSPORT)
+        .setVisibility(Notification.VISIBILITY_PUBLIC)
+
+      if (artwork != null) builder.setLargeIcon(artwork)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+      }
+      return builder.build()
     }
   }
 }
@@ -771,7 +984,7 @@ class UpdateCheckWorker(
     }
 
     val notification = NotificationCompat.Builder(applicationContext, channelId)
-      .setSmallIcon(applicationContext.applicationInfo.icon)
+      .setSmallIcon(R.drawable.ic_stat_kafi)
       .setContentTitle(title)
       .setContentText("Ketuk untuk mengunduh dan memasang langsung di aplikasi.")
       .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -843,6 +1056,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const filePathsDir = path.join(path.dirname(manifestPath), "res", "xml");
   fs.mkdirSync(filePathsDir, { recursive: true });
   fs.writeFileSync(path.join(filePathsDir, "file_paths.xml"), FILE_PATHS_XML, "utf8");
+
+  const drawableDir = path.join(path.dirname(manifestPath), "res", "drawable");
+  fs.mkdirSync(drawableDir, { recursive: true });
+  fs.writeFileSync(path.join(drawableDir, "ic_stat_kafi.xml"), IC_STAT_KAFI_XML, "utf8");
 
   const appDir = path.resolve(path.dirname(manifestPath), "../..");
   const gradlePath = path.join(appDir, "build.gradle.kts");

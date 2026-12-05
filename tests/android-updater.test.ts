@@ -156,7 +156,10 @@ describe("android-updater", () => {
     const service = renderPlaybackService("package com.zuddin.kafi");
     expect(service).toContain("class PlaybackService : Service()");
     expect(service).toContain("FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK");
-    expect(service).toContain('.addAction(0, "Jeda", pauseIntent)');
+    expect(service).toContain("MediaSession(this, \"KafiMurottal\")");
+    expect(service).toContain("Notification.MediaStyle()");
+    expect(service).toContain("R.drawable.ic_stat_kafi");
+    expect(activity).toContain("fun setPlaybackState(");
     expect(activity).toContain("window.__kafiMediaAction?.('$action')");
 
     const worker = renderUpdateCheckWorker("package com.zuddin.kafi");
