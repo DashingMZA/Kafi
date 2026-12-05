@@ -4157,6 +4157,41 @@ textarea:focus-visible {
   min-height: 0;
 }
 
+.reciter-menu__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.reciter-menu__row .reciter-menu__item {
+  flex: 1;
+  min-width: 0;
+}
+
+.reciter-menu__star {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.reciter-menu__star:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.reciter-menu__star--on {
+  color: #eab308;
+}
+
 .reciter-menu__item {
   display: flex;
   align-items: center;

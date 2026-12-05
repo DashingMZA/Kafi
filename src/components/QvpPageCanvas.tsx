@@ -128,7 +128,8 @@ export function QvpPageCanvas({
         loader.prefetch(page + 1);
         loader.prefetch(page - 1);
       })
-      .catch(() => {
+      .catch((err) => {
+        console.warn("[qvp] page load failed:", err);
         if (live) onError?.();
       });
     return () => {
@@ -302,7 +303,8 @@ export function QvpPageCanvas({
       renderer.baseKey = "";
       renderer.draw(qvpPage, view, dpr);
       paintSurahHeaderFrames(renderer.ctx, qvpPage, view, dpr, theme);
-    } catch {
+    } catch (err) {
+      console.warn("[qvp] page render failed:", err);
       onError?.();
     }
   }, [

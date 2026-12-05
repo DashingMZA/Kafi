@@ -47,6 +47,18 @@ export interface AudioDockProps {
 
 const RING_R = 20.5;
 const RING_LENGTH = 2 * Math.PI * RING_R;
+const FAVORITE_RECITERS_KEY = "kafi:favorite-reciters";
+
+function loadFavoriteReciters(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(FAVORITE_RECITERS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.filter((x): x is string => typeof x === "string")) : new Set();
+  } catch {
+    return new Set();
+  }
+}
 
 export function AudioDock({
   audioState,
@@ -85,6 +97,20 @@ export function AudioDock({
   const [menuOpen, setMenuOpen] = useState(false);
   const [reciterOpen, setReciterOpen] = useState(false);
   const [reciterQuery, setReciterQuery] = useState("");
+  const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => loadFavoriteReciters());
+  const toggleFavoriteReciter = (id: string) => {
+    setFavoriteIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        window.localStorage.setItem(FAVORITE_RECITERS_KEY, JSON.stringify([...next]));
+      } catch {
+        // Ignore storage quota errors.
+      }
+      return next;
+    });
+  };
   useEffect(() => {
     if (!reciterOpen) setReciterQuery("");
   }, [reciterOpen]);
@@ -340,7 +366,7 @@ export function AudioDock({
               aria-label={tr("Cari qari", "Search reciter")}
             />
             <div className="reciter-menu__list" role="radiogroup" aria-label={tr("Daftar Qari", "Reciter list")}>
-              {reciters
+              {[...reciters]
                 .filter((r) => {
                   const q = reciterQuery.trim().toLowerCase();
                   if (!q) return true;
@@ -350,46 +376,83 @@ export function AudioDock({
                     (r.style?.toLowerCase().includes(q) ?? false)
                   );
                 })
+                .sort((a, b) => {
+                  const aFav = favoriteIds.has(a.id) ? 0 : 1;
+                  const bFav = favoriteIds.has(b.id) ? 0 : 1;
+                  if (aFav !== bFav) return aFav - bFav;
+                  return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+                })
                 .map((r) => {
                   const active = r.id === audioState.reciterId;
+                  const fav = favoriteIds.has(r.id);
                   return (
-                    <button
+                    <div
                       key={r.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      className={`reciter-menu__item ${active ? "reciter-menu__item--active" : ""}`}
-                      onClick={() => {
-                        onChangeReciter(r.id);
-                        setReciterOpen(false);
-                      }}
+                      className={`reciter-menu__row ${active ? "reciter-menu__row--active" : ""}`}
                     >
-                      <span className="reciter-menu__names">
-                        <span className="reciter-menu__latin">{r.name}</span>
-                        {(r.arabicName || r.style) && (
-                          <span className="reciter-menu__meta">
-                            {r.arabicName ? <span dir="rtl">{r.arabicName}</span> : null}
-                            {r.style ? <span>{r.style}</span> : null}
-                          </span>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        className={`reciter-menu__item ${active ? "reciter-menu__item--active" : ""}`}
+                        onClick={() => {
+                          onChangeReciter(r.id);
+                          setReciterOpen(false);
+                        }}
+                      >
+                        <span className="reciter-menu__names">
+                          <span className="reciter-menu__latin">{r.name}</span>
+                          {(r.arabicName || r.style) && (
+                            <span className="reciter-menu__meta">
+                              {r.arabicName ? <span dir="rtl">{r.arabicName}</span> : null}
+                              {r.style ? <span>{r.style}</span> : null}
+                            </span>
+                          )}
+                        </span>
+                        {active && (
+                          <svg
+                            className="reciter-menu__check"
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
                         )}
-                      </span>
-                      {active && (
+                      </button>
+                      <button
+                        type="button"
+                        className={`reciter-menu__star ${fav ? "reciter-menu__star--on" : ""}`}
+                        aria-pressed={fav}
+                        aria-label={
+                          fav
+                            ? tr(`Hapus ${r.name} dari favorit`, `Remove ${r.name} from favorites`)
+                            : tr(`Tandai ${r.name} sebagai favorit`, `Star ${r.name} as favorite`)
+                        }
+                        title={fav ? tr("Hapus favorit", "Remove favorite") : tr("Favoritkan qari", "Favorite reciter")}
+                        onClick={() => toggleFavoriteReciter(r.id)}
+                      >
                         <svg
-                          className="reciter-menu__check"
                           width="15"
                           height="15"
                           viewBox="0 0 24 24"
-                          fill="none"
+                          fill={fav ? "currentColor" : "none"}
                           stroke="currentColor"
-                          strokeWidth="2.5"
+                          strokeWidth="2"
                           strokeLinecap="round"
                           strokeLinejoin="round"
                           aria-hidden="true"
                         >
-                          <path d="M20 6 9 17l-5-5" />
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
                         </svg>
-                      )}
-                    </button>
+                      </button>
+                    </div>
                   );
                 })}
             </div>
