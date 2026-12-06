@@ -9,6 +9,7 @@ import {
   qvpWordsUrl,
   TAJWEED_FAMILIES,
 } from "../src/services/qvp-mushaf";
+import { buildAyahWordMap, type PageWords } from "../src/services/word-translations";
 import type { QvpPage } from "@quran.ws/engine";
 
 describe("qvp-mushaf (Quran Engine + Quran Tajweed)", () => {
@@ -60,5 +61,29 @@ describe("qvp-mushaf (Quran Engine + Quran Tajweed)", () => {
 
     clearTajweedFromQvpPage(fakePage);
     expect(clearLayer).toHaveBeenCalledTimes(2);
+  });
+
+  it("maps bundled page rows + word glosses to 1-based ayah:word keys including split ayahs", () => {
+    const prevRows = [
+      { l: 15, t: "a", w: [["2:255", ["c1", "c2"]]] },
+    ];
+    const pageRows = [
+      { l: 1, t: "a", w: [["2:255", ["c3", "end1"]], ["2:256", ["c4", "c5", "end2"]]] },
+    ];
+    const pageWords: PageWords = new Map([
+      ["c3", { translation: "Allah", transliteration: "allahu", position: 0 }],
+      ["c4", { translation: "tidak ada", transliteration: "la", position: 0 }],
+      ["c5", { translation: "paksaan", transliteration: "ikraha", position: 0 }],
+    ]);
+
+    const mapped = buildAyahWordMap(pageRows, prevRows, pageWords);
+    expect(mapped.get("2:255:3")).toEqual({
+      translation: "Allah",
+      transliteration: "allahu",
+      position: 3,
+    });
+    expect(mapped.has("2:255:4")).toBe(false); // end medallion omitted
+    expect(mapped.get("2:256:1")?.translation).toBe("tidak ada");
+    expect(mapped.get("2:256:2")?.translation).toBe("paksaan");
   });
 });

@@ -153,6 +153,7 @@ export function MushafPage({
           blurLevel={blurLevel}
           revealedSet={revealedSet}
           mistakeAyahs={mistakeAyahs}
+          wordTranslation={wordTranslation}
           onSelectAyah={onSelectAyah}
           onPeekAyah={onPeekAyah}
           onError={() => setQvpFailed(true)}

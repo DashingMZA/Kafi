@@ -206,10 +206,14 @@ export function clearTajweedFromQvpPage(page: QvpPage): void {
   page.clearLayer(TAJWEED_LAYER);
 }
 
+export type QvpTajweedState = "off" | "light" | "dark";
+
 export interface QvpMushafLoader {
   loadPage(pageNumber: number, withTajweed: boolean, isDark: boolean): Promise<QvpPage>;
   /** Synchronously returns an already-loaded QvpPage so page turns render on frame 0. */
   peekPage(pageNumber: number): QvpPage | null;
+  /** Returns the Tajweed state currently applied to an open QvpPage instance. */
+  getTajweedState(page: QvpPage): QvpTajweedState;
   prefetch(pageNumber: number, withTajweed?: boolean, isDark?: boolean): void;
   dispose(): void;
 }
@@ -221,8 +225,10 @@ export function createQvpMushafLoader(
   let enginePromise: Promise<{ engine: QvpEngine; atlas: QvpAtlas | null }> | null = null;
   const openPages = new Map<number, Promise<QvpPage>>();
   const readyPages = new Map<number, QvpPage>();
-  const tajweedState = new WeakMap<QvpPage, string>();
+  const tajweedState = new WeakMap<QvpPage, QvpTajweedState>();
+  const tajweedReqSeq = new WeakMap<QvpPage, number>();
   const letterAttached = new WeakSet<QvpPage>();
+  const letterPromises = new WeakMap<QvpPage, Promise<void>>();
   const textDecoder = new TextDecoder();
 
   async function fetchCachedBytes(file: string): Promise<Uint8Array> {
@@ -301,22 +307,35 @@ export function createQvpMushafLoader(
     return promise;
   }
 
-  async function ensureLetters(page: QvpPage): Promise<void> {
+  function ensureLetters(page: QvpPage): Promise<void> {
     if (letterAttached.has(page) || page.hasLetters()) {
       letterAttached.add(page);
-      return;
+      return Promise.resolve();
     }
-    const p3 = padPage3(page.page);
-    const [wordsBytes, lettersBytes] = await Promise.all([
-      fetchCachedBytes(`${p3}.words.json`),
-      fetchCachedBytes(`${p3}.qvl`),
-    ]);
-    if (!page.hasForm("rasm_uthmani")) {
-      const wordsJson = JSON.parse(textDecoder.decode(wordsBytes)) as Record<string, unknown>;
-      page.attachWords(wordsJson);
-    }
-    page.attachLetters(lettersBytes);
-    letterAttached.add(page);
+    const inFlight = letterPromises.get(page);
+    if (inFlight) return inFlight;
+
+    const promise = (async () => {
+      const p3 = padPage3(page.page);
+      const [wordsBytes, lettersBytes] = await Promise.all([
+        fetchCachedBytes(`${p3}.words.json`),
+        fetchCachedBytes(`${p3}.qvl`),
+      ]);
+      if (!page.hasForm("rasm_uthmani")) {
+        const wordsJson = JSON.parse(textDecoder.decode(wordsBytes)) as Record<string, unknown>;
+        page.attachWords(wordsJson);
+      }
+      if (!page.hasLetters()) {
+        page.attachLetters(lettersBytes);
+      }
+      letterAttached.add(page);
+    })();
+
+    letterPromises.set(page, promise);
+    promise.finally(() => {
+      if (letterPromises.get(page) === promise) letterPromises.delete(page);
+    });
+    return promise;
   }
 
   async function loadPage(
@@ -325,8 +344,11 @@ export function createQvpMushafLoader(
     isDark: boolean,
   ): Promise<QvpPage> {
     const page = await getBasePage(pageNumber);
-    const desiredState = withTajweed ? (isDark ? "dark" : "light") : "off";
-    if (tajweedState.get(page) === desiredState) {
+    const desiredState: QvpTajweedState = withTajweed ? (isDark ? "dark" : "light") : "off";
+    const seq = (tajweedReqSeq.get(page) ?? 0) + 1;
+    tajweedReqSeq.set(page, seq);
+
+    if ((tajweedState.get(page) ?? "off") === desiredState) {
       return page;
     }
     if (withTajweed) {
@@ -335,10 +357,13 @@ export function createQvpMushafLoader(
           ensureLetters(page),
           loadTajwidDataset(fetcher),
         ]);
+        // Do not overwrite a newer state (e.g. user toggled Tajweed off or switched theme while loading).
+        if (tajweedReqSeq.get(page) !== seq) return page;
         applyTajweedToQvpPage(page, dataset, isDark);
         tajweedState.set(page, desiredState);
-      } catch {
-        // If letter layer or annotations fail, still show the crisp mushaf page.
+      } catch (err) {
+        console.warn(`[qvp] tajweed load failed for page ${pageNumber}:`, err);
+        // Leave tajweedState unchanged so subsequent loads retry and canvas doesn't cache as tajweed.
       }
     } else {
       clearTajweedFromQvpPage(page);
@@ -349,11 +374,7 @@ export function createQvpMushafLoader(
 
   function prefetch(pageNumber: number, withTajweed = false, isDark = false): void {
     if (pageNumber < 1 || pageNumber > 604) return;
-    if (withTajweed) {
-      void loadPage(pageNumber, true, isDark).catch(() => undefined);
-    } else {
-      void getBasePage(pageNumber).catch(() => undefined);
-    }
+    void loadPage(pageNumber, withTajweed, isDark).catch(() => undefined);
   }
 
   function dispose(): void {
@@ -382,6 +403,7 @@ export function createQvpMushafLoader(
   return {
     loadPage,
     peekPage: (pageNumber: number) => readyPages.get(pageNumber) ?? null,
+    getTajweedState: (page: QvpPage) => tajweedState.get(page) ?? "off",
     prefetch,
     dispose,
   };

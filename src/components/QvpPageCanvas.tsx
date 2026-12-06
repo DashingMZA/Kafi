@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CanvasRenderer, T, type QvpPage, type QvpView } from "@quran.ws/engine";
 import {
   QALUN_HEADER_HEIGHT,
@@ -13,8 +14,15 @@ import type {
   MistakeBadge,
   ThemeMode,
 } from "../data/types";
-import type { QvpMushafLoader } from "../services/qvp-mushaf";
-import type { SelectedWord } from "../services/word-translations";
+import { useI18n } from "../i18n";
+import type { QvpMushafLoader, QvpTajweedState } from "../services/qvp-mushaf";
+import {
+  createWordTranslationLoader,
+  type PageWords,
+  type SelectedWord,
+} from "../services/word-translations";
+
+const wordLoader = createWordTranslationLoader();
 
 let cachedQalunLayers: Array<{ cls: string; stroke: boolean; paths: Path2D[] }> | null = null;
 function getQalunLayers() {
@@ -171,6 +179,8 @@ export interface QvpPageCanvasProps {
   blurLevel?: HifzBlurLevel;
   revealedSet?: Set<AyahKey>;
   mistakeAyahs?: Map<AyahKey, MistakeBadge>;
+  /** Show the per-word translation tooltip on tap/hover (default on). */
+  wordTranslation?: boolean;
   onSelectAyah: (ayah: AyahKey, anchorRect: DOMRect, word?: SelectedWord) => void;
   onPeekAyah?: (ayah: AyahKey) => void;
   onError?: () => void;
@@ -475,26 +485,88 @@ export function QvpPageCanvas({
   blurLevel = "full",
   revealedSet,
   mistakeAyahs,
+  wordTranslation = true,
   onSelectAyah,
   onPeekAyah,
   onError,
 }: QvpPageCanvasProps) {
+  const { tr, lang } = useI18n();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<CanvasRenderer | null>(null);
   const qvpPageRef = useRef<QvpPage | null>(null);
   const viewRef = useRef<QvpView | null>(null);
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
   const longPressTimerRef = useRef<number | null>(null);
   const longPressedRef = useRef(false);
   const downPosRef = useRef<{ x: number; y: number; id: number } | null>(null);
   const movedRef = useRef(false);
+  const pointerTypeRef = useRef<string>("mouse");
 
   const [readyPage, setReadyPage] = useState<QvpPage | null>(() => loader.peekPage(page));
   const [renderRev, setRenderRev] = useState(0);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const lastBaseSigRef = useRef<string>("");
+  const [ayahWords, setAyahWords] = useState<PageWords | null>(null);
+  const [tip, setTip] = useState<{
+    key: string;
+    wordIdx: number;
+    rect: DOMRect;
+    touch: boolean;
+  } | null>(null);
 
   const isDark = theme === "dark" || theme === "black";
+
+  // Load word-by-word translations keyed by `${surah}:${ayah}:${word}` when word mode is enabled.
+  useEffect(() => {
+    let live = true;
+    setAyahWords(null);
+    setTip(null);
+    if (!wordTranslation) return;
+    wordLoader.loadByAyahWord(page, lang).then(
+      (w) => {
+        if (live) setAyahWords(w);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [page, wordTranslation, lang]);
+
+  // Dismiss word tooltip when word mode turns off or an ayah popover opens.
+  useEffect(() => {
+    if (!wordTranslation || selectedAyah) setTip(null);
+  }, [wordTranslation, selectedAyah]);
+
+  // A tapped tooltip is placed from a fixed rect, so dismiss it on scroll, outside tap, or timeout.
+  const touchTip = Boolean(tip?.touch);
+  useEffect(() => {
+    if (!touchTip) return;
+    const close = () => setTip(null);
+    const onDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && containerRef.current?.contains(target)) return;
+      close();
+      // A tap outside the page that dismisses the tooltip must not also toggle focus mode.
+      const swallow = (click: MouseEvent) => {
+        const el = click.target instanceof Element ? click.target : null;
+        if (!el?.closest(".reader-stage") || el.closest("button")) return;
+        click.stopPropagation();
+      };
+      document.addEventListener("click", swallow, { capture: true, once: true });
+      window.setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 600);
+    };
+    const timer = window.setTimeout(close, 6000);
+    window.addEventListener("scroll", close, true);
+    document.addEventListener("pointerdown", onDown, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", close, true);
+      document.removeEventListener("pointerdown", onDown, true);
+    };
+  }, [touchTip, tip]);
 
   // Load QVP page (+ letter layer & Tajweed annotations when tajweed is enabled)
   useEffect(() => {
@@ -518,12 +590,12 @@ export function QvpPageCanvas({
       })
       .catch((err) => {
         console.warn("[qvp] page load failed:", err);
-        if (live) onError?.();
+        if (live) onErrorRef.current?.();
       });
     return () => {
       live = false;
     };
-  }, [loader, page, tajweed, isDark, onError]);
+  }, [loader, page, tajweed, isDark]);
 
   // Measure container synchronously before first paint so cached pages blit on frame 0 (no flash).
   useLayoutEffect(() => {
@@ -575,19 +647,28 @@ export function QvpPageCanvas({
     if (canvas.width !== targetW) canvas.width = targetW;
     if (canvas.height !== targetH) canvas.height = targetH;
 
-    const staticKey = `${qvpPage.page}:${targetW}x${targetH}:${theme}:${tajweed ? 1 : 0}`;
+    const desiredTajweed: QvpTajweedState = tajweed ? (isDark ? "dark" : "light") : "off";
+    const actualTajweed: QvpTajweedState =
+      typeof loader.getTajweedState === "function"
+        ? loader.getTajweedState(qvpPage)
+        : desiredTajweed;
+    const desiredStaticKey = `${qvpPage.page}:${targetW}x${targetH}:${theme}:${desiredTajweed}`;
+    const actualStaticKey = `${qvpPage.page}:${targetW}x${targetH}:${theme}:${actualTajweed}`;
+    const tipWordIdx = tip && tip.wordIdx >= 0 ? tip.wordIdx : null;
     const hasOverlays =
       Boolean(selectedAyah) ||
       Boolean(locatedAyah) ||
       Boolean(playingAyah) ||
+      tipWordIdx !== null ||
       Object.keys(highlights).length > 0 ||
       Boolean(bookmarks && bookmarks.size > 0) ||
       Boolean(blurSet && blurSet.size > 0) ||
       Boolean(mistakeAyahs && mistakeAyahs.size > 0);
 
-    // Fast path (~0.1ms GPU blit): reuse already-rasterized static page canvas when no overlays exist.
+    // Fast path (~0.1ms GPU blit): reuse already-rasterized static page canvas matching the
+    // *desired* Tajweed state when no overlays exist. Never hits a mismatched Tajweed bitmap.
     if (!hasOverlays) {
-      const cached = getCachedStaticCanvas(staticKey);
+      const cached = getCachedStaticCanvas(desiredStaticKey);
       if (cached) {
         const ctx = canvas.getContext("2d");
         if (ctx) {
@@ -596,8 +677,8 @@ export function QvpPageCanvas({
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.clearRect(0, 0, targetW, targetH);
           ctx.drawImage(cached, 0, 0);
-          // Ensure layout is current for hitTestView on hold/tap.
-          qvpPage.layout({
+          // Ensure layout & viewRef are current for hitTestView and word tooltip placement.
+          const layout = qvpPage.layout({
             viewportW: size.w,
             viewportH: size.h,
             padTop: 2,
@@ -607,6 +688,11 @@ export function QvpPageCanvas({
             fillHeight: size.h / size.w > 1.5,
             surahFrames: false,
           });
+          viewRef.current = {
+            scale: layout.fitScale,
+            offsetX: layout.fitX,
+            offsetY: layout.fitY,
+          };
           return;
         }
       }
@@ -674,6 +760,15 @@ export function QvpPageCanvas({
         }
       }
 
+      // Word-by-word tooltip highlight band
+      if (tipWordIdx !== null) {
+        qvpPage.highlight(T.word(tipWordIdx), {
+          mode: "band",
+          band: isDark ? "#2ba88a3d" : "#15705d26",
+          radius: 4,
+        });
+      }
+
       // Word-specific mistake markers
       if (mistakeAyahs && mistakeAyahs.size > 0) {
         for (const [key, badge] of mistakeAyahs) {
@@ -736,9 +831,9 @@ export function QvpPageCanvas({
         offsetY: layout.fitY,
       };
       viewRef.current = view;
-      // Only invalidate the cached base ink bitmap when geometry/theme/tajweed actually changes,
+      // Only invalidate the cached base ink bitmap when geometry/theme/actual Tajweed state changes,
       // keeping word highlights and page turns instant (60fps).
-      const baseSig = `${qvpPage.page}:${Math.round(size.w)}x${Math.round(size.h)}:${theme}:${tajweed ? 1 : 0}:${renderRev}`;
+      const baseSig = `${qvpPage.page}:${Math.round(size.w)}x${Math.round(size.h)}:${theme}:${actualTajweed}:${renderRev}`;
       if (lastBaseSigRef.current !== baseSig) {
         renderer.baseKey = "";
         lastBaseSigRef.current = baseSig;
@@ -756,13 +851,16 @@ export function QvpPageCanvas({
       }
       renderer.ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (!hasOverlays) {
-        storeStaticCanvas(staticKey, canvas);
+        // Store strictly under the *actual* Tajweed state currently applied to qvpPage so a plain
+        // frame can never poison a Tajweed cache entry (or vice versa).
+        storeStaticCanvas(actualStaticKey, canvas);
       }
     } catch (err) {
       console.warn("[qvp] page render failed:", err);
-      onError?.();
+      onErrorRef.current?.();
     }
   }, [
+    loader,
     readyPage,
     renderRev,
     size,
@@ -773,13 +871,13 @@ export function QvpPageCanvas({
     locatedAyah,
     playingAyah,
     playingWordRange,
+    tip,
     highlights,
     bookmarks,
     blurSet,
     blurLevel,
     revealedSet,
     mistakeAyahs,
-    onError,
   ]);
 
   const resolveHit = (clientX: number, clientY: number) => {
@@ -791,9 +889,44 @@ export function QvpPageCanvas({
     const y = clientY - rect.top;
     const hit = qvpPage.hitTestView(x, y);
     if (!hit || !hit.ayahKey) return null;
+    const ayahKey = hit.ayahKey as AyahKey;
+    const qvpWord = typeof hit.word === "number" ? qvpPage.words[hit.word] : undefined;
+    const view = viewRef.current;
     const anchorRect = new DOMRect(clientX - 12, clientY - 12, 24, 24);
-    const selectedWord: SelectedWord | undefined = undefined;
-    return { ayahKey: hit.ayahKey as AyahKey, anchorRect, selectedWord };
+    const wordRect =
+      qvpWord && view
+        ? new DOMRect(
+            rect.left + view.offsetX + qvpWord.x0 * view.scale,
+            rect.top + view.offsetY + qvpWord.y0 * view.scale,
+            Math.max(16, (qvpWord.x1 - qvpWord.x0) * view.scale),
+            Math.max(16, (qvpWord.y1 - qvpWord.y0) * view.scale),
+          )
+        : anchorRect;
+    const ayahBlurred = Boolean(blurSet?.has(ayahKey) && !revealedSet?.has(ayahKey));
+    const wordBlurred =
+      ayahBlurred && !(blurLevel === "first-word" && qvpWord && qvpWord.word === 1);
+    const wordLookupKey = qvpWord ? `${qvpWord.surah}:${qvpWord.ayah}:${qvpWord.word}` : null;
+    const wordInfo =
+      wordTranslation && !wordBlurred && wordLookupKey ? ayahWords?.get(wordLookupKey) : undefined;
+    const selectedWord: SelectedWord | undefined =
+      wordInfo && wordLookupKey && wordInfo.translation
+        ? {
+            key: `${page}:${wordLookupKey}`,
+            translation: wordInfo.translation,
+            transliteration: wordInfo.transliteration,
+          }
+        : undefined;
+    return {
+      ayahKey,
+      anchorRect,
+      wordRect,
+      wordIdx: typeof hit.word === "number" ? hit.word : -1,
+      wordLookupKey,
+      wordInfo,
+      ayahBlurred,
+      wordBlurred,
+      selectedWord,
+    };
   };
 
   const cancelLongPress = () => {
@@ -803,11 +936,14 @@ export function QvpPageCanvas({
     }
   };
 
+  const tipInfo = tip ? ayahWords?.get(tip.key) : undefined;
+
   return (
     <div
       ref={containerRef}
       className="qvp-page-canvas-wrap"
       onTouchStart={(e) => {
+        pointerTypeRef.current = "touch";
         if (e.touches.length > 1) {
           movedRef.current = true;
           cancelLongPress();
@@ -829,6 +965,7 @@ export function QvpPageCanvas({
         }
       }}
       onPointerDown={(e) => {
+        pointerTypeRef.current = e.pointerType || "mouse";
         if (!e.isPrimary || e.button > 0) {
           movedRef.current = true;
           cancelLongPress();
@@ -847,20 +984,44 @@ export function QvpPageCanvas({
           const res = resolveHit(cx, cy);
           if (res) {
             longPressedRef.current = true;
+            setTip(null);
             onSelectAyah(res.ayahKey, res.anchorRect, res.selectedWord);
           }
         }, 450);
       }}
       onPointerMove={(e) => {
+        if (e.pointerType === "mouse" && e.buttons === 0 && downPosRef.current) {
+          downPosRef.current = null;
+        }
         const start = downPosRef.current;
-        if (!start) return;
-        if (Math.abs(e.clientX - start.x) > 6 || Math.abs(e.clientY - start.y) > 6) {
-          movedRef.current = true;
-          cancelLongPress();
+        if (start) {
+          if (Math.abs(e.clientX - start.x) > 6 || Math.abs(e.clientY - start.y) > 6) {
+            movedRef.current = true;
+            cancelLongPress();
+          }
+          return;
+        }
+        // Desktop hover: show word meaning when hovering over a word in word-translation mode.
+        if (e.pointerType === "mouse" && wordTranslation && !selectedAyah) {
+          const res = resolveHit(e.clientX, e.clientY);
+          if (res?.wordInfo && res.wordLookupKey && !res.wordBlurred) {
+            setTip((prev) =>
+              prev && !prev.touch && prev.key === res.wordLookupKey
+                ? prev
+                : { key: res.wordLookupKey!, wordIdx: res.wordIdx, rect: res.wordRect, touch: false },
+            );
+          } else {
+            setTip((prev) => (prev && !prev.touch ? null : prev));
+          }
         }
       }}
       onPointerUp={() => {
         cancelLongPress();
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === "mouse") {
+          setTip((prev) => (prev && !prev.touch ? null : prev));
+        }
       }}
       onContextMenu={(e) => {
         // Prevent browser context menu on touch hold so the ayah popover stays unobstructed.
@@ -882,13 +1043,29 @@ export function QvpPageCanvas({
         if (start && (Math.abs(e.clientX - start.x) > 6 || Math.abs(e.clientY - start.y) > 6)) {
           return;
         }
-        // Single tap on a hidden (Hifz blurred) ayah peeks it; otherwise bubble to toggle focus / close popover.
-        if (onPeekAyah && blurSet && blurSet.size > 0) {
-          const res = resolveHit(e.clientX, e.clientY);
-          if (res && blurSet.has(res.ayahKey) && !revealedSet?.has(res.ayahKey)) {
-            e.stopPropagation();
-            onPeekAyah(res.ayahKey);
-          }
+        const res = resolveHit(e.clientX, e.clientY);
+        // Single tap on a hidden (Hifz blurred) ayah peeks it first (never reveals word gloss).
+        if (onPeekAyah && res?.ayahBlurred) {
+          e.stopPropagation();
+          setTip(null);
+          onPeekAyah(res.ayahKey);
+          return;
+        }
+        // Word-by-word translation: single tap on a word shows/toggles its meaning tooltip.
+        if (tip?.touch) {
+          e.stopPropagation();
+          setTip(null);
+          if (tip.key === res?.wordLookupKey) return;
+        }
+        if (wordTranslation && res?.wordInfo && res.wordLookupKey && !res.wordBlurred) {
+          e.stopPropagation();
+          setTip({
+            key: res.wordLookupKey,
+            wordIdx: res.wordIdx,
+            rect: res.wordRect,
+            touch: pointerTypeRef.current !== "mouse",
+          });
+          return;
         }
       }}
       onPointerCancel={() => {
@@ -898,6 +1075,31 @@ export function QvpPageCanvas({
       }}
     >
       <canvas ref={canvasRef} className="qvp-page-canvas" />
+      {tip &&
+        tipInfo &&
+        createPortal(
+          <div
+            className="word-tip"
+            role="tooltip"
+            style={{
+              left: Math.max(
+                8,
+                Math.min(window.innerWidth - 168, tip.rect.left + tip.rect.width / 2 - 80),
+              ),
+              top: tip.rect.top > 90 ? tip.rect.top - 8 : tip.rect.bottom + 8,
+              transform: tip.rect.top > 90 ? "translateY(-100%)" : undefined,
+            }}
+          >
+            <span className="word-tip__tr">{tipInfo.transliteration}</span>
+            <span className="word-tip__id">{tipInfo.translation}</span>
+            {tip.touch && (
+              <span className="word-tip__hint">
+                {tr("Tahan kata untuk menu ayat", "Hold word for ayah menu")}
+              </span>
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
