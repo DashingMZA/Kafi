@@ -241,39 +241,49 @@ export function TalaqqiReportModal({
 
                   {r.mistakes.length > 0 && (
                     <div className="talaqqi-report__mistakes">
-                      {words.length > 0 && (
-                        <div className="tasmi-summary__arabic talaqqi-report__arabic" dir="rtl" lang="ar">
-                          {words.map((w, idx) => (
-                            <span
-                              key={idx}
-                              className={flaggedWords.has(idx + 1) ? "tasmi-summary__word--flagged" : undefined}
-                            >
-                              {w}{" "}
-                            </span>
-                          ))}
-                        </div>
-                      )}
+                      {words.length > 0 && (() => {
+                        const firstTarget = Math.min(...Array.from(flaggedWords)) - 1;
+                        const maxSpan = 7;
+                        let start = 0;
+                        let end = words.length;
+                        if (words.length > maxSpan && Number.isFinite(firstTarget) && firstTarget >= 0) {
+                          start = Math.max(0, firstTarget - 3);
+                          end = Math.min(words.length, start + maxSpan);
+                          if (end - start < maxSpan) start = Math.max(0, end - maxSpan);
+                        }
+                        const slice = words.slice(start, end);
+                        return (
+                          <div className="tasmi-summary__arabic tasmi-summary__arabic--compact talaqqi-report__arabic" dir="rtl" lang="ar">
+                            {start > 0 && <span className="mistakes-card__ellipsis">… </span>}
+                            {slice.map((w, idx) => {
+                              const absIdx = start + idx;
+                              return (
+                                <span
+                                  key={absIdx}
+                                  className={flaggedWords.has(absIdx + 1) ? "tasmi-summary__word--flagged-inline" : undefined}
+                                >
+                                  {w}{" "}
+                                </span>
+                              );
+                            })}
+                            {end < words.length && <span className="mistakes-card__ellipsis">…</span>}
+                          </div>
+                        );
+                      })()}
                       <div className="talaqqi-report__badges">
                         {r.mistakes.map((m) => (
                           <span key={m.id} className="talaqqi-report__badge">
                             <span className="tasmi-summary__mistake-badge">
                               {formatErrorClass(m.errorClass, lang)}
                             </span>
-                            {m.heardCount !== undefined && m.expectedCounts && m.expectedCounts.length > 0 ? (
+                            {m.heardCount !== undefined && m.expectedCounts && m.expectedCounts.length > 0 && (
                               <span className="talaqqi-report__madd">
                                 {tr(
-                                  `Terdengar ${m.heardCount} → Seharusnya ${m.expectedCounts.join("–")} harakat`,
-                                  `Heard ${m.heardCount} → Expected ${m.expectedCounts.join("–")} counts`,
+                                  `${m.heardCount} → ${m.expectedCounts.join("–")} harakat`,
+                                  `${m.heardCount} → ${m.expectedCounts.join("–")} counts`,
                                 )}
                               </span>
-                            ) : m.wordText ? (
-                              <span className="talaqqi-report__expected">
-                                {tr("Seharusnya:", "Expected:")}{" "}
-                                <bdi className="talaqqi-report__badge-word" dir="rtl" lang="ar">
-                                  {m.wordText}
-                                </bdi>
-                              </span>
-                            ) : null}
+                            )}
                           </span>
                         ))}
                       </div>

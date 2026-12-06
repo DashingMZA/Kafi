@@ -418,8 +418,10 @@ function paintHifzBlurRegions(
 
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // Slight vertical expansion matches @quran.ws/engine highlight band height across lines.
+    const halfH = (uniformLineH * 1.08) / 2;
+    const mergeGap = uniformLineH * 0.42;
     for (const line of lines) {
-      const halfH = uniformLineH / 2;
       const py = Math.max(0, Math.floor((view.offsetY + (line.midY - halfH) * view.scale) * dpr));
       const py1 = Math.min(
         canvas.height,
@@ -428,10 +430,22 @@ function paintHifzBlurRegions(
       const ph = py1 - py;
       if (ph <= 0) continue;
 
-      for (const b of line.boxes) {
-        // Zero horizontal padding so adjacent ayah medallions are never clipped.
-        const px = Math.max(0, Math.floor((view.offsetX + b.x0 * view.scale) * dpr));
-        const px1 = Math.min(canvas.width, Math.ceil((view.offsetX + b.x1 * view.scale) * dpr));
+      // Sort left-to-right and merge contiguous blurred words on the same line so there are no
+      // vertical dark seams between words, while still stopping cleanly around ayah medallions.
+      const sorted = [...line.boxes].sort((a, b) => a.x0 - b.x0);
+      const spans: Array<{ x0: number; x1: number }> = [];
+      for (const b of sorted) {
+        const prev = spans[spans.length - 1];
+        if (prev && b.x0 - prev.x1 <= mergeGap) {
+          prev.x1 = Math.max(prev.x1, b.x1);
+        } else {
+          spans.push({ x0: b.x0, x1: b.x1 });
+        }
+      }
+
+      for (const span of spans) {
+        const px = Math.max(0, Math.floor((view.offsetX + span.x0 * view.scale) * dpr));
+        const px1 = Math.min(canvas.width, Math.ceil((view.offsetX + span.x1 * view.scale) * dpr));
         const pw = px1 - px;
         if (pw <= 0) continue;
 

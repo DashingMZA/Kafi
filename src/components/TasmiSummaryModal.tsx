@@ -447,60 +447,103 @@ export function TasmiSummaryModal({
               const ayahKey: AyahKey = `${m.surah}:${m.ayah}`;
               const words = getAyahWords(m.surah, m.ayah);
               const surahName = surahByNum.get(m.surah)?.name ?? `Surah ${m.surah}`;
+              const targetIdx = typeof m.word === "number" && m.word > 0 ? m.word - 1 : -1;
+              const maxSpan = 7;
+              let start = 0;
+              let end = words.length;
+              if (words.length > maxSpan && targetIdx >= 0) {
+                start = Math.max(0, targetIdx - 3);
+                end = Math.min(words.length, start + maxSpan);
+                if (end - start < maxSpan) start = Math.max(0, end - maxSpan);
+              }
+              const slice = words.slice(start, end);
 
               return (
-                <div key={m.id} className="tasmi-summary__mistake">
+                <div
+                  key={m.id}
+                  className="tasmi-summary__mistake tasmi-summary__mistake--compact"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onJumpToAyah(ayahKey)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onJumpToAyah(ayahKey);
+                    }
+                  }}
+                >
                   <div className="tasmi-summary__mistake-head">
-                    <span className="tasmi-summary__mistake-badge">
-                      {formatErrorClass(m.errorClass, lang)}
-                    </span>
-                    <span className="tasmi-summary__mistake-loc">
-                      {surahName} : {m.ayah}
-                      {m.word ? ` (${tr("kata", "word")} ${m.word})` : ""}
-                    </span>
+                    <div className="tasmi-summary__mistake-meta">
+                      <span className="tasmi-summary__mistake-loc">
+                        {surahName} {m.ayah}
+                      </span>
+                      <span className="tasmi-summary__mistake-badge">
+                        {formatErrorClass(m.errorClass, lang)}
+                      </span>
+                    </div>
+                    <div className="tasmi-summary__mistake-icons" onClick={(e) => e.stopPropagation()}>
+                      {m.word && m.word > 0 && (
+                        <button
+                          type="button"
+                          className="tasmi-summary__icon-btn"
+                          title={tr("Dengar kata", "Play word")}
+                          aria-label={tr("Dengar pengucapan kata yang benar", "Play correct word pronunciation")}
+                          onClick={() => {
+                            const audio = new Audio(wbwWordAudioUrl(m.surah, m.ayah, m.word!));
+                            void audio.play().catch(() => undefined);
+                          }}
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                          </svg>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="tasmi-summary__icon-btn"
+                        title={tr("Dengar murottal", "Play ayah")}
+                        aria-label={tr("Dengar murottal ayat ini", "Play ayah recitation")}
+                        onClick={() => onPlayAyah(ayahKey)}
+                      >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M8 5.14v14l11-7-11-7Z" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
 
-                  {words.length > 0 ? (
-                    <div className="tasmi-summary__arabic" dir="rtl" lang="ar">
-                      {words.map((w, idx) => (
-                        <span
-                          key={idx}
-                          className={
-                            m.word === idx + 1 ? "tasmi-summary__word--flagged" : undefined
-                          }
-                        >
-                          {w}{" "}
-                        </span>
-                      ))}
+                  {slice.length > 0 ? (
+                    <div className="tasmi-summary__arabic tasmi-summary__arabic--compact" dir="rtl" lang="ar">
+                      {start > 0 && <span className="mistakes-card__ellipsis">… </span>}
+                      {slice.map((w, idx) => {
+                        const absIdx = start + idx;
+                        return (
+                          <span
+                            key={absIdx}
+                            className={absIdx === targetIdx ? "tasmi-summary__word--flagged-inline" : undefined}
+                          >
+                            {w}{" "}
+                          </span>
+                        );
+                      })}
+                      {end < words.length && <span className="mistakes-card__ellipsis">…</span>}
                     </div>
                   ) : m.wordText ? (
-                    <div className="tasmi-summary__arabic" dir="rtl" lang="ar">
-                      <span className="tasmi-summary__word--flagged">{m.wordText}</span>
+                    <div className="tasmi-summary__arabic tasmi-summary__arabic--compact" dir="rtl" lang="ar">
+                      <span className="tasmi-summary__word--flagged-inline">{m.wordText}</span>
                     </div>
                   ) : null}
 
-                  {/* Detailed heard -> expected correction breakdown (AlKetab style) */}
-                  {(m.heardCount !== undefined && m.expectedCounts && m.expectedCounts.length > 0) ||
-                  m.wordText ||
-                  (m.word && words[m.word - 1]) ? (
-                    <div className="tasmi-summary__detail">
-                      {m.heardCount !== undefined && m.expectedCounts && m.expectedCounts.length > 0 ? (
+                  {((m.heardCount !== undefined && m.expectedCounts && m.expectedCounts.length > 0) || m.unverified) && (
+                    <div className="tasmi-summary__detail tasmi-summary__detail--compact">
+                      {m.heardCount !== undefined && m.expectedCounts && m.expectedCounts.length > 0 && (
                         <span>
                           {tr("Terdengar", "Heard")}{" "}
-                          <strong>
-                            {m.heardCount} {tr("harakat", "counts")}
-                          </strong>{" "}
-                          → {tr("Seharusnya", "Expected")}{" "}
+                          <strong>{m.heardCount}</strong> →{" "}
                           <strong>
                             {m.expectedCounts.join("–")} {tr("harakat", "counts")}
                           </strong>
-                        </span>
-                      ) : (
-                        <span>
-                          {tr("Seharusnya", "Expected")}:{" "}
-                          <bdi className="tasmi-summary__detail-word" dir="rtl" lang="ar">
-                            {m.wordText || (m.word ? words[m.word - 1] : "")}
-                          </bdi>
                         </span>
                       )}
                       {m.unverified && (
@@ -509,47 +552,7 @@ export function TasmiSummaryModal({
                         </span>
                       )}
                     </div>
-                  ) : null}
-
-                  <div className="tasmi-summary__mistake-actions">
-                    {m.word && m.word > 0 && (
-                      <button
-                        type="button"
-                        className="tasmi-summary__play-btn"
-                        aria-label={tr("Dengar pengucapan kata yang benar", "Play correct word pronunciation")}
-                        onClick={() => {
-                          const audio = new Audio(wbwWordAudioUrl(m.surah, m.ayah, m.word!));
-                          void audio.play().catch(() => undefined);
-                        }}
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                        </svg>
-                        {tr("Kata", "Word")}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="tasmi-summary__play-btn"
-                      aria-label={tr("Dengar murottal ayat ini", "Play ayah recitation")}
-                      onClick={() => onPlayAyah(ayahKey)}
-                    >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M8 5.14v14l11-7-11-7Z" />
-                      </svg>
-                      {tr("Murottal", "Audio")}
-                    </button>
-                    <button
-                      type="button"
-                      className="tasmi-summary__jump-btn"
-                      aria-label={tr("Buka ayat di mushaf", "Open ayah in mushaf")}
-                      onClick={() => onJumpToAyah(ayahKey)}
-                    >
-                      {tr("Buka", "Open")}
-                    </button>
-                  </div>
+                  )}
                 </div>
               );
             })}

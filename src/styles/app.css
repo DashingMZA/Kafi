@@ -3664,17 +3664,26 @@ textarea:focus-visible {
 .tasmi-summary__history-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .tasmi-summary__mistake {
-  padding: 12px;
-  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background: var(--bg-subtle);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+}
+
+.tasmi-summary__mistake--compact {
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.tasmi-summary__mistake--compact:hover {
+  border-color: var(--border-strong);
 }
 
 .tasmi-summary__mistake-head {
@@ -3682,6 +3691,40 @@ textarea:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+
+.tasmi-summary__mistake-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tasmi-summary__mistake-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tasmi-summary__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--glass-control-bg);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.tasmi-summary__icon-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .tasmi-summary__mistake-badge {
@@ -3694,16 +3737,22 @@ textarea:focus-visible {
 }
 
 .tasmi-summary__mistake-loc {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .tasmi-summary__arabic {
   font-family: var(--font-arabic);
-  font-size: 24px;
-  line-height: 1.9;
+  font-size: 23px;
+  line-height: 1.75;
   color: var(--text-primary);
+}
+
+.tasmi-summary__arabic--compact {
+  text-align: center;
+  font-size: 23px;
+  line-height: 1.65;
 }
 
 .tasmi-summary__word--flagged {
@@ -3711,6 +3760,24 @@ textarea:focus-visible {
   color: var(--mistake-badge);
   padding: 1px 5px;
   border-radius: 5px;
+}
+
+.tasmi-summary__word--flagged-inline {
+  color: #ef4444;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .tasmi-summary__word--flagged-inline {
+  color: #f87171;
+}
+
+.tasmi-summary__detail--compact {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 4px 10px;
 }
 
 .tasmi-summary__mistake-actions {

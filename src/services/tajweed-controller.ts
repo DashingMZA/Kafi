@@ -246,7 +246,10 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
   let lastSeenAyah: number | null = null;
   let lastEvaluatedAyah: number | null = null;
   const emittedMarkIds = new Set<string>();
-  let liveEvalChain: Promise<void> = Promise.resolve();
+  let liveEvalRunning = false;
+  let pendingLiveEval: { activeSession: TajweedSession; completedAyah: number; timeMs: number } | null = null;
+  let lastLiveEvalAt = 0;
+  let lastLiveEvalDurationMs = 0;
 
   async function ready(onProgress?: (p: LoadProgress) => void, signal?: AbortSignal): Promise<TajweedModel> {
     if (model) return model;
@@ -296,36 +299,52 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     return buildExpected(ayahs, m.tokens.wordBar, basmalah);
   }
 
-  function queuePerAyahEvaluation(activeSession: TajweedSession, completedAyah: number, timeMs: number): void {
-    if (!judging || !headBuffer.hasFrames()) return;
+  function runLiveEvaluation(activeSession: TajweedSession, completedAyah: number, timeMs: number): void {
+    if (!judging || !headBuffer.hasFrames() || session !== activeSession) return;
     if (lastEvaluatedAyah !== null && completedAyah <= lastEvaluatedAyah) return;
+    // Skip intermediate full-take runs once a single run gets heavy (>350ms) so live tracking never
+    // falls behind on long surahs; `stop()` always runs the final exact evaluation.
+    if (lastLiveEvalDurationMs > 350) return;
+
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const minGapMs = Math.max(1200, lastLiveEvalDurationMs * 4);
+    if (now - lastLiveEvalAt < minGapMs) return;
+
     lastEvaluatedAyah = completedAyah;
+    lastLiveEvalAt = now;
+    liveEvalRunning = true;
+
     const snapshot = headBuffer.snapshot();
     const passage = passageOfSession;
     const m = model;
     const t = tracker;
     const context = takeContext;
-    if (!passage || !m?.reference || !t) return;
+    if (!passage || !m?.reference || !t) {
+      liveEvalRunning = false;
+      return;
+    }
     const reachedSnapshot = t.reached();
     const currentStrictness = strictness;
     const currentOptIn = [...chosenChecks];
 
-    liveEvalChain = liveEvalChain
-      .then(async () => {
-        if (session !== activeSession || !judging) return;
-        const fb = await feedbackForTake({
-          heads: snapshot,
-          calibration: m.calibration ? (m.calibration.json as Record<string, unknown>) : null,
-          context: context ?? m.defaultContext,
-          reference: m.reference!,
-          wordBar: m.tokens.wordBar,
-          passage,
-          reached: reachedSnapshot,
-          timeMs,
-          table: ayahTajweed,
-          optIn: currentOptIn,
-          strictness: currentStrictness,
-        }).catch(() => ({ marks: [] as CheckerEvent[], rules: [] as string[], ayahs: 0 }));
+    const startedAt = now;
+    void feedbackForTake({
+      heads: snapshot,
+      calibration: m.calibration ? (m.calibration.json as Record<string, unknown>) : null,
+      context: context ?? m.defaultContext,
+      reference: m.reference,
+      wordBar: m.tokens.wordBar,
+      passage,
+      reached: reachedSnapshot,
+      timeMs,
+      table: ayahTajweed,
+      optIn: currentOptIn,
+      strictness: currentStrictness,
+    })
+      .catch(() => ({ marks: [] as CheckerEvent[], rules: [] as string[], ayahs: 0 }))
+      .then((fb) => {
+        const endedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+        lastLiveEvalDurationMs = Math.max(0, endedAt - startedAt);
         if (session !== activeSession) return;
         for (const mark of fb.marks) {
           if (mark.location && mark.location.ayah > completedAyah) continue;
@@ -334,7 +353,24 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
           emit?.(mark);
         }
       })
-      .catch(() => {});
+      .finally(() => {
+        liveEvalRunning = false;
+        const next = pendingLiveEval;
+        pendingLiveEval = null;
+        if (next && session === next.activeSession) {
+          runLiveEvaluation(next.activeSession, next.completedAyah, next.timeMs);
+        }
+      });
+  }
+
+  function queuePerAyahEvaluation(activeSession: TajweedSession, completedAyah: number, timeMs: number): void {
+    if (!judging || !headBuffer.hasFrames()) return;
+    if (liveEvalRunning) {
+      // Coalesce: keep only the latest completed ayah instead of chaining N full-take runs.
+      pendingLiveEval = { activeSession, completedAyah, timeMs };
+      return;
+    }
+    runLiveEvaluation(activeSession, completedAyah, timeMs);
   }
 
   function onChunk(activeSession: TajweedSession, chunk: TajweedChunk): void {
@@ -408,6 +444,10 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
       lastSeenAyah = null;
       lastEvaluatedAyah = null;
       emittedMarkIds.clear();
+      liveEvalRunning = false;
+      pendingLiveEval = null;
+      lastLiveEvalAt = 0;
+      lastLiveEvalDurationMs = 0;
     }
   }
 
@@ -545,7 +585,10 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     lastSeenAyah = null;
     lastEvaluatedAyah = null;
     emittedMarkIds.clear();
-    liveEvalChain = Promise.resolve();
+    liveEvalRunning = false;
+    pendingLiveEval = null;
+    lastLiveEvalAt = 0;
+    lastLiveEvalDurationMs = 0;
     const current = session;
     reading = (async () => {
       for await (const chunk of current.chunks) {
