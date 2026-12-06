@@ -555,6 +555,16 @@ export function App({
     return map;
   }, [localizedSurahs]);
 
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  const toastSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
   const showToast = useCallback((message: string) => {
     setToast(message);
     if (toastTimerRef.current !== null) {
@@ -1060,7 +1070,8 @@ export function App({
     audioController,
   ]);
 
-  const teacherMode = userData.settings.teacherMode;
+  // Temporarily disabled while focusing on core Tilawah/Hafalan flow; restore via userData.settings.teacherMode when needed.
+  const teacherMode = false;
   const lastTeacherActiveRef = useRef(false);
   const lastTeacherMistakeCountRef = useRef(0);
   useEffect(() => {
@@ -3197,23 +3208,13 @@ export function App({
   const tasmiStartingStatus = useMemo(() => {
     if (!tasmiStarting) return null;
     const isEn = userData.settings.language === "en";
-    if (modelLoading) {
+    if (modelLoading && modelLoading.stage === "model" && !modelLoading.fromCache) {
       const pct = Math.round(modelLoading.fraction * 100);
-      if (modelLoading.stage === "model") {
-        return modelLoading.fromCache
-          ? isEn
-            ? `Loading model from cache (${pct}%)…`
-            : `Memuat model dari cache (${pct}%)…`
-          : isEn
-            ? `Downloading speech model (${pct}%)…`
-            : `Mengunduh model suara (${pct}%)…`;
+      if (pct > 0 && pct < 100) {
+        return isEn ? `Preparing listener (${pct}%)…` : `Menyiapkan penyimak (${pct}%)…`;
       }
-      if (modelLoading.stage === "warmup") {
-        return isEn ? "Warming up Tasmi' engine…" : "Menyiapkan mesin Tasmi'…";
-      }
-      return isEn ? "Preparing Quran text…" : "Menyiapkan teks Al-Qur'an…";
     }
-    return isEn ? "Opening microphone…" : "Membuka mikrofon…";
+    return isEn ? "Listening for your ayah…" : "Mencari ayat yang kamu baca…";
   }, [tasmiStarting, modelLoading, userData.settings.language]);
 
   const handleStartAndroidUpdate = useCallback(() => {
@@ -3810,11 +3811,6 @@ export function App({
               ? (enabled) => persistUser(userStore.updateSettings({ tasmiReadAlong: enabled }))
               : undefined
           }
-          teacherMode={teacherMode}
-          onToggleTeacherMode={(enabled) => {
-            if (!enabled) teacherController.stop();
-            persistUser(userStore.updateSettings({ teacherMode: enabled }));
-          }}
           onOpenOptions={() => {
             const isMemo = tasmiState.mode === "memorization";
             void handleStopTasmi().then(() => {
@@ -4404,8 +4400,34 @@ export function App({
       )}
 
       {toast && (
-        <div className="reader-toast" role="status" aria-live="polite">
-          {toast}
+        <div
+          className="reader-toast"
+          role="status"
+          aria-live="polite"
+          onPointerDown={(e) => {
+            toastSwipeStartRef.current = { x: e.clientX, y: e.clientY };
+          }}
+          onPointerUp={(e) => {
+            const start = toastSwipeStartRef.current;
+            toastSwipeStartRef.current = null;
+            if (!start) return;
+            const dx = Math.abs(e.clientX - start.x);
+            const dy = e.clientY - start.y;
+            if (dx >= 36 || dy >= 28) dismissToast();
+          }}
+          onPointerCancel={() => {
+            toastSwipeStartRef.current = null;
+          }}
+        >
+          <span className="reader-toast__text">{toast}</span>
+          <button
+            type="button"
+            className="reader-toast__close"
+            aria-label={trApp("Tutup notifikasi", "Dismiss notification")}
+            onClick={dismissToast}
+          >
+            ×
+          </button>
         </div>
       )}
     </div>

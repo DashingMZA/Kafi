@@ -2748,7 +2748,11 @@ textarea:focus-visible {
   left: 50%;
   transform: translateX(-50%);
   z-index: 45;
-  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 6px 8px 6px 14px;
   border-radius: var(--radius-pill);
   background: var(--pill-bg);
   border: 1px solid var(--pill-border);
@@ -2757,6 +2761,28 @@ textarea:focus-visible {
   -webkit-backdrop-filter: var(--glass-blur-pill);
   font-size: 12.5px;
   color: var(--text-primary);
+  touch-action: pan-y;
+}
+
+.reader-toast__text {
+  line-height: 1.35;
+}
+
+.reader-toast__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--glass-control-bg);
+  color: var(--text-secondary);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
 }
 
 /* Tasmi' Sheet & Summary Modal */

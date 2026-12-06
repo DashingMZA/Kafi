@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useI18n } from "../i18n";
 import type { AyahKey, SurahInfo } from "../data/types";
 import {
@@ -43,14 +43,34 @@ export function TalaqqiResultCard({
   onDismiss: () => void;
 }) {
   const { tr } = useI18n();
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const last = results.reduce<TalaqqiAyahResult | null>((a, r) => (!a || r.at > a.at ? r : a), null);
   if (!last && !listening) return null;
   const tally = tallyTalaqqi(results);
   const activeKey = listening ?? last!.ayah;
   const [, a] = activeKey.split(":");
   const canOpen = results.length > 0;
+  const canDismiss = !listening;
   return (
-    <div className="talaqqi-card" role="status">
+    <div
+      className="talaqqi-card"
+      role="status"
+      onPointerDown={(e) => {
+        if (!canDismiss) return;
+        swipeStartRef.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerUp={(e) => {
+        const start = swipeStartRef.current;
+        swipeStartRef.current = null;
+        if (!start || !canDismiss) return;
+        const dx = Math.abs(e.clientX - start.x);
+        const dy = e.clientY - start.y;
+        if (dx >= 36 || dy >= 28) onDismiss();
+      }}
+      onPointerCancel={() => {
+        swipeStartRef.current = null;
+      }}
+    >
       <span
         className={`talaqqi-card__dot ${
           listening ? "talaqqi-card__dot--listening" : `talaqqi-card__dot--${last!.status}`
@@ -92,7 +112,7 @@ export function TalaqqiResultCard({
           </>
         )}
       </button>
-      {!running && !listening && (
+      {canDismiss && (
         <button
           type="button"
           className="talaqqi-card__close"

@@ -149,7 +149,9 @@ export function RecitationRibbon({
                       ? randomPrompt.playing
                         ? tr("Uji Acak · Membacakan pemicu…", "Random Test · Playing prompt…")
                         : `${tr("Uji Acak", "Random Test")} · ${trackerLabels[state.trackerState]}`
-                      : `${state.mode === "memorization" ? tr("Hafalan", "Hifz") : "Tilawah"} · ${trackerLabels[state.trackerState]}`}
+                      : state.mode === "free" && state.trackerState === "acquiring"
+                        ? tr("Mencari ayat yang kamu baca…", "Listening for your ayah…")
+                        : `${state.mode === "memorization" ? tr("Hafalan", "Hifz") : "Tilawah"} · ${trackerLabels[state.trackerState]}`}
             </span>
             {activeWord ? (
               <span className="recitation-ribbon__loc">
