@@ -306,7 +306,7 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     const t = tracker;
     const context = takeContext;
     if (!passage || !m?.reference || !t) return;
-    const basmalah = t.reached().basmalah;
+    const reachedSnapshot = t.reached();
     const currentStrictness = strictness;
     const currentOptIn = [...chosenChecks];
 
@@ -320,10 +320,7 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
           reference: m.reference!,
           wordBar: m.tokens.wordBar,
           passage,
-          reached: {
-            frontier: { surah: passage.surah, ayah: completedAyah, word: 9999 },
-            basmalah,
-          },
+          reached: reachedSnapshot,
           timeMs,
           table: ayahTajweed,
           optIn: currentOptIn,

@@ -910,10 +910,20 @@ export function TasmiSheet({
           )}
           <p className="tasmi-sheet__disclaimer">
             {engine === "tajweedformer"
-              ? tr(
-                  "Otomatis cek hafalan, tajwid, mad, qalqalah, & makhraj.",
-                  "Auto-checks memory, tajweed, madd, qalqalah, & letters.",
-                )
+              ? strictness === "easy"
+                ? tr(
+                    "Cek hafalan otomatis: fokus kata & huruf inti.",
+                    "Auto Hifz check: core words & letters.",
+                  )
+                : strictness === "normal"
+                  ? tr(
+                      "Cek hafalan otomatis: kata, huruf, harakat, & panjang-pendek.",
+                      "Auto Hifz check: words, letters, vowels, & vowel length.",
+                    )
+                  : tr(
+                      "Cek hafalan otomatis: lengkap + mad, qalqalah, & tasydid.",
+                      "Auto Hifz check: full + madd, qalqalah, & shadda.",
+                    )
               : tr("Mengecek ketepatan kata/hafalan.", "Checks word and memorization accuracy.")}
           </p>
 
