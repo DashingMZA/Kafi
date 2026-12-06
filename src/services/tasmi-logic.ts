@@ -65,14 +65,14 @@ export const ERROR_CLASS_LABELS: Record<string, string> = {
   skipped_passage: "Ayat terloncat",
   peeked: "Mengintip ayat",
   wrong_passage: "Salah ingat ayat",
-  // TajweedFormer: what the model heard against what the ayah has, never a ruling.
-  heard_vowel: "Harakat terdengar berbeda",
-  heard_length: "Panjang harakat terdengar berbeda",
-  heard_letter: "Huruf terdengar berbeda",
-  heard_word: "Kata terdengar berbeda",
-  heard_madd: "Panjang mad terdengar berbeda",
-  heard_qalqalah: "Pantulan qalqalah tidak terdengar",
-  heard_shadda: "Syaddah terdengar tidak ditahan",
+  // TajweedFormer: concise Al-Ketab-style labels describing what to check, never a ruling.
+  heard_vowel: "Cek harakat",
+  heard_length: "Cek panjang-pendek",
+  heard_letter: "Cek makhraj / huruf",
+  heard_word: "Kata kurang jelas",
+  heard_madd: "Cek panjang mad",
+  heard_qalqalah: "Cek qalqalah",
+  heard_shadda: "Cek tasydid",
 };
 
 export const ERROR_CLASS_LABELS_EN: Record<string, string> = {
@@ -82,13 +82,13 @@ export const ERROR_CLASS_LABELS_EN: Record<string, string> = {
   skipped_passage: "Skipped ayah",
   peeked: "Peeked ayah",
   wrong_passage: "Wrong passage",
-  heard_vowel: "Vowel sounded different",
-  heard_length: "Vowel length sounded different",
-  heard_letter: "Letter sounded different",
-  heard_word: "Word sounded different",
-  heard_madd: "Madd length sounded different",
-  heard_qalqalah: "Qalqalah echo not heard",
-  heard_shadda: "Shadda did not sound held",
+  heard_vowel: "Check vowel",
+  heard_length: "Check vowel length",
+  heard_letter: "Check letter / makhraj",
+  heard_word: "Word unclear",
+  heard_madd: "Check madd length",
+  heard_qalqalah: "Check qalqalah",
+  heard_shadda: "Check shadda",
 };
 
 /** What was heard and what to do next, one or two sentences per TajweedFormer mark. Never a ruling. */

@@ -9749,6 +9749,12 @@ textarea:focus-visible {
   color: var(--text-primary);
 }
 
+.talaqqi-report__madd,
+.talaqqi-report__expected {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
 .talaqqi-report__text {
   display: flex;
   flex: 1;

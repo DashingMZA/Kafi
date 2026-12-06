@@ -239,11 +239,21 @@ export function TalaqqiReportModal({
                             <span className="tasmi-summary__mistake-badge">
                               {formatErrorClass(m.errorClass, lang)}
                             </span>
-                            {m.wordText && (
-                              <bdi className="talaqqi-report__badge-word" dir="rtl" lang="ar">
-                                {m.wordText}
-                              </bdi>
-                            )}
+                            {m.heardCount !== undefined && m.expectedCounts && m.expectedCounts.length > 0 ? (
+                              <span className="talaqqi-report__madd">
+                                {tr(
+                                  `Terdengar ${m.heardCount} → Seharusnya ${m.expectedCounts.join("–")} harakat`,
+                                  `Heard ${m.heardCount} → Expected ${m.expectedCounts.join("–")} counts`,
+                                )}
+                              </span>
+                            ) : m.wordText ? (
+                              <span className="talaqqi-report__expected">
+                                {tr("Seharusnya:", "Expected:")}{" "}
+                                <bdi className="talaqqi-report__badge-word" dir="rtl" lang="ar">
+                                  {m.wordText}
+                                </bdi>
+                              </span>
+                            ) : null}
                           </span>
                         ))}
                       </div>
