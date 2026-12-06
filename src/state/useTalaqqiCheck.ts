@@ -9,8 +9,10 @@ import {
   type TalaqqiAyahResult,
 } from "../services/talaqqi-check";
 import { createTasmiState, isPassageCompleted, reduceTilawaEvent } from "../services/tasmi-logic";
-import type { EngineEvent } from "@tilawa/core";
+import type { EngineEvent, WordRef } from "@tilawa/core";
 import type { TilawaController } from "../services/tilawa-controller";
+
+const EMPTY_WORDS: ReadonlySet<string> = new Set();
 
 type WordLookup = (surah: number, ayah: number) => string[];
 
@@ -30,6 +32,12 @@ export interface TalaqqiCheckDeps {
 export interface TalaqqiCheck {
   /** The ayah whose turn is being listened to now. */
   listening: AyahKey | null;
+  /** The word currently being heard during the learner's turn, for live mushaf highlight. */
+  activeWord: WordRef | null;
+  /** Words heard so far in the current turn (`surah:ayah:word`). */
+  recitedWords: ReadonlySet<string>;
+  /** Total words in the ayah currently being listened to. */
+  wordCount: number;
   results: TalaqqiAyahResult[];
   clear: () => void;
 }
@@ -51,6 +59,9 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
  */
 export function useTalaqqiCheck(deps: TalaqqiCheckDeps): TalaqqiCheck {
   const [listening, setListening] = useState<AyahKey | null>(null);
+  const [activeWord, setActiveWord] = useState<WordRef | null>(null);
+  const [recitedWords, setRecitedWords] = useState<ReadonlySet<string>>(EMPTY_WORDS);
+  const [wordCount, setWordCount] = useState(0);
   const [results, setResults] = useState<TalaqqiAyahResult[]>([]);
   const depsRef = useRef(deps);
   depsRef.current = deps;
@@ -78,10 +89,15 @@ export function useTalaqqiCheck(deps: TalaqqiCheckDeps): TalaqqiCheck {
     });
     const onEvent = (event: EngineEvent) => {
       state = reduceTilawaEvent(state, event, lookup);
+      setActiveWord(state.activeWord);
+      setRecitedWords(state.recitedWords);
       // A short grace after the last word lets a trailing note land before the turn ends.
       if (isPassageCompleted(state, lookup)) setTimeout(() => finish(), 700);
     };
     if (signal.aborted) return;
+    setActiveWord(null);
+    setRecitedWords(EMPTY_WORDS);
+    setWordCount(wordCount);
     setListening(ayah);
     try {
       claimMicSession();
@@ -105,6 +121,9 @@ export function useTalaqqiCheck(deps: TalaqqiCheckDeps): TalaqqiCheck {
         // Nothing to drain.
       }
       setListening(null);
+      setActiveWord(null);
+      setRecitedWords(EMPTY_WORDS);
+      setWordCount(0);
     }
     if (signal.aborted && state.recitedWords.size === 0) return;
     const result = evaluateTalaqqiTurn(state, ayah, wordCount);
@@ -125,5 +144,5 @@ export function useTalaqqiCheck(deps: TalaqqiCheckDeps): TalaqqiCheck {
     noticedRef.current = false;
   }, []);
 
-  return { listening, results, clear };
+  return { listening, activeWord, recitedWords, wordCount, results, clear };
 }

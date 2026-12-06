@@ -26,26 +26,55 @@ function ayahLabel(key: AyahKey, surahs: SurahInfo[], tr: (id: string, en: strin
 export function TalaqqiResultCard({
   results,
   running,
+  listening = null,
+  heardWords = 0,
+  totalWords = 0,
   surahs,
   onOpen,
   onDismiss,
 }: {
   results: TalaqqiAyahResult[];
   running: boolean;
+  listening?: AyahKey | null;
+  heardWords?: number;
+  totalWords?: number;
   surahs: SurahInfo[];
   onOpen: () => void;
   onDismiss: () => void;
 }) {
   const { tr } = useI18n();
   const last = results.reduce<TalaqqiAyahResult | null>((a, r) => (!a || r.at > a.at ? r : a), null);
-  if (!last) return null;
+  if (!last && !listening) return null;
   const tally = tallyTalaqqi(results);
-  const [, a] = last.ayah.split(":");
+  const activeKey = listening ?? last!.ayah;
+  const [, a] = activeKey.split(":");
+  const canOpen = results.length > 0;
   return (
     <div className="talaqqi-card" role="status">
-      <span className={`talaqqi-card__dot talaqqi-card__dot--${last.status}`} aria-hidden="true" />
-      <button type="button" className="talaqqi-card__main" onClick={onOpen}>
-        {running ? (
+      <span
+        className={`talaqqi-card__dot ${
+          listening ? "talaqqi-card__dot--listening" : `talaqqi-card__dot--${last!.status}`
+        }`}
+        aria-hidden="true"
+      />
+      <button
+        type="button"
+        className="talaqqi-card__main"
+        disabled={!canOpen}
+        onClick={canOpen ? onOpen : undefined}
+      >
+        {listening ? (
+          <>
+            <span className="talaqqi-card__title">
+              {tr(`Giliranmu · Ayat ${a}`, `Your turn · Ayah ${a}`)}
+            </span>
+            <span className="talaqqi-card__sub">
+              {heardWords > 0 && totalWords > 0
+                ? tr(`${heardWords} dari ${totalWords} kata terdengar`, `${heardWords} of ${totalWords} words heard`)
+                : tr("Mendengarkan bacaanmu…", "Listening to your recitation…")}
+            </span>
+          </>
+        ) : running && last ? (
           <>
             <span className="talaqqi-card__title">
               {tr(`Ayat ${a} · ${STATUS_LABEL[last.status][0].toLowerCase()}`, `Ayah ${a} · ${STATUS_LABEL[last.status][1].toLowerCase()}`)}
@@ -63,7 +92,7 @@ export function TalaqqiResultCard({
           </>
         )}
       </button>
-      {!running && (
+      {!running && !listening && (
         <button
           type="button"
           className="talaqqi-card__close"
@@ -74,7 +103,7 @@ export function TalaqqiResultCard({
         </button>
       )}
       {/* Keeps the surah list in scope for screen readers that read the card's label. */}
-      <span className="sr-only">{ayahLabel(last.ayah, surahs, tr)}</span>
+      <span className="sr-only">{ayahLabel(activeKey, surahs, tr)}</span>
     </div>
   );
 }
@@ -174,8 +203,16 @@ export function TalaqqiReportModal({
                         .join(", ")}`}
                   </span>
                 </div>
-                <button type="button" className="talaqqi-report__listen" onClick={() => onListenAyah(r.ayah)}>
-                  {tr("Dengar lagi", "Listen again")}
+                <button
+                  type="button"
+                  className="talaqqi-report__listen"
+                  aria-label={tr(`Dengar lagi ${ayahLabel(r.ayah, surahs, tr)}`, `Listen again to ${ayahLabel(r.ayah, surahs, tr)}`)}
+                  onClick={() => onListenAyah(r.ayah)}
+                >
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.14v14l11-7-11-7Z" />
+                  </svg>
+                  {tr("Dengar", "Play")}
                 </button>
               </li>
             ))}

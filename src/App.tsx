@@ -2800,9 +2800,35 @@ export function App({
     () =>
       tasmiActive && readAlongOn && tasmiState
         ? createReadAlong(tasmiState.recitedWords, tasmiState.activeWord, (s, a) => wordLookup(s, a).length)
-        : null,
-    [tasmiActive, readAlongOn, tasmiState?.recitedWords, tasmiState?.activeWord, wordLookup],
+        : talaqqiCheck.listening
+          ? createReadAlong(talaqqiCheck.recitedWords, talaqqiCheck.activeWord, (s, a) => wordLookup(s, a).length)
+          : null,
+    [
+      tasmiActive,
+      readAlongOn,
+      tasmiState?.recitedWords,
+      tasmiState?.activeWord,
+      talaqqiCheck.listening,
+      talaqqiCheck.recitedWords,
+      talaqqiCheck.activeWord,
+      wordLookup,
+    ],
   );
+  const talaqqiLiveWordRange = useMemo<[number, number] | null>(() => {
+    if (!talaqqiCheck.listening || !talaqqiCheck.activeWord) return null;
+    const w = Math.max(0, talaqqiCheck.activeWord.word - 1);
+    return [w, w + 1];
+  }, [
+    talaqqiCheck.listening,
+    talaqqiCheck.activeWord?.surah,
+    talaqqiCheck.activeWord?.ayah,
+    talaqqiCheck.activeWord?.word,
+  ]);
+  const mushafPlayingWordRange = tasmiActive
+    ? tasmiLiveWordRange
+    : talaqqiCheck.listening
+      ? talaqqiLiveWordRange
+      : effectivePlayingWordRange;
 
   useBackClose(paletteOpen, () => setPaletteOpen(false));
   useBackClose(talaqqiReportOpen, () => setTalaqqiReportOpen(false));
@@ -3465,7 +3491,7 @@ export function App({
           selectedAyah={selected?.ayah ?? null}
           locatedAyah={locatedAyah}
           playingAyah={effectivePlayingAyah}
-          playingWordRange={effectivePlayingWordRange}
+          playingWordRange={mushafPlayingWordRange}
           highlights={userData.highlights}
           bookmarks={bookmarkSet}
           blurSet={blurSet}
@@ -3497,7 +3523,7 @@ export function App({
           selectedAyah={selected?.ayah ?? null}
           locatedAyah={locatedAyah}
           playingAyah={effectivePlayingAyah}
-          playingWordRange={effectivePlayingWordRange}
+          playingWordRange={mushafPlayingWordRange}
           highlights={userData.highlights}
           bookmarks={bookmarkSet}
           blurSet={blurSet}
@@ -3533,7 +3559,7 @@ export function App({
           selectedAyah={selected?.ayah ?? null}
           locatedAyah={locatedAyah}
           playingAyah={effectivePlayingAyah}
-          playingWordRange={effectivePlayingWordRange}
+          playingWordRange={mushafPlayingWordRange}
           highlights={userData.highlights}
           bookmarks={bookmarkSet}
           blurSet={blurSet}
@@ -3838,10 +3864,15 @@ export function App({
           }}
         />
       )}
-      {talaqqiCheck.results.length > 0 && !hideAudioDock && !talaqqiReportOpen && (
+      {(talaqqiCheck.listening !== null || talaqqiCheck.results.length > 0) &&
+        !hideAudioDock &&
+        !talaqqiReportOpen && (
         <TalaqqiResultCard
           results={talaqqiCheck.results}
           running={talaqqiRunning}
+          listening={talaqqiCheck.listening}
+          heardWords={talaqqiCheck.recitedWords.size}
+          totalWords={talaqqiCheck.wordCount}
           surahs={localizedSurahs}
           onOpen={() => setTalaqqiReportOpen(true)}
           onDismiss={talaqqiCheck.clear}
