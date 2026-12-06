@@ -248,22 +248,8 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
   const emittedMarkIds = new Set<string>();
   let liveEvalRunning = false;
   let pendingLiveEval: { activeSession: TajweedSession; completedAyah: number; timeMs: number } | null = null;
-  let liveEvalTimer: ReturnType<typeof setTimeout> | null = null;
-  let pauseEvalTimer: ReturnType<typeof setTimeout> | null = null;
   let lastLiveEvalAt = 0;
   let lastLiveEvalDurationMs = 0;
-  let lastLiveWordSig = "";
-
-  function clearLiveEvalTimers(): void {
-    if (liveEvalTimer !== null) {
-      clearTimeout(liveEvalTimer);
-      liveEvalTimer = null;
-    }
-    if (pauseEvalTimer !== null) {
-      clearTimeout(pauseEvalTimer);
-      pauseEvalTimer = null;
-    }
-  }
 
   async function ready(onProgress?: (p: LoadProgress) => void, signal?: AbortSignal): Promise<TajweedModel> {
     if (model) return model;
@@ -313,29 +299,18 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     return buildExpected(ayahs, m.tokens.wordBar, basmalah);
   }
 
-  function flushLiveEvaluation(): void {
-    if (liveEvalRunning) return;
-    const job = pendingLiveEval;
-    if (!job || !judging || !headBuffer.hasFrames() || session !== job.activeSession) {
-      pendingLiveEval = null;
-      return;
-    }
-    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-    // Adaptive gap: fast (~400ms) on short takes, capped at 2s on long surahs so no ayah is ever dropped.
-    const minGapMs = Math.min(2000, Math.max(400, lastLiveEvalDurationMs * 2));
-    const waitMs = lastLiveEvalAt > 0 ? Math.max(0, minGapMs - (now - lastLiveEvalAt)) : 16;
-    if (waitMs > 16) {
-      if (liveEvalTimer !== null) clearTimeout(liveEvalTimer);
-      liveEvalTimer = setTimeout(() => {
-        liveEvalTimer = null;
-        flushLiveEvaluation();
-      }, waitMs);
-      return;
-    }
+  function runLiveEvaluation(activeSession: TajweedSession, completedAyah: number, timeMs: number): void {
+    if (!judging || !headBuffer.hasFrames() || session !== activeSession) return;
+    if (lastEvaluatedAyah !== null && completedAyah <= lastEvaluatedAyah) return;
+    // Skip intermediate full-take runs once a single run gets heavy (>350ms) so live tracking never
+    // falls behind on long surahs; `stop()` always runs the final exact evaluation.
+    if (lastLiveEvalDurationMs > 350) return;
 
-    pendingLiveEval = null;
-    const { activeSession, completedAyah, timeMs } = job;
-    lastEvaluatedAyah = Math.max(lastEvaluatedAyah ?? 0, completedAyah);
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const minGapMs = Math.max(1200, lastLiveEvalDurationMs * 4);
+    if (now - lastLiveEvalAt < minGapMs) return;
+
+    lastEvaluatedAyah = completedAyah;
     lastLiveEvalAt = now;
     liveEvalRunning = true;
 
@@ -380,23 +355,22 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
       })
       .finally(() => {
         liveEvalRunning = false;
-        if (pendingLiveEval && session === pendingLiveEval.activeSession) {
-          flushLiveEvaluation();
+        const next = pendingLiveEval;
+        pendingLiveEval = null;
+        if (next && session === next.activeSession) {
+          runLiveEvaluation(next.activeSession, next.completedAyah, next.timeMs);
         }
       });
   }
 
   function queuePerAyahEvaluation(activeSession: TajweedSession, completedAyah: number, timeMs: number): void {
     if (!judging || !headBuffer.hasFrames()) return;
-    pendingLiveEval = { activeSession, completedAyah, timeMs };
-    if (liveEvalRunning) return;
-    // Yield 16ms so onChunk/UI paint completes before running forced alignment.
-    if (liveEvalTimer === null) {
-      liveEvalTimer = setTimeout(() => {
-        liveEvalTimer = null;
-        flushLiveEvaluation();
-      }, 16);
+    if (liveEvalRunning) {
+      // Coalesce: keep only the latest completed ayah instead of chaining N full-take runs.
+      pendingLiveEval = { activeSession, completedAyah, timeMs };
+      return;
     }
+    runLiveEvaluation(activeSession, completedAyah, timeMs);
   }
 
   function onChunk(activeSession: TajweedSession, chunk: TajweedChunk): void {
@@ -408,25 +382,9 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     const position = tracker.update(lastTokens, chunk.decoded.settled, chunk.endMs);
     if (position) emit?.(position);
 
-    const frontier = tracker.reached().frontier;
-    const curAyah = frontier?.ayah ?? null;
+    const curAyah = tracker.reached().frontier?.ayah ?? null;
     if (judging && curAyah !== null && lastSeenAyah !== null && curAyah > lastSeenAyah) {
       queuePerAyahEvaluation(activeSession, curAyah - 1, chunk.endMs);
-    }
-    if (judging && frontier) {
-      const sig = `${frontier.ayah}:${frontier.word}`;
-      if (sig !== lastLiveWordSig) {
-        lastLiveWordSig = sig;
-        // Also evaluate the current ayah shortly after a pause (~1s) so mistakes on long ayahs or
-        // the final ayah appear live without waiting for `Selesai`.
-        if (pauseEvalTimer !== null) clearTimeout(pauseEvalTimer);
-        pauseEvalTimer = setTimeout(() => {
-          pauseEvalTimer = null;
-          if (session === activeSession && judging) {
-            queuePerAyahEvaluation(activeSession, frontier.ayah, chunk.endMs);
-          }
-        }, 1050);
-      }
     }
     if (curAyah !== null) lastSeenAyah = curAyah;
   }
@@ -486,12 +444,10 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
       lastSeenAyah = null;
       lastEvaluatedAyah = null;
       emittedMarkIds.clear();
-      clearLiveEvalTimers();
       liveEvalRunning = false;
       pendingLiveEval = null;
       lastLiveEvalAt = 0;
       lastLiveEvalDurationMs = 0;
-      lastLiveWordSig = "";
     }
   }
 
@@ -629,12 +585,10 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     lastSeenAyah = null;
     lastEvaluatedAyah = null;
     emittedMarkIds.clear();
-    clearLiveEvalTimers();
     liveEvalRunning = false;
     pendingLiveEval = null;
     lastLiveEvalAt = 0;
     lastLiveEvalDurationMs = 0;
-    lastLiveWordSig = "";
     const current = session;
     reading = (async () => {
       for await (const chunk of current.chunks) {
