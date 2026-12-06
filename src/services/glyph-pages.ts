@@ -410,9 +410,11 @@ type PaletteTheme = "light" | "sepia" | "dark" | "black";
 function tajweedOverrides(theme: PaletteTheme): Record<number, string> {
   // Black shares dark's inks; only the page, and so the ayah-number fill, is true black.
   const ink = theme === "black" ? "dark" : theme;
+  const baseInk = { light: "#1a2220", sepia: "#2b2318", dark: "#e8ecea" }[ink];
   const ring = { light: "#555555", sepia: "#5a5248", dark: "#b5b5b5" }[ink];
   const page = { light: "#ffffff", sepia: "#f7f0e2", dark: "#14181b", black: "#000000" }[theme];
-  const colors: Record<number, string> = { 10: ring, 11: ring, 12: page };
+  // Override index 7 (QCF v4 tafkhim blue, not part of the 7-family guide) to plain ink too.
+  const colors: Record<number, string> = { 7: baseInk, 10: ring, 11: ring, 12: page };
   for (const rule of TAJWEED_RULES) for (const index of rule.cpal) colors[index] = rule.colors[ink];
   return colors;
 }
@@ -426,12 +428,14 @@ const TAJWEED_PALETTE_OVERRIDES = {
 
 const PLAYING_WORD_INK = { light: "#b45309", sepia: "#a16207", dark: "#facc15", black: "#facc15" } as const;
 
-/** The 1441 letters without tajweed: every rule color, and the ink itself, in a single uniform color. */
+/** The 1441 letters without tajweed: every CPAL entry (except ayah-number ring/fill) in uniform ink. */
 function plainOverrides(theme: PaletteTheme, inkOverride?: string): Record<number, string> {
   const ink = inkOverride ?? { light: "#1a2220", sepia: "#2b2318", dark: "#e8ecea", black: "#e8ecea" }[theme];
   const colors = tajweedOverrides(theme);
-  for (const index of [0, 13, 14]) colors[index] = ink;
-  for (const rule of TAJWEED_RULES) for (const index of rule.cpal) colors[index] = ink;
+  for (let index = 0; index <= 15; index += 1) {
+    if (index === 10 || index === 11 || index === 12) continue;
+    colors[index] = ink;
+  }
   return colors;
 }
 

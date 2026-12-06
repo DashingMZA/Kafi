@@ -762,7 +762,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     await playAyah(surah, ayah, withBismillah);
   }
 
-  async function handleGaplessAyahBoundary(seq: number): Promise<void> {
+  async function handleGaplessAyahBoundary(seq: number, fromEnded = false): Promise<void> {
     if (disposed || seq !== requestSeq || !gapless || gapless.handlingBoundary) return;
     const g = gapless;
     const curTiming = g.timings.byAyah.get(g.ayah);
@@ -779,21 +779,58 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     }
 
     // Fast path: seamless continuous advance within the same surah — never pause or seek.
-    if (!state.talaqqi && remainingRepeats === 0 && !stopAfterCurrentAyah) {
-      const next = followingAyah(g.surah, g.ayah);
-      if (next && next.surah === g.surah && next.ayah === g.ayah + 1 && g.timings.byAyah.has(next.ayah)) {
+    // Skip when `fromEnded` is true (MP3 already finished; Android background timer throttling
+    // may have left `g.ayah` behind the last ayah, so we must advance to the next surah instead
+    // of leaving an ended <audio> element silent).
+    if (!fromEnded && !audio.ended && !state.talaqqi && remainingRepeats === 0 && !stopAfterCurrentAyah) {
+      const tMs =
+        typeof audio.currentTime === "number" && Number.isFinite(audio.currentTime)
+          ? audio.currentTime * 1000
+          : curTiming.endMs;
+      let advanced = false;
+      while (true) {
+        const next = followingAyah(g.surah, g.ayah);
+        if (
+          !next ||
+          next.surah !== g.surah ||
+          next.ayah !== g.ayah + 1 ||
+          !g.timings.byAyah.has(next.ayah)
+        ) {
+          break;
+        }
         g.ayah = next.ayah;
         g.inBismillah = false;
-        loadedKey = `${g.reciterId}:${g.surah}:${next.ayah}`;
+        advanced = true;
+        const nt = g.timings.byAyah.get(g.ayah)!;
+        if (tMs < nt.endMs - 20) break;
+      }
+      if (advanced) {
+        loadedKey = `${g.reciterId}:${g.surah}:${g.ayah}`;
         remainingRepeats =
           state.repeatCount === Infinity ? Infinity : Math.max(0, state.repeatCount - 1);
         state = {
           ...state,
-          currentAyah: `${g.surah}:${next.ayah}`,
+          currentAyah: `${g.surah}:${g.ayah}`,
           isBismillah: false,
         };
         emit();
         return;
+      }
+    }
+
+    // If the surah MP3 genuinely ended while background throttling lagged `g.ayah` behind the
+    // final ayah of this surah, fast-forward `g.ayah` to the surah's last ayah so `followingAyah`
+    // transitions cleanly to the next surah (or ends the scope).
+    if (fromEnded && !state.talaqqi && remainingRepeats === 0 && !stopAfterCurrentAyah) {
+      const lastOrdered = g.timings.ordered[g.timings.ordered.length - 1];
+      if (lastOrdered && g.ayah < lastOrdered.ayah) {
+        let cur = g.ayah;
+        while (cur < lastOrdered.ayah) {
+          const step = followingAyah(g.surah, cur);
+          if (!step || step.surah !== g.surah) break;
+          cur = step.ayah;
+        }
+        g.ayah = cur;
       }
     }
 
@@ -952,7 +989,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     };
     deck.onended = () => {
       if (disposed || seq !== requestSeq || !gapless || deck !== audio) return;
-      void handleGaplessAyahBoundary(seq);
+      void handleGaplessAyahBoundary(seq, true);
     };
     deck.onpause = () => {
       if (
