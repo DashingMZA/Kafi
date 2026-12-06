@@ -3883,8 +3883,6 @@ export function App({
           results={talaqqiCheck.results}
           surahs={localizedSurahs}
           getAyahWords={wordLookup}
-          glyphLoader={tajweedGlyphLoader}
-          ayahToPage={mushafMap.ayahToPage}
           onClose={() => setTalaqqiReportOpen(false)}
           onDone={() => {
             talaqqiCheck.clear();
@@ -4010,8 +4008,6 @@ export function App({
         mistakes={tilawahMistakesModal?.mistakes ?? []}
         surahs={localizedSurahs}
         getAyahWords={wordLookup}
-        glyphLoader={tajweedGlyphLoader}
-        ayahToPage={mushafMap.ayahToPage}
         onClose={() => setTilawahMistakesModal(null)}
         onJumpToAyah={handleJumpToAyah}
       />
@@ -4076,7 +4072,6 @@ export function App({
         mushafMap={mushafMap}
         halaqahs={userData.halaqahs}
         getAyahWords={wordLookup}
-        glyphLoader={glyphLoader}
         ayahToPage={mushafMap.ayahToPage}
         onClose={() => closeChildModal(() => setSummaryModal((prev) => ({ ...prev, open: false })))}
         onPlayAyah={(ayah) => {

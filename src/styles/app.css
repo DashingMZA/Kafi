@@ -758,7 +758,16 @@ textarea:focus-visible {
   font-family: var(--font-arabic);
 }
 
-/* Amiri Regular (Arabic subset, SIL OFL) so all Arabic UI text uses the same classical font on every OS. */
+/* KFGQPC Uthmanic Script HAFS (Madinah Mushaf 1441H calligraphy, single bundled woff2 — zero per-page downloads). */
+@font-face {
+  font-family: "KFGQPC Uthmanic Hafs";
+  src: url("../assets/fonts/uthmanic-hafs.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Amiri Regular (Arabic subset, SIL OFL) fallback for Arabic UI text. */
 @font-face {
   font-family: "Amiri";
   src: url("../assets/fonts/amiri-regular.woff2") format("woff2");
@@ -3666,14 +3675,9 @@ textarea:focus-visible {
 
 .tasmi-summary__arabic {
   font-family: var(--font-arabic);
-  font-size: 20px;
-  line-height: 1.85;
+  font-size: 24px;
+  line-height: 1.9;
   color: var(--text-primary);
-}
-
-.tasmi-summary__arabic--qcf {
-  font-size: 25px;
-  line-height: 1.65;
 }
 
 .tasmi-summary__word--flagged {
@@ -9740,13 +9744,8 @@ textarea:focus-visible {
 
 .talaqqi-report__badge-word {
   font-family: var(--font-arabic);
-  font-size: 16px;
-  color: var(--text-primary);
-}
-
-.talaqqi-report__badge-word--qcf {
-  font-size: 20px;
-  line-height: 1.3;
+  font-size: 19px;
+  line-height: 1.4;
   color: var(--text-primary);
 }
 
@@ -10105,17 +10104,11 @@ textarea:focus-visible {
 
 .mistakes-card__arabic {
   font-family: var(--font-arabic);
-  font-size: 24px;
+  font-size: 25px;
   line-height: 1.9;
   text-align: right;
   color: var(--text-primary);
   word-spacing: 2px;
-}
-
-.mistakes-card__arabic--qcf {
-  font-size: 26px;
-  line-height: 1.7;
-  word-spacing: 0;
 }
 
 .mistakes-card__word--err {

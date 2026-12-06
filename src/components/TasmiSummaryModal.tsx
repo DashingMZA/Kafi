@@ -11,7 +11,6 @@ import type {
   TasmiSessionRecord,
   TilawahSessionRecord,
 } from "../data/types";
-import type { GlyphPageLoader } from "../services/glyph-pages";
 import {
   activeExcusedDays,
   computeHafalanProgress,
@@ -53,7 +52,6 @@ export interface TasmiSummaryModalProps {
   mushafMap?: Pick<MushafMap, "pages" | "ayahToPage">;
   halaqahs?: HalaqahMembership[];
   getAyahWords: (surah: number, ayah: number) => string[];
-  glyphLoader?: GlyphPageLoader;
   ayahToPage?: Record<AyahKey, number>;
   onClose: () => void;
   onPlayAyah: (ayah: AyahKey) => void;
@@ -72,11 +70,6 @@ export interface TasmiSummaryModalProps {
   /** Days marked excused (haid, sakit, safar): they pause the streak without breaking it. */
   excusedDays?: Record<string, ExcusedDay>;
   onSetExcusedDay?: (dateKey: string, reason: ExcuseReason | null) => void;
-}
-
-interface QcfGlyph {
-  code: string;
-  fontFamily: string;
 }
 
 const BREAKDOWN_CLASSES = [
@@ -189,7 +182,6 @@ export function TasmiSummaryModal({
   mushafMap,
   halaqahs = [],
   getAyahWords,
-  glyphLoader,
   ayahToPage,
   onClose,
   onPlayAyah,
@@ -222,7 +214,6 @@ export function TasmiSummaryModal({
   const [schedInterval, setSchedInterval] = useState(3);
   const [schedNote, setSchedNote] = useState("");
   const [popupRecord, setPopupRecord] = useState<TasmiSessionRecord | null>(null);
-  const [qcfByAyah, setQcfByAyah] = useState<Record<string, QcfGlyph[]>>({});
   const [mapView, setMapView] = useState<"juz" | "surah" | "page">("juz");
   const [statusFilter, setStatusFilter] = useState<"all" | HafalanStatus>("all");
   const [selectedProgressKey, setSelectedProgressKey] = useState<string | null>(null);
@@ -302,48 +293,6 @@ export function TasmiSummaryModal({
   }, [open, summaryOnly, popupRecord, onClose]);
 
   const activeRecord = summaryOnly ? (record ?? history[0] ?? null) : popupRecord;
-  const showingSummaryPopup = Boolean(open && activeRecord && (summaryOnly || popupRecord !== null));
-
-  useEffect(() => {
-    if (!showingSummaryPopup || !activeRecord || !glyphLoader || !ayahToPage) return;
-    if (activeRecord.mistakes.length === 0) return;
-
-    const neededPages = new Set<number>();
-    const ayahKeys = new Set<AyahKey>();
-    for (const m of activeRecord.mistakes) {
-      const key: AyahKey = `${m.surah}:${m.ayah}`;
-      ayahKeys.add(key);
-      const p = ayahToPage[key];
-      if (p) {
-        neededPages.add(p);
-        if (p < 604) neededPages.add(p + 1);
-      }
-    }
-    if (neededPages.size === 0) return;
-
-    let live = true;
-    const sortedPages = Array.from(neededPages).sort((a, b) => a - b);
-    void Promise.all(
-      sortedPages.map((p) => glyphLoader.load(p).catch(() => null)),
-    ).then((loaded) => {
-      if (!live) return;
-      const map: Record<string, QcfGlyph[]> = {};
-      for (const data of loaded) {
-        if (!data) continue;
-        for (const line of data.lines) {
-          for (const w of line.words) {
-            if (!ayahKeys.has(w.ayah)) continue;
-            (map[w.ayah] ??= []).push({ code: w.code, fontFamily: w.fontFamily ?? data.fontFamily });
-          }
-        }
-      }
-      setQcfByAyah(map);
-    });
-
-    return () => {
-      live = false;
-    };
-  }, [showingSummaryPopup, activeRecord, glyphLoader, ayahToPage]);
 
   const breakdown = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -511,29 +460,20 @@ export function TasmiSummaryModal({
                     </span>
                   </div>
 
-                  {words.length > 0 ? (() => {
-                    const rawQcf = qcfByAyah[ayahKey];
-                    const qcf = rawQcf && rawQcf.length - 1 === words.length ? rawQcf.slice(0, -1) : null;
-                    return (
-                      <div
-                        className={`tasmi-summary__arabic ${qcf ? "tasmi-summary__arabic--qcf" : ""}`}
-                        dir="rtl"
-                        lang="ar"
-                      >
-                        {words.map((w, idx) => (
-                          <span
-                            key={idx}
-                            className={
-                              m.word === idx + 1 ? "tasmi-summary__word--flagged" : undefined
-                            }
-                            style={qcf ? { fontFamily: `"${qcf[idx].fontFamily}"` } : undefined}
-                          >
-                            {qcf ? qcf[idx].code : w}{" "}
-                          </span>
-                        ))}
-                      </div>
-                    );
-                  })() : m.wordText ? (
+                  {words.length > 0 ? (
+                    <div className="tasmi-summary__arabic" dir="rtl" lang="ar">
+                      {words.map((w, idx) => (
+                        <span
+                          key={idx}
+                          className={
+                            m.word === idx + 1 ? "tasmi-summary__word--flagged" : undefined
+                          }
+                        >
+                          {w}{" "}
+                        </span>
+                      ))}
+                    </div>
+                  ) : m.wordText ? (
                     <div className="tasmi-summary__arabic" dir="rtl" lang="ar">
                       <span className="tasmi-summary__word--flagged">{m.wordText}</span>
                     </div>
@@ -555,26 +495,14 @@ export function TasmiSummaryModal({
                             {m.expectedCounts.join("–")} {tr("harakat", "counts")}
                           </strong>
                         </span>
-                      ) : (() => {
-                        const rawQcf = qcfByAyah[ayahKey];
-                        const qcfWord =
-                          rawQcf && rawQcf.length - 1 === words.length && m.word && m.word > 0
-                            ? rawQcf[m.word - 1]
-                            : null;
-                        return (
-                          <span>
-                            {tr("Seharusnya", "Expected")}:{" "}
-                            <bdi
-                              className={`tasmi-summary__detail-word ${qcfWord ? "talaqqi-report__badge-word--qcf" : ""}`}
-                              dir="rtl"
-                              lang="ar"
-                              style={qcfWord ? { fontFamily: `"${qcfWord.fontFamily}"` } : undefined}
-                            >
-                              {qcfWord ? qcfWord.code : m.wordText || (m.word ? words[m.word - 1] : "")}
-                            </bdi>
-                          </span>
-                        );
-                      })()}
+                      ) : (
+                        <span>
+                          {tr("Seharusnya", "Expected")}:{" "}
+                          <bdi className="tasmi-summary__detail-word" dir="rtl" lang="ar">
+                            {m.wordText || (m.word ? words[m.word - 1] : "")}
+                          </bdi>
+                        </span>
+                      )}
                       {m.unverified && (
                         <span className="tasmi-summary__unverified">
                           {tr("Perlu dicek ulang", "Needs review")}
