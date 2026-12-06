@@ -44,7 +44,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@quran-lab/tajweedformer": "4.0.3",
+    "@quran-lab/tajweedformer": "4.1.0",
     "@tauri-apps/cli": "2.12.6",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
