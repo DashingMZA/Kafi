@@ -8,6 +8,7 @@ import type {
   LetterStyle,
   PageNavMode,
   ReadingMode,
+  RecitationStrictness,
   SpreadMode,
   ThemeMode,
 } from "../data/types";
@@ -30,6 +31,8 @@ export interface SettingsModalProps {
   hifzBlurLevel: HifzBlurLevel;
   wordTranslation: boolean;
   tajweed: boolean;
+  recitationStrictness?: RecitationStrictness;
+  onChangeRecitationStrictness?: (strictness: RecitationStrictness) => void;
   halaqahConnected?: boolean;
   syncConnected?: boolean;
   syncError?: string | null;
@@ -59,8 +62,8 @@ export interface SettingsModalProps {
   updateAvailableLabel?: string;
 }
 
-/** The settings tree: the first screen lists these, each opens its own page. */
-type Page = "root" | "display" | "mushaf" | "hafalan" | "study" | "data" | "app";
+/** Flat root screen with only 2 focused sub-pages (advanced layout + about). */
+type Page = "root" | "display" | "app";
 
 const LANGUAGE_OPTIONS: { value: AppLanguage; label: string }[] = [
   { value: "id", label: "Indonesia" },
@@ -246,12 +249,14 @@ export function SettingsModal(props: SettingsModalProps) {
     flowFontScale,
     spreadMode,
     pageNav,
-    letterStyle,
+    letterStyle: _letterStyle,
     theme,
     hifzBlur,
     hifzBlurLevel,
     wordTranslation,
     tajweed,
+    recitationStrictness = "strict",
+    onChangeRecitationStrictness,
     halaqahConnected = false,
     syncConnected = false,
     syncError = null,
@@ -338,13 +343,22 @@ export function SettingsModal(props: SettingsModalProps) {
     options.find((o) => o.value === value)?.label ?? value;
 
   const pageTitles: Record<Exclude<Page, "root">, string> = {
-    display: tr("Tampilan", "Display"),
-    mushaf: "Mushaf",
-    hafalan: tr("Hafalan dan muraja'ah", "Memorization and review"),
-    study: tr("Belajar", "Study"),
-    data: tr("Data dan offline", "Data and offline"),
+    display: tr("Tampilan lanjutan", "Advanced display"),
     app: tr("Tentang aplikasi", "About the app"),
   };
+
+  const strictnessOptions: { value: RecitationStrictness; label: string }[] = [
+    { value: "easy", label: tr("Ringan", "Easy") },
+    { value: "normal", label: tr("Normal", "Normal") },
+    { value: "strict", label: tr("Ketat", "Strict") },
+  ];
+
+  const strictnessHint =
+    recitationStrictness === "easy"
+      ? tr("Fokus kata & huruf inti (Tilawah, Hafalan, Talaqqi).", "Focuses on core words & letters (Tilawah, Hifz, Talaqqi).")
+      : recitationStrictness === "normal"
+        ? tr("Kata, huruf, harakat, & panjang-pendek.", "Words, letters, vowels, & vowel length.")
+        : tr("Lengkap: kata, huruf, harakat, mad, qalqalah, & tasydid.", "Full: words, letters, vowels, madd, qalqalah, & shadda.");
 
   const syncStatus = syncError ? (
     <span className="settings-row__status settings-row__status--warn">{tr("Perlu cek", "Check sync")}</span>
@@ -352,77 +366,153 @@ export function SettingsModal(props: SettingsModalProps) {
     <span className="settings-row__status">{tr("Aktif", "Active")}</span>
   ) : null;
 
+  const quickTile = (icon: ReactNode, label: string, onClick: () => void, badge?: string) => (
+    <button type="button" className="settings-quick-tile" onClick={openAndClose(onClick)}>
+      <span className="settings-quick-tile__icon" aria-hidden="true">
+        {icon}
+      </span>
+      <span className="settings-quick-tile__label">{label}</span>
+      {badge && <span className="settings-row__status">{badge}</span>}
+    </button>
+  );
+
   const renderRoot = () => (
     <>
-      <section className="settings-group" aria-labelledby="settings-grp-read">
-        <h3 id="settings-grp-read" className="settings-group__title">
-          {tr("Membaca", "Reading")}
+      <section className="settings-group" aria-labelledby="settings-grp-recitation">
+        <h3 id="settings-grp-recitation" className="settings-group__title">
+          {tr("Penyimak bacaan", "Recitation checker")}
         </h3>
         <div className="settings-card">
+          {onChangeRecitationStrictness && (
+            <div className="settings-control-row settings-control-row--stack">
+              <span className="settings-row__title">{tr("Ketelitian pengecekan", "Correction strictness")}</span>
+              <Segmented
+                label={tr("Ketelitian pengecekan global", "Global correction strictness")}
+                value={recitationStrictness}
+                options={strictnessOptions}
+                onChange={onChangeRecitationStrictness}
+              />
+              <p className="settings-strictness-hint">{strictnessHint}</p>
+            </div>
+          )}
+          <SwitchRow
+            title={tr("Sembunyikan ayat", "Hide ayahs")}
+            sub={tr("Tutup teks untuk menguji hafalan", "Cover text to test memorization")}
+            on={hifzBlur}
+            onToggle={onToggleHifzBlur}
+          />
+          {hifzBlur && (
+            <div className="settings-control-row settings-control-row--sub">
+              <Segmented
+                label={tr("Tingkat sembunyi", "Blur level")}
+                value={hifzBlurLevel}
+                options={[
+                  { value: "full", label: tr("Penuh", "Full") },
+                  { value: "first-word", label: tr("Kata pertama", "First word") },
+                ]}
+                onChange={onChangeHifzBlurLevel}
+              />
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="settings-group" aria-labelledby="settings-grp-display">
+        <h3 id="settings-grp-display" className="settings-group__title">
+          {tr("Tampilan & mushaf", "Display & mushaf")}
+        </h3>
+        <div className="settings-card">
+          <div className="settings-control-row settings-control-row--stack">
+            <span className="settings-row__title">{tr("Tema", "Theme")}</span>
+            <div className="app-menu__swatches" role="group" aria-label={tr("Tema warna", "Color theme")}>
+              {themeOptions.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`app-menu__swatch ${theme === option.value ? "app-menu__swatch--active" : ""}`}
+                  aria-pressed={theme === option.value}
+                  aria-label={option.ariaLabel}
+                  onClick={() => onChangeTheme(option.value)}
+                >
+                  <span className={`theme-dot theme-dot--${option.value}`} aria-hidden="true" />
+                  <span className="app-menu__swatch-name">{option.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <SwitchRow
+            title={tr("Tajwid warna", "Color tajweed")}
+            sub={tr("Pewarnaan hukum tajwid per huruf", "Per-letter tajweed coloring")}
+            on={tajweed}
+            onToggle={onToggleTajweed}
+          />
+          <SwitchRow
+            title={tr("Terjemah kata", "Word by word")}
+            sub={tr("Arti tiap kata saat diketuk", "Meaning of each word on tap")}
+            on={wordTranslation}
+            onToggle={onToggleWordTranslation}
+          />
+          {onChangeLanguage && (
+            <div className="settings-control-row">
+              <span className="settings-row__title">{tr("Bahasa", "Language")}</span>
+              <div className="app-menu__seg-compact">
+                <Segmented label={tr("Pilih bahasa", "Choose language")} value={language} options={LANGUAGE_OPTIONS} onChange={onChangeLanguage} />
+              </div>
+            </div>
+          )}
           <NavRow
             icon={ICONS.display}
             title={pageTitles.display}
-            sub={[
-              labelOf(themeOptions, theme),
-              labelOf(readingModeOptions, readingMode),
-              onChangeLanguage ? labelOf(LANGUAGE_OPTIONS, language) : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            sub={[labelOf(readingModeOptions, readingMode), readingMode === "mushaf" ? labelOf(pageNavOptions, pageNav) : `${Math.round(flowFontScale * 100)}%`].join(" · ")}
             onClick={() => setPage("display")}
-          />
-          <NavRow
-            icon={ICONS.mushaf}
-            title={pageTitles.mushaf}
-            sub={[
-              tr(`Huruf ${letterStyle}`, `${letterStyle} script`),
-              tajweed ? tr("Tajwid warna", "Color tajweed") : null,
-              hifzBlur ? tr("Ayat disembunyikan", "Ayahs hidden") : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-            onClick={() => setPage("mushaf")}
           />
         </div>
       </section>
 
       <section className="settings-group" aria-labelledby="settings-grp-hafalan">
         <h3 id="settings-grp-hafalan" className="settings-group__title">
-          {tr("Hafalan dan belajar", "Memorization and study")}
+          {tr("Hafalan & belajar", "Memorization & study")}
         </h3>
-        <div className="settings-card">
-          <NavRow
-            icon={ICONS.hafalan}
-            title={pageTitles.hafalan}
-            sub={tr("Riwayat, progres, jadwal, kuis, halaqah", "History, progress, schedule, quiz, halaqah")}
-            status={halaqahConnected ? <span className="settings-row__status">Halaqah</span> : undefined}
-            onClick={() => setPage("hafalan")}
-          />
-          <NavRow
-            icon={ICONS.study}
-            title={pageTitles.study}
-            sub={tr("Tafsir dan hukum tajwid", "Tafsir and tajweed rules")}
-            onClick={() => setPage("study")}
-          />
+        <div className="settings-quick-grid">
+          {quickTile(ICONS.progress, tr("Progres", "Progress"), onOpenProgress)}
+          {quickTile(<TilawahIcon size={17} />, tr("Riwayat", "Tilawah log"), onOpenTilawahHistory)}
+          {quickTile(ICONS.schedule, tr("Jadwal", "Schedule"), onOpenSchedule)}
+          {quickTile(ICONS.quiz, tr("Kuis ayat", "Ayah quiz"), onOpenQuiz)}
+          {quickTile(ICONS.halaqah, "Halaqah", onOpenHalaqah, halaqahConnected ? tr("Aktif", "On") : undefined)}
+          {quickTile(ICONS.mushaf, tr("Tafsir", "Tafsir"), onOpenReader)}
+          {quickTile(ICONS.study, tr("Tajwid", "Tajweed"), onOpenTajweedGuide)}
+          {quickTile(ICONS.guide, tr("Panduan", "Guide"), onOpenGuide)}
         </div>
       </section>
 
       <section className="settings-group" aria-labelledby="settings-grp-data">
         <h3 id="settings-grp-data" className="settings-group__title">
-          {tr("Data dan aplikasi", "Data and app")}
+          {tr("Data & aplikasi", "Data & app")}
         </h3>
         <div className="settings-card">
           <NavRow
-            icon={ICONS.data}
-            title={pageTitles.data}
-            sub={tr("Unduhan, sync, dan data tersimpan", "Downloads, sync, and saved data")}
+            icon={ICONS.download}
+            title={tr("Unduh offline", "Offline downloads")}
+            sub={tr("Murottal, terjemahan, tafsir, & mushaf", "Recitations, translations, tafsir, & mushaf")}
+            onClick={openAndClose(onOpenDownloads)}
+          />
+          <NavRow
+            icon={ICONS.sync}
+            title={tr("Sinkronisasi", "Sync")}
+            sub={tr("Penanda dan progres antar perangkat", "Bookmarks and progress across devices")}
             status={syncStatus}
-            onClick={() => setPage("data")}
+            onClick={openAndClose(onOpenSync)}
+          />
+          <NavRow
+            icon={ICONS.data}
+            title={tr("Kelola data & cadangan", "Manage data & backup")}
+            sub={tr("Ekspor, impor, dan bersihkan cache", "Export, import, and clear cache")}
+            onClick={openAndClose(onOpenManageData)}
           />
           <NavRow
             icon={ICONS.app}
             title={pageTitles.app}
-            sub={tr("Sumber data, Quran Lab, dan versi aplikasi", "Data sources, Quran Lab, and app versions")}
+            sub={tr("Sumber data, Quran Lab, & versi", "Sources, Quran Lab, & version")}
             status={updateAvailableLabel ? <span className="settings-row__status">{tr("Baru", "New")}</span> : undefined}
             onClick={() => setPage("app")}
           />
@@ -433,38 +523,27 @@ export function SettingsModal(props: SettingsModalProps) {
 
   const renderDisplay = () => (
     <div className="settings-card">
-      {onChangeLanguage && (
-        <div className="settings-control-row">
-          <span className="settings-row__title">{tr("Bahasa", "Language")}</span>
-          <div className="app-menu__seg-compact">
-            <Segmented label={tr("Pilih bahasa", "Choose language")} value={language} options={LANGUAGE_OPTIONS} onChange={onChangeLanguage} />
-          </div>
-        </div>
-      )}
-
-      <div className="settings-control-row settings-control-row--stack">
-        <span className="settings-row__title">{tr("Tema", "Theme")}</span>
-        <div className="app-menu__swatches" role="group" aria-label={tr("Tema warna", "Color theme")}>
-          {themeOptions.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              className={`app-menu__swatch ${theme === option.value ? "app-menu__swatch--active" : ""}`}
-              aria-pressed={theme === option.value}
-              aria-label={option.ariaLabel}
-              onClick={() => onChangeTheme(option.value)}
-            >
-              <span className={`theme-dot theme-dot--${option.value}`} aria-hidden="true" />
-              <span className="app-menu__swatch-name">{option.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
       <div className="settings-control-row settings-control-row--stack">
         <span className="settings-row__title">{tr("Mode baca", "Reading mode")}</span>
         <Segmented label={tr("Mode baca", "Reading mode")} value={readingMode} options={readingModeOptions} onChange={onChangeReadingMode} />
       </div>
+
+      {readingMode === "mushaf" && (
+        <>
+          <div className="settings-control-row">
+            <span className="settings-row__title">{tr("Pindah halaman", "Page nav")}</span>
+            <div className="app-menu__seg-compact">
+              <Segmented label={tr("Pindah halaman", "Page navigation")} value={pageNav} options={pageNavOptions} onChange={onChangePageNav} />
+            </div>
+          </div>
+          <div className="settings-control-row settings-control-row--spread">
+            <span className="settings-row__title">{tr("Tata halaman", "Page layout")}</span>
+            <div className="app-menu__seg-compact">
+              <Segmented label={tr("Mode halaman", "Page spread")} value={spreadMode} options={spreadOptions} onChange={onChangeSpreadMode} />
+            </div>
+          </div>
+        </>
+      )}
 
       {readingMode !== "mushaf" && (
         <div className="settings-control-row">
@@ -492,166 +571,6 @@ export function SettingsModal(props: SettingsModalProps) {
           </div>
         </div>
       )}
-    </div>
-  );
-
-  const renderMushaf = () => (
-    <>
-      <section className="settings-group" aria-labelledby="settings-mushaf-letters">
-        <h3 id="settings-mushaf-letters" className="settings-group__title">
-          {tr("Huruf", "Script")}
-        </h3>
-        <div className="settings-card">
-          <SwitchRow
-            title={tr("Tajwid warna", "Color tajweed")}
-            sub={tr("Pewarnaan hukum tajwid per huruf (Mushaf 1441)", "Per-letter tajweed coloring (1441 Mushaf)")}
-            on={tajweed}
-            onToggle={onToggleTajweed}
-          />
-          <SwitchRow
-            title={tr("Terjemah kata", "Word by word")}
-            sub={tr("Arti tiap kata saat diketuk", "Meaning of each word on tap")}
-            on={wordTranslation}
-            onToggle={onToggleWordTranslation}
-          />
-        </div>
-      </section>
-
-      {readingMode === "mushaf" && (
-        <section className="settings-group" aria-labelledby="settings-mushaf-pages">
-          <h3 id="settings-mushaf-pages" className="settings-group__title">
-            {tr("Halaman", "Pages")}
-          </h3>
-          <div className="settings-card">
-            <div className="settings-control-row">
-              <span className="settings-row__title">{tr("Pindah halaman", "Page nav")}</span>
-              <div className="app-menu__seg-compact">
-                <Segmented label={tr("Pindah halaman", "Page navigation")} value={pageNav} options={pageNavOptions} onChange={onChangePageNav} />
-              </div>
-            </div>
-            <div className="settings-control-row settings-control-row--spread">
-              <span className="settings-row__title">{tr("Tata halaman", "Page layout")}</span>
-              <div className="app-menu__seg-compact">
-                <Segmented label={tr("Mode halaman", "Page spread")} value={spreadMode} options={spreadOptions} onChange={onChangeSpreadMode} />
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      <section className="settings-group" aria-labelledby="settings-mushaf-hifz">
-        <h3 id="settings-mushaf-hifz" className="settings-group__title">
-          {tr("Latihan hafalan", "Memorization practice")}
-        </h3>
-        <div className="settings-card">
-          <SwitchRow
-            title={tr("Sembunyikan ayat", "Hide ayahs")}
-            sub={tr("Tutup teks untuk menguji hafalan", "Cover the text to test your memory")}
-            on={hifzBlur}
-            onToggle={onToggleHifzBlur}
-          />
-          {hifzBlur && (
-            <div className="settings-control-row settings-control-row--sub">
-              <Segmented
-                label={tr("Tingkat sembunyi", "Blur level")}
-                value={hifzBlurLevel}
-                options={[
-                  { value: "full", label: tr("Sembunyi penuh", "Full blur") },
-                  { value: "first-word", label: tr("Tampil kata pertama", "Show first word") },
-                ]}
-                onChange={onChangeHifzBlurLevel}
-              />
-            </div>
-          )}
-        </div>
-      </section>
-    </>
-  );
-
-  const renderHafalan = () => (
-    <div className="settings-card">
-      <NavRow
-        icon={<TilawahIcon size={18} />}
-        title={tr("Riwayat Tilawah", "Tilawah history")}
-        sub={tr("Sesi bacaan dan lanjutkan dari ayat terakhir", "Reading sessions and continue where you stopped")}
-        onClick={openAndClose(onOpenTilawahHistory)}
-      />
-      <NavRow
-        icon={ICONS.progress}
-        title={tr("Progres dan streak", "Progress and streak")}
-        sub={tr("Peta 30 juz, 114 surah, dan 604 halaman", "Map of 30 juz, 114 surahs, and 604 pages")}
-        onClick={openAndClose(onOpenProgress)}
-      />
-      <NavRow
-        icon={ICONS.schedule}
-        title={tr("Jadwal muraja'ah", "Muraja'ah schedule")}
-        sub={tr("Atur target ziyadah dan muraja'ah", "Set your ziyadah and revision targets")}
-        onClick={openAndClose(onOpenSchedule)}
-      />
-      <NavRow
-        icon={ICONS.quiz}
-        title={tr("Kuis teks offline", "Offline text quiz")}
-        sub={tr("Sambung dan urutkan ayat tanpa suara", "Continue and order ayahs silently")}
-        onClick={openAndClose(onOpenQuiz)}
-      />
-      <NavRow
-        icon={ICONS.halaqah}
-        title="Halaqah"
-        sub={tr("Grup setoran dengan kode, tanpa login", "Study circle with a code, no login")}
-        status={halaqahConnected ? <span className="settings-row__status">{tr("Aktif", "Active")}</span> : undefined}
-        onClick={openAndClose(onOpenHalaqah)}
-      />
-      <NavRow
-        icon={ICONS.guide}
-        title={tr("Panduan Tilawah & Hafalan", "Tilawah & Hifz guide")}
-        sub={tr("Cara pakai Tilawah, Setor, dan siklus Kuttab", "How Tilawah, Recite, and the Kuttab cycle work")}
-        onClick={openAndClose(onOpenGuide)}
-      />
-    </div>
-  );
-
-  const renderStudy = () => (
-    <div className="settings-card">
-      <NavRow
-        icon={ICONS.mushaf}
-        title={tr("Baca tafsir", "Read tafsir")}
-        sub={tr("Terjemahan dan tafsir layar penuh", "Full-screen translation and tafsir")}
-        onClick={openAndClose(onOpenReader)}
-      />
-      <NavRow
-        icon={ICONS.study}
-        title={tr("Hukum tajwid", "Tajweed rules")}
-        sub={tr("Arti tiap warna tajwid", "What each tajweed color means")}
-        onClick={openAndClose(onOpenTajweedGuide)}
-      />
-    </div>
-  );
-
-  const renderData = () => (
-    <div className="settings-card">
-      <NavRow
-        icon={ICONS.download}
-        title={tr("Unduh offline", "Offline downloads")}
-        sub={tr("Murottal, halaman mushaf, tafsir, dan mesin suara", "Audio, mushaf pages, tafsir, and voice engines")}
-        onClick={openAndClose(onOpenDownloads)}
-      />
-      <NavRow
-        icon={ICONS.sync}
-        title={tr("Sync perangkat", "Device sync")}
-        sub={
-          syncError
-            ? tr("Sinkronisasi gagal. Ketuk untuk memeriksa.", "Sync failed. Tap to review.")
-            : tr("Sinkronisasi terenkripsi tanpa login", "Encrypted sync, no login")
-        }
-        status={syncStatus}
-        onClick={openAndClose(onOpenSync)}
-      />
-      <NavRow
-        icon={ICONS.data}
-        title={tr("Kelola data", "Manage data")}
-        sub={tr("Arsipkan atau hapus riwayat, jadwal, dan catatan", "Archive or delete history, schedules, and notes")}
-        onClick={openAndClose(onOpenManageData)}
-      />
     </div>
   );
 
@@ -694,10 +613,6 @@ export function SettingsModal(props: SettingsModalProps) {
   const body: Record<Page, () => ReactNode> = {
     root: renderRoot,
     display: renderDisplay,
-    mushaf: renderMushaf,
-    hafalan: renderHafalan,
-    study: renderStudy,
-    data: renderData,
     app: renderApp,
   };
 

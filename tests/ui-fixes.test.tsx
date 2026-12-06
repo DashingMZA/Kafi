@@ -915,12 +915,12 @@ describe("Gradual blur and recent pages in search", () => {
       />,
     );
 
-    // The first screen lists the groups only; each opens its own page.
-    expect(modalEl.textContent).toContain("Membaca");
-    expect(modalEl.textContent).toContain("Hafalan dan belajar");
-    expect(modalEl.textContent).toContain("Data dan aplikasi");
+    // The root screen surfaces core controls directly (strictness, theme, language, tajweed, quick tiles).
+    expect(modalEl.textContent).toContain("Penyimak bacaan");
+    expect(modalEl.textContent).toContain("Tampilan & mushaf");
+    expect(modalEl.textContent).toContain("Hafalan & belajar");
+    expect(modalEl.textContent).toContain("Data & aplikasi");
     expect(modalEl.textContent).toContain("Aktif");
-    expect(modalEl.querySelectorAll('[role="switch"]').length).toBe(0);
 
     const rowNamed = (text: string) =>
       Array.from(modalEl.querySelectorAll<HTMLButtonElement>(".settings-row")).find((b) =>
@@ -928,10 +928,7 @@ describe("Gradual blur and recent pages in search", () => {
       );
     const back = () => modalEl.querySelector<HTMLButtonElement>(".settings-sheet__back");
 
-    act(() => {
-      rowNamed("Tampilan")?.click();
-    });
-    expect(modalEl.querySelector(".settings-sheet__crumb")?.textContent).toBe("Pengaturan");
+    // Language switch is directly on the root screen.
     const enBtn = Array.from(modalEl.querySelectorAll<HTMLButtonElement>('[role="radio"]')).find(
       (b) => b.textContent === "English",
     );
@@ -941,16 +938,7 @@ describe("Gradual blur and recent pages in search", () => {
     });
     expect(onChangeLanguage).toHaveBeenCalledWith("en");
 
-    // Escape on a sub page goes back to the first screen, not out of settings.
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    });
-    expect(onClose).not.toHaveBeenCalled();
-    expect(back()).toBeNull();
-
-    act(() => {
-      rowNamed("Mushaf")?.click();
-    });
+    // Tajweed switch is directly on the root screen.
     const tajweedSwitch = Array.from(modalEl.querySelectorAll<HTMLButtonElement>('[role="switch"]')).find((b) =>
       b.textContent?.includes("Tajwid warna"),
     );
@@ -958,15 +946,24 @@ describe("Gradual blur and recent pages in search", () => {
       tajweedSwitch?.click();
     });
     expect(onToggleTajweed).toHaveBeenCalledTimes(1);
-    act(() => {
-      back()?.click();
-    });
 
+    // Sub-page navigation + Escape back to root.
     act(() => {
-      rowNamed("Hafalan dan muraja'ah")?.click();
+      rowNamed("Tampilan lanjutan")?.click();
     });
+    expect(modalEl.querySelector(".settings-sheet__crumb")?.textContent).toBe("Pengaturan");
     act(() => {
-      rowNamed("Jadwal muraja'ah")?.click();
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(back()).toBeNull();
+
+    // Quick tile opens Schedule directly in 1 tap.
+    const schedTile = Array.from(modalEl.querySelectorAll<HTMLButtonElement>(".settings-quick-tile")).find((b) =>
+      b.textContent?.includes("Jadwal"),
+    );
+    act(() => {
+      schedTile?.click();
     });
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onOpenSchedule).toHaveBeenCalledTimes(1);
@@ -1013,8 +1010,8 @@ describe("Gradual blur and recent pages in search", () => {
       </LanguageProvider>,
     );
     expect(enModalEl.textContent).toContain("Settings");
-    expect(enModalEl.textContent).toContain("Display");
-    expect(enModalEl.textContent).toContain("Memorization and study");
+    expect(enModalEl.textContent).toContain("Display & mushaf");
+    expect(enModalEl.textContent).toContain("Memorization & study");
   });
 
   it("renders neighboring spread pages in MushafSpread when allPages is provided and expires hidden ayahs after TTL", () => {

@@ -265,10 +265,13 @@ export function TopBar({
             aria-label={tr("Opsi tampilan cepat: mode baca, tema, dan tajwid", "Quick display options: reading mode, theme, and tajweed")}
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
-            title={tr("Opsi tampilan cepat", "Quick display options")}
+            title={tr("Tampilan cepat", "Quick display")}
           >
-            <svg className="topbar__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" />
+            <svg className="topbar__icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <circle cx="9" cy="7" r="2.2" fill="var(--pill-bg)" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+              <circle cx="15" cy="17" r="2.2" fill="var(--pill-bg)" />
             </svg>
           </button>
 

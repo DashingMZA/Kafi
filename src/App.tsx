@@ -4284,6 +4284,10 @@ export function App({
         hifzBlurLevel={userData.settings.hifzBlurLevel}
         wordTranslation={userData.settings.wordTranslation && !focusMode}
         tajweed={userData.settings.tajweed}
+        recitationStrictness={userData.settings.recitationStrictness}
+        onChangeRecitationStrictness={(recitationStrictness) =>
+          persistUser(userStore.updateSettings({ recitationStrictness }))
+        }
         halaqahConnected={(userData.halaqahs?.length ?? 0) > 0}
         syncConnected={syncConfig !== null}
         syncError={syncError}
