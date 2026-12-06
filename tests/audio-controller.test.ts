@@ -482,9 +482,9 @@ describe("audio-controller", () => {
     });
 
     const p = ctrl.playAyah(1, 1);
-    // Synchronously unlocked before fetch resolves, unmuted (silent WAV), without standby being killed by guardDeck.
+    // Synchronously unlocks only the primary deck (unmuted silent WAV) so standby.play()
+    // never interrupts audio.play() on iOS WebKit standalone PWA.
     expect(events).toEqual([
-      "play:data:audio/wav;base64,UNLOCK:muted=false",
       "play:data:audio/wav;base64,UNLOCK:muted=false",
     ]);
 

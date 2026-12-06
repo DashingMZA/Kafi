@@ -893,13 +893,17 @@ export function QvpPageCanvas({
     const qvpWord = typeof hit.word === "number" ? qvpPage.words[hit.word] : undefined;
     const view = viewRef.current;
     const anchorRect = new DOMRect(clientX - 12, clientY - 12, 24, 24);
+    // Use word horizontal bounds from the engine, and anchor vertically to clientY so
+    // `fillHeight: true` per-line vertical reflow on tall phones never shifts the tooltip away.
+    const wordH =
+      qvpWord && view ? Math.max(24, (qvpWord.y1 - qvpWord.y0) * view.scale) : 28;
     const wordRect =
       qvpWord && view
         ? new DOMRect(
             rect.left + view.offsetX + qvpWord.x0 * view.scale,
-            rect.top + view.offsetY + qvpWord.y0 * view.scale,
+            clientY - wordH / 2,
             Math.max(16, (qvpWord.x1 - qvpWord.x0) * view.scale),
-            Math.max(16, (qvpWord.y1 - qvpWord.y0) * view.scale),
+            wordH,
           )
         : anchorRect;
     const ayahBlurred = Boolean(blurSet?.has(ayahKey) && !revealedSet?.has(ayahKey));
@@ -1083,11 +1087,11 @@ export function QvpPageCanvas({
             role="tooltip"
             style={{
               left: Math.max(
-                8,
-                Math.min(window.innerWidth - 168, tip.rect.left + tip.rect.width / 2 - 80),
+                112,
+                Math.min(window.innerWidth - 112, tip.rect.left + tip.rect.width / 2),
               ),
               top: tip.rect.top > 90 ? tip.rect.top - 8 : tip.rect.bottom + 8,
-              transform: tip.rect.top > 90 ? "translateY(-100%)" : undefined,
+              transform: tip.rect.top > 90 ? "translate(-50%, -100%)" : "translateX(-50%)",
             }}
           >
             <span className="word-tip__tr">{tipInfo.transliteration}</span>

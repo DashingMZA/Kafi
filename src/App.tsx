@@ -400,7 +400,7 @@ export function App({
   const [readerAyah, setReaderAyah] = useState<AyahKey | null>(null);
   const [downloadsOpen, setDownloadsOpen] = useState(false);
   const [downloadsTab, setDownloadsTab] = useState<DownloadsTab>("audio");
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; persistent?: boolean } | null>(null);
 
   const [tasmiSheetOpen, setTasmiSheetOpen] = useState(false);
   const [tilawahSheetOpen, setTilawahSheetOpen] = useState(false);
@@ -566,13 +566,17 @@ export function App({
 
   const toastSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  const showToast = useCallback((message: string) => {
-    setToast(message);
+  const showToast = useCallback((message: string, options?: { persistent?: boolean }) => {
+    const persistent = options?.persistent === true;
+    setToast({ message, persistent });
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
     }
-    const durationMs = Math.min(7500, Math.max(4000, 2600 + message.length * 45));
-    toastTimerRef.current = window.setTimeout(() => setToast(null), durationMs);
+    if (!persistent) {
+      const durationMs = Math.min(7500, Math.max(4000, 2600 + message.length * 45));
+      toastTimerRef.current = window.setTimeout(() => setToast(null), durationMs);
+    }
   }, []);
 
   const trApp = useCallback(
@@ -4413,7 +4417,7 @@ export function App({
 
       {toast && (
         <div
-          className="reader-toast"
+          className={`reader-toast ${toast.persistent ? "reader-toast--persistent" : ""}`}
           role="status"
           aria-live="polite"
           onPointerDown={(e) => {
@@ -4431,15 +4435,17 @@ export function App({
             toastSwipeStartRef.current = null;
           }}
         >
-          <span className="reader-toast__text">{toast}</span>
-          <button
-            type="button"
-            className="reader-toast__close"
-            aria-label={trApp("Tutup notifikasi", "Dismiss notification")}
-            onClick={dismissToast}
-          >
-            ×
-          </button>
+          <span className="reader-toast__text">{toast.message}</span>
+          {toast.persistent && (
+            <button
+              type="button"
+              className="reader-toast__close"
+              aria-label={trApp("Tutup notifikasi", "Dismiss notification")}
+              onClick={dismissToast}
+            >
+              ×
+            </button>
+          )}
         </div>
       )}
     </div>

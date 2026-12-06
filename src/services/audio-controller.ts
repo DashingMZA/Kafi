@@ -109,30 +109,31 @@ export interface AudioControllerDeps {
   unlockSrc?: string;
 }
 
-/** 0.1 s of silence as a WAV data URI, for `unlockSrc`. */
+/** 0.1 s of silence as a 16-bit 22.05 kHz mono WAV data URI, for `unlockSrc` (iOS CoreAudio safe). */
 export function silentWavDataUri(): string {
-  const samples = 800;
-  const bytes = new Uint8Array(44 + samples);
+  const sampleRate = 22050;
+  const samples = Math.round(sampleRate * 0.1);
+  const dataBytes = samples * 2;
+  const bytes = new Uint8Array(44 + dataBytes);
   const view = new DataView(bytes.buffer);
   const ascii = (at: number, text: string) => {
     for (let i = 0; i < text.length; i += 1) bytes[at + i] = text.charCodeAt(i);
   };
   ascii(0, "RIFF");
-  view.setUint32(4, 36 + samples, true);
+  view.setUint32(4, 36 + dataBytes, true);
   ascii(8, "WAVE");
   ascii(12, "fmt ");
   view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, 8000, true);
-  view.setUint32(28, 8000, true);
-  view.setUint16(32, 1, true);
-  view.setUint16(34, 8, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // byteRate
+  view.setUint16(32, 2, true); // blockAlign
+  view.setUint16(34, 16, true); // 16-bit signed (zeros = digital silence)
   ascii(36, "data");
-  view.setUint32(40, samples, true);
-  bytes.fill(128, 44);
+  view.setUint32(40, dataBytes, true);
   let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
+  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
   return `data:audio/wav;base64,${btoa(binary)}`;
 }
 
@@ -231,6 +232,8 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     const el = new Audio();
     el.preload = "auto";
     (el as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
+    el.setAttribute("playsinline", "");
+    el.setAttribute("webkit-playsinline", "");
     return el;
   };
   let audio: AudioElementLike = makeAudio();
@@ -254,43 +257,58 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
   };
 
   /**
-   * Synchronously unlocks audio decks inside the user tap before any async fetch,
+   * Synchronously unlocks one audio deck inside the user tap before any async fetch,
    * so iOS standalone PWAs allow `play()` to succeed after timings / audio URLs resolve.
+   *
+   * Never calls `play()` on both `audio` and `standby` in the same tick: iOS WebKit only allows
+   * one active HTMLMediaElement session at a time, so starting `standby` immediately interrupts
+   * `audio` and invalidates its user-gesture unlock.
    */
   function unlockDecks(skipPrimary = false): void {
     const src = deps.unlockSrc;
     if (!src) return;
-    const targets = skipPrimary ? [standby] : [audio, standby];
-    for (const deck of targets) {
-      if (!deck || unlocked.has(deck) || !deck.paused) continue;
-      if (deck === standby && standbyReady) continue;
-      unlocked.add(deck);
-      unlocking.add(deck);
-      // Do NOT set `deck.muted = true`: iOS Standalone PWA allows muted play() without a user
-      // gesture, so a muted play() does NOT unlock subsequent unmuted audio playback.
-      // `unlockSrc` is already digital silence (all PCM samples = 128).
-      deck.muted = false;
-      deck.src = src;
-      const p = deck.play();
-      if (p && typeof p.then === "function") {
-        void p.then(
-          () => {
-            unlocking.delete(deck);
-            if (deck.src === src) {
-              deck.pause();
-            }
-          },
-          () => {
-            unlocking.delete(deck);
-            if (deck.src === src) {
-              // Unlock itself failed or was aborted before real audio replaced it: retry on next tap.
-              unlocked.delete(deck);
-            }
-          },
-        );
-      } else {
-        unlocking.delete(deck);
+    const deck = skipPrimary ? standby : audio;
+    if (!deck || unlocked.has(deck) || !deck.paused) return;
+    if (deck === standby && standbyReady) return;
+    unlocked.add(deck);
+    unlocking.add(deck);
+    // Do NOT set `deck.muted = true`: iOS Standalone PWA allows muted play() without a user
+    // gesture, so a muted play() does NOT unlock subsequent unmuted audio playback.
+    // `unlockSrc` is already digital silence (all 16-bit PCM samples = 0).
+    deck.muted = false;
+    deck.src = src;
+    const p = deck.play();
+    if (p && typeof p.then === "function") {
+      void p.then(
+        () => {
+          unlocking.delete(deck);
+          if (deck.src === src) {
+            deck.pause();
+          }
+        },
+        () => {
+          unlocking.delete(deck);
+          if (deck.src === src) {
+            // Unlock itself failed or was aborted before real audio replaced it: retry on next tap.
+            unlocked.delete(deck);
+          }
+        },
+      );
+    } else {
+      unlocking.delete(deck);
+    }
+  }
+
+  /** Plays a deck, retrying once if swapping `src` right after the silent unlock triggered AbortError. */
+  async function playDeckSafely(deck: AudioElementLike): Promise<void> {
+    try {
+      await deck.play();
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        await deck.play();
+        return;
       }
+      throw err;
     }
   }
 
@@ -631,7 +649,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
       bindEnd(audio, () => void handleEnded(seq, surah, ayah));
       audio.playbackRate = state.speed;
       try {
-        await audio.play();
+        await playDeckSafely(audio);
       } catch (err) {
         if (disposed || seq !== requestSeq) return;
         state = {
@@ -824,7 +842,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
         g.handlingBoundary = false;
         bindGapless(seq);
         audio.playbackRate = state.speed;
-        await audio.play();
+        await playDeckSafely(audio);
         return;
       }
 
@@ -864,7 +882,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
           bindGapless(seq);
           if (audio.paused) {
             audio.playbackRate = state.speed;
-            await audio.play();
+            await playDeckSafely(audio);
           }
         } else {
           g.handlingBoundary = false;
@@ -1060,7 +1078,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
             deck.playbackRate = state.speed;
             bindGapless(seq);
             try {
-              await deck.play();
+              await playDeckSafely(deck);
               if (disposed || seq !== requestSeq || abort.signal.aborted) {
                 deck.pause();
                 clearGaplessTimer();
@@ -1157,7 +1175,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
         bindGapless(seq);
 
         try {
-          await deck.play();
+          await playDeckSafely(deck);
           if (disposed || seq !== requestSeq || abort.signal.aborted) {
             deck.pause();
             clearGaplessTimer();
@@ -1246,7 +1264,7 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
         else void handleEnded(seq, surah, ayah);
       });
 
-      await audio.play();
+      await playDeckSafely(audio);
 
       if (disposed || seq !== requestSeq || abort.signal.aborted) {
         audio.pause();
@@ -1334,8 +1352,8 @@ export function createAudioController(deps: AudioControllerDeps): AudioControlle
     const expectedKey = `${state.reciterId}:${state.currentAyah}`;
     if (audio.src && loadedKey === expectedKey) {
       claimPlaybackSession();
-      // Only unlock standby; `audio` already holds the loaded track and plays synchronously below.
-      unlockDecks(true);
+      // Only unlock standby when playing ayah-by-ayah; gapless mode never uses standby.
+      if (!gapless) unlockDecks(true);
       const seq = requestSeq;
       if (standby && !standby.paused) standby.pause();
       if (gapless) bindGapless(seq);

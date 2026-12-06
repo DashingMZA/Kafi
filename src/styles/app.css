@@ -2745,15 +2745,17 @@ textarea:focus-visible {
 .reader-toast {
   position: fixed;
   bottom: calc(84px + var(--core-modes-row));
-  left: 50%;
-  transform: translateX(-50%);
+  left: 12px;
+  right: 12px;
+  width: fit-content;
+  max-width: min(calc(100vw - 24px), 520px);
+  margin-inline: auto;
   z-index: 45;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  max-width: calc(100vw - 24px);
-  padding: 6px 8px 6px 14px;
-  border-radius: var(--radius-pill);
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 16px;
   background: var(--pill-bg);
   border: 1px solid var(--pill-border);
   box-shadow: var(--pill-shadow);
@@ -2761,7 +2763,13 @@ textarea:focus-visible {
   -webkit-backdrop-filter: var(--glass-blur-pill);
   font-size: 12.5px;
   color: var(--text-primary);
+  text-align: center;
   touch-action: pan-y;
+}
+
+.reader-toast--persistent {
+  padding: 6px 8px 6px 14px;
+  text-align: left;
 }
 
 .reader-toast__text {
@@ -5930,8 +5938,10 @@ textarea:focus-visible {
 .word-tip {
   position: fixed;
   z-index: 45;
-  width: 160px;
-  padding: 6px 10px;
+  width: max-content;
+  min-width: 160px;
+  max-width: min(260px, calc(100vw - 16px));
+  padding: 7px 12px;
   border-radius: var(--radius-md);
   /* Solid: the glyphs under a translucent tip made the meaning hard to read. */
   background: var(--panel-bg);
@@ -5947,7 +5957,7 @@ textarea:focus-visible {
 }
 .word-tip__tr { font-size: 0.75rem; font-style: italic; opacity: 0.7; }
 .word-tip__id { font-size: 0.9rem; font-weight: 600; }
-.word-tip__hint { font-size: 0.68rem; opacity: 0.6; margin-top: 2px; }
+.word-tip__hint { font-size: 0.68rem; opacity: 0.6; margin-top: 2px; white-space: nowrap; }
 
 /* Download screen (Unduh Suara) */
 .dl-backdrop {

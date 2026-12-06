@@ -438,9 +438,9 @@ export function GlyphPageBody({
             className="word-tip"
             role="tooltip"
             style={{
-              left: Math.max(8, Math.min(window.innerWidth - 168, tip.rect.left + tip.rect.width / 2 - 80)),
+              left: Math.max(112, Math.min(window.innerWidth - 112, tip.rect.left + tip.rect.width / 2)),
               top: tip.rect.top > 90 ? tip.rect.top - 8 : tip.rect.bottom + 8,
-              transform: tip.rect.top > 90 ? "translateY(-100%)" : undefined,
+              transform: tip.rect.top > 90 ? "translate(-50%, -100%)" : "translateX(-50%)",
             }}
           >
             <span className="word-tip__tr">{tipInfo.transliteration}</span>
