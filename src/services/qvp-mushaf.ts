@@ -210,7 +210,7 @@ export interface QvpMushafLoader {
   loadPage(pageNumber: number, withTajweed: boolean, isDark: boolean): Promise<QvpPage>;
   /** Synchronously returns an already-loaded QvpPage so page turns render on frame 0. */
   peekPage(pageNumber: number): QvpPage | null;
-  prefetch(pageNumber: number): void;
+  prefetch(pageNumber: number, withTajweed?: boolean, isDark?: boolean): void;
   dispose(): void;
 }
 
@@ -347,9 +347,13 @@ export function createQvpMushafLoader(
     return page;
   }
 
-  function prefetch(pageNumber: number): void {
+  function prefetch(pageNumber: number, withTajweed = false, isDark = false): void {
     if (pageNumber < 1 || pageNumber > 604) return;
-    void getBasePage(pageNumber).catch(() => undefined);
+    if (withTajweed) {
+      void loadPage(pageNumber, true, isDark).catch(() => undefined);
+    } else {
+      void getBasePage(pageNumber).catch(() => undefined);
+    }
   }
 
   function dispose(): void {

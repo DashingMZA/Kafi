@@ -490,6 +490,7 @@ export function QvpPageCanvas({
   const movedRef = useRef(false);
 
   const [readyPage, setReadyPage] = useState<QvpPage | null>(() => loader.peekPage(page));
+  const [renderRev, setRenderRev] = useState(0);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const lastBaseSigRef = useRef<string>("");
 
@@ -509,8 +510,11 @@ export function QvpPageCanvas({
         if (!live) return;
         qvpPageRef.current = loaded;
         setReadyPage(loaded);
-        loader.prefetch(page + 1);
-        loader.prefetch(page - 1);
+        // Bump rev so in-place Tajweed layer mutations on an already-peeked QvpPage repaint immediately.
+        setRenderRev((v) => v + 1);
+        loader.prefetch(page + 1, tajweed, isDark);
+        loader.prefetch(page + 2, tajweed, isDark);
+        loader.prefetch(page - 1, tajweed, isDark);
       })
       .catch((err) => {
         console.warn("[qvp] page load failed:", err);
@@ -734,7 +738,7 @@ export function QvpPageCanvas({
       viewRef.current = view;
       // Only invalidate the cached base ink bitmap when geometry/theme/tajweed actually changes,
       // keeping word highlights and page turns instant (60fps).
-      const baseSig = `${qvpPage.page}:${Math.round(size.w)}x${Math.round(size.h)}:${theme}:${tajweed ? 1 : 0}`;
+      const baseSig = `${qvpPage.page}:${Math.round(size.w)}x${Math.round(size.h)}:${theme}:${tajweed ? 1 : 0}:${renderRev}`;
       if (lastBaseSigRef.current !== baseSig) {
         renderer.baseKey = "";
         lastBaseSigRef.current = baseSig;
@@ -760,6 +764,7 @@ export function QvpPageCanvas({
     }
   }, [
     readyPage,
+    renderRev,
     size,
     theme,
     isDark,

@@ -132,11 +132,12 @@ export function MushafSpread({
   const scrollTimerRef = useRef<number | null>(null);
   const prevSpreadModeRef = useRef(isDouble);
 
-  // Prefetch adjacent pages for instant turns
+  // Prefetch adjacent pages for instant turns (including Tajweed letter layers when active)
   useEffect(() => {
+    const isDark = theme === "dark" || theme === "black";
     const adjacent = getAdjacentPages(rightPageEntry.page, leftPageEntry?.page ?? null);
     for (const p of adjacent) {
-      qvpLoader?.prefetch(p);
+      qvpLoader?.prefetch(p, tajweed, isDark);
       glyphLoader?.prefetch(p);
       if (!qvpLoader && !glyphLoader) {
         void getPageImageUrl(p)
@@ -148,7 +149,7 @@ export function MushafSpread({
           .catch(() => undefined);
       }
     }
-  }, [rightPageEntry.page, leftPageEntry?.page, getPageImageUrl, glyphLoader, qvpLoader]);
+  }, [rightPageEntry.page, leftPageEntry?.page, getPageImageUrl, glyphLoader, qvpLoader, tajweed, theme]);
 
   // Keyboard shortcuts
   useEffect(() => {
