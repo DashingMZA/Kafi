@@ -10,6 +10,7 @@ import type {
   ReadingMode,
   RecitationStrictness,
   SpreadMode,
+  TasmiEngine,
   ThemeMode,
 } from "../data/types";
 import { useI18n } from "../i18n";
@@ -31,6 +32,8 @@ export interface SettingsModalProps {
   hifzBlurLevel: HifzBlurLevel;
   wordTranslation: boolean;
   tajweed: boolean;
+  recitationEngine?: TasmiEngine;
+  onChangeRecitationEngine?: (engine: TasmiEngine) => void;
   recitationStrictness?: RecitationStrictness;
   onChangeRecitationStrictness?: (strictness: RecitationStrictness) => void;
   halaqahConnected?: boolean;
@@ -255,6 +258,8 @@ export function SettingsModal(props: SettingsModalProps) {
     hifzBlurLevel,
     wordTranslation,
     tajweed,
+    recitationEngine = "tajweedformer",
+    onChangeRecitationEngine,
     recitationStrictness = "strict",
     onChangeRecitationStrictness,
     halaqahConnected = false,
@@ -383,7 +388,32 @@ export function SettingsModal(props: SettingsModalProps) {
           {tr("Penyimak bacaan", "Recitation checker")}
         </h3>
         <div className="settings-card">
-          {onChangeRecitationStrictness && (
+          {onChangeRecitationEngine && (
+            <div className="settings-control-row settings-control-row--stack">
+              <span className="settings-row__title">{tr("Mesin penyimak", "Recitation engine")}</span>
+              <Segmented
+                label={tr("Mesin penyimak bacaan", "Recitation engine")}
+                value={recitationEngine}
+                options={[
+                  { value: "tajweedformer", label: tr("TajweedFormer", "TajweedFormer") },
+                  { value: "tilawa", label: tr("Tilawa (Offline)", "Tilawa (Offline)") },
+                ]}
+                onChange={onChangeRecitationEngine}
+              />
+              <p className="settings-strictness-hint">
+                {recitationEngine === "tilawa"
+                  ? tr(
+                      "100% offline tanpa internet (Tilawa.dev): cek ketepatan kata & hafalan, tanpa tajwid.",
+                      "100% offline (Tilawa.dev): checks word & memorization accuracy, without tajweed.",
+                    )
+                  : tr(
+                      "Quran Lab TajweedFormer: cek hafalan, makhraj, harakat, mad, qalqalah, & tasydid.",
+                      "Quran Lab TajweedFormer: checks memorization, letters, vowels, madd, qalqalah, & shadda.",
+                    )}
+              </p>
+            </div>
+          )}
+          {onChangeRecitationStrictness && recitationEngine === "tajweedformer" && (
             <div className="settings-control-row settings-control-row--stack">
               <span className="settings-row__title">{tr("Ketelitian pengecekan", "Correction strictness")}</span>
               <Segmented

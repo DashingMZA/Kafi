@@ -256,9 +256,10 @@ export function App({
   );
   const tilawaController = useMemo(
     () =>
-      createEngineSwitch(createTilawaController(platform), tajweedController, () =>
-        Boolean(tajweedController),
-      ),
+      createEngineSwitch(createTilawaController(platform), tajweedController, (use) => {
+        const settings = userDataRef.current.settings;
+        return Boolean(tajweedController) && (use === "tasmi" ? settings.tasmiEngine : settings.tilawahEngine) === "tajweedformer";
+      }),
     [platform, tajweedController],
   );
   const tilawaStorage = useMemo(() => platform.createTilawaStorage(), [platform]);
@@ -1402,7 +1403,7 @@ export function App({
     enabled: audioState.talaqqi && userData.settings.talaqqiCheck,
     engineBusy: () => engineBusyRef.current,
     engineSaved: async () => {
-      if (tajweedController) {
+      if (userDataRef.current.settings.tasmiEngine === "tajweedformer" && tajweedController) {
         return tajweedController.model.isSaved();
       }
       const keys = await tilawaStorage.keys().catch(() => [] as string[]);
@@ -1820,7 +1821,7 @@ export function App({
 
         if (mode === "free" && passage && tilawaController.startFollow) {
           await tilawaController.startFollow(passage, onEvent, {
-            judge: Boolean(tajweedController),
+            judge: Boolean(tajweedController) && userDataRef.current.settings.tilawahEngine === "tajweedformer",
           });
         } else if (mode === "free") {
           await tilawaController.startFree(onEvent);
@@ -3915,7 +3916,7 @@ export function App({
         loadingProgress={modelLoading}
         isStarting={tasmiStarting}
         error={tasmiError}
-        engine={tajweedAvailable ? "tajweedformer" : "tilawa"}
+        engine={tajweedAvailable ? userData.settings.tilawahEngine : "tilawa"}
         strictness={userData.settings.recitationStrictness}
         onChangeStrictness={
           tajweedAvailable
@@ -3956,7 +3957,7 @@ export function App({
         error={tasmiError}
         hifzBlurLevel={userData.settings.hifzBlurLevel}
         onChangeHifzBlurLevel={handleChangeHifzBlurLevel}
-        engine={tajweedAvailable ? "tajweedformer" : "tilawa"}
+        engine={tajweedAvailable ? userData.settings.tasmiEngine : "tilawa"}
         strictness={userData.settings.recitationStrictness}
         onChangeStrictness={
           tajweedAvailable
@@ -4284,6 +4285,13 @@ export function App({
         hifzBlurLevel={userData.settings.hifzBlurLevel}
         wordTranslation={userData.settings.wordTranslation && !focusMode}
         tajweed={userData.settings.tajweed}
+        recitationEngine={tajweedAvailable ? userData.settings.tasmiEngine : "tilawa"}
+        onChangeRecitationEngine={
+          tajweedAvailable
+            ? (engine) =>
+                persistUser(userStore.updateSettings({ tasmiEngine: engine, tilawahEngine: engine }))
+            : undefined
+        }
         recitationStrictness={userData.settings.recitationStrictness}
         onChangeRecitationStrictness={(recitationStrictness) =>
           persistUser(userStore.updateSettings({ recitationStrictness }))

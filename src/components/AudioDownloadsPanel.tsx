@@ -532,11 +532,10 @@ export function AudioDownloadsPanel({
                   )}
                 </li>
 
-                {!tajweedModel && (
-                  <li className="dl-item">
-                    <div className="dl-item__main">
-                      <div className="dl-item__name">
-                        <span>{tr("Mesin Tilawa", "Tilawa engine")}</span>
+                <li className="dl-item">
+                  <div className="dl-item__main">
+                    <div className="dl-item__name">
+                      <span>{tr("Mesin Tilawa (Offline)", "Tilawa engine (Offline)")}</span>
                       {tilawaSaved && !tilawaBusy && (
                         <span className="dl-item__badge">{tr("Tersimpan", "Saved")}</span>
                       )}
@@ -551,8 +550,8 @@ export function AudioDownloadsPanel({
                           : tilawaSaved
                             ? tr("Siap menyimak hafalan tanpa internet.", "Ready to check recitation offline.")
                             : tr(
-                                "Model pengenal bacaan untuk Tilawah dan Hafalan.",
-                                "Recitation recognition model for Tilawah and Hifz.",
+                                "Model 100% offline dari Tilawa.dev (tanpa tajwid) & pencarian suara, ~23,5 MB.",
+                                "100% offline model from Tilawa.dev (no tajweed) & voice search, ~23.5 MB.",
                               )}
                     </div>
                     {(tilawaBusy || tilawaSaved) && (
@@ -593,7 +592,6 @@ export function AudioDownloadsPanel({
                     )}
                   </div>
                 </li>
-                )}
 
                 {tajweedModel && (
                   <li className="dl-item">

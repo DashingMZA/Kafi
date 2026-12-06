@@ -55,6 +55,19 @@ function classifyRequest(
     return parsed.pathname.includes("/runtime/ort/") ? "cache-first-static" : "passthrough";
   }
 
+  if (
+    (host === "web.quranlab.ai" ||
+      host === "web2.quranlab.ai" ||
+      host === "web-b.tajweedformer.com" ||
+      host === "web-g.tajweedformer.com" ||
+      host === "web-a.tajweedformer.com") &&
+    parsed.pathname.startsWith("/4/")
+  ) {
+    // Cache Quran Lab's hosted SDK loader/chunks network-first so TajweedFormer still opens offline
+    // while its local model and lease remain valid.
+    return "network-first-static";
+  }
+
   if (mushafBasePrefix && parsed.href.startsWith(mushafBasePrefix)) {
     return "cache-first-media";
   }
@@ -147,6 +160,34 @@ async function networkFirstShell(event) {
   }
 }
 
+async function networkFirstStatic(event) {
+  const { request } = event;
+  const cache = await caches.open(SHELL_CACHE);
+  const network = fetch(request).then(async (response) => {
+    if (isCacheableResponse(response)) {
+      await cache.put(request, response.clone());
+    }
+    return response;
+  });
+  event.waitUntil(network.catch(() => undefined));
+
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(resolve, SHELL_NETWORK_TIMEOUT_MS, null);
+  });
+  try {
+    const first = await Promise.race([network, timeout]);
+    if (first) return first;
+    return (await cache.match(request)) || (await network);
+  } catch (err) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
@@ -186,6 +227,11 @@ self.addEventListener("fetch", (event) => {
 
   if (strategy === "cache-first-media") {
     event.respondWith(cacheFirst(event.request, MEDIA_CACHE));
+    return;
+  }
+
+  if (strategy === "network-first-static") {
+    event.respondWith(networkFirstStatic(event));
     return;
   }
 
