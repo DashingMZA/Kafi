@@ -4589,18 +4589,103 @@ textarea:focus-visible {
   cursor: pointer;
 }
 
-.dl-panel__reciter-picker {
+.dl-panel__reciter-combo {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  flex: 1;
-  min-width: 0;
 }
 
 .dl-panel__reciter-search-row {
   display: flex;
   align-items: center;
+  gap: 8px;
+}
+
+.dl-panel__reciter-trigger {
+  flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--glass-border);
+  background: var(--glass-control-bg);
+  box-shadow: var(--glass-control-shadow);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.dl-panel__reciter-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dl-panel__reciter-chevron {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform 150ms ease;
+}
+
+.dl-panel__reciter-chevron--open {
+  transform: rotate(180deg);
+}
+
+.dl-panel__reciter-dropdown {
+  display: flex;
+  flex-direction: column;
   gap: 6px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow: var(--panel-shadow);
+}
+
+.dl-panel__reciter-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 210px;
+  overflow-y: auto;
+}
+
+.dl-panel__reciter-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dl-panel__reciter-opt:hover {
+  background: var(--bg-subtle);
+}
+
+.dl-panel__reciter-opt--active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.dl-panel__reciter-opt-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .reciter-menu__row {
@@ -5977,9 +6062,14 @@ textarea:focus-visible {
 .dl-panel__section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 0;
+  gap: 8px;
+  padding: 10px 0;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.dl-panel__section--compact {
+  gap: 7px;
+  padding: 9px 0;
 }
 
 .dl-panel__section:last-child {

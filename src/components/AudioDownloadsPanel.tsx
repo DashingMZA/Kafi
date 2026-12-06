@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { GlassSelect } from "./GlassSelect";
 import { sortRecitersWithFavorites, useFavoriteReciters } from "../state/useFavoriteReciters";
 import { getSurahEnglishMeaning } from "../data/surah-names";
 import { useI18n } from "../i18n";
@@ -74,12 +73,36 @@ export function AudioDownloadsPanel({
   const fmtBytes = (bytes: number) => formatBytes(bytes, lang);
   const { state, status, storage, wifiOnly } = downloads;
   const [tab, setTab] = useState<DownloadsTab>(initialTab);
+  const [reciterOpen, setReciterOpen] = useState(false);
   const [reciterSearch, setReciterSearch] = useState("");
+  const reciterBoxRef = useRef<HTMLDivElement | null>(null);
   const { favoriteIds, toggleFavorite } = useFavoriteReciters();
   const sortedReciters = useMemo(
     () => sortRecitersWithFavorites(reciters, favoriteIds, reciterSearch),
     [reciters, favoriteIds, reciterSearch],
   );
+  const selectedReciterName = useMemo(
+    () => reciters.find((r) => r.id === reciterId)?.name ?? reciterId,
+    [reciters, reciterId],
+  );
+
+  useEffect(() => {
+    if (!reciterOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (reciterBoxRef.current && !reciterBoxRef.current.contains(e.target as Node)) {
+        setReciterOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setReciterOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [reciterOpen]);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [tilawaKeys, setTilawaKeys] = useState<string[] | null>(null);
@@ -640,64 +663,118 @@ export function AudioDownloadsPanel({
           )}
           {tab === "audio" && (
             <>
-              <section className="dl-panel__section">
-                <div className="dl-panel__field">
-                  <span>{tr("Qari", "Reciter")}</span>
-                  <div className="dl-panel__reciter-picker">
-                    <div className="dl-panel__reciter-search-row">
+              <section className="dl-panel__section dl-panel__section--compact">
+                <div className="dl-panel__reciter-combo" ref={reciterBoxRef}>
+                  <div className="dl-panel__reciter-search-row">
+                    <button
+                      type="button"
+                      className="dl-panel__reciter-trigger"
+                      disabled={busy}
+                      aria-expanded={reciterOpen}
+                      aria-haspopup="listbox"
+                      aria-label={tr("Pilih atau cari qari", "Select or search reciter")}
+                      onClick={() => {
+                        setReciterOpen((v) => !v);
+                        setReciterSearch("");
+                      }}
+                    >
+                      <span className="dl-panel__reciter-name">{selectedReciterName}</span>
+                      <svg
+                        className={`dl-panel__reciter-chevron ${reciterOpen ? "dl-panel__reciter-chevron--open" : ""}`}
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      className={`reciter-menu__star ${favoriteIds.has(reciterId) ? "reciter-menu__star--on" : ""}`}
+                      aria-pressed={favoriteIds.has(reciterId)}
+                      title={
+                        favoriteIds.has(reciterId)
+                          ? tr("Hapus qari dari favorit", "Remove reciter from favorites")
+                          : tr("Favoritkan qari ini", "Star this reciter")
+                      }
+                      onClick={() => toggleFavorite(reciterId)}
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill={favoriteIds.has(reciterId) ? "currentColor" : "none"}
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  {reciterOpen && (
+                    <div className="dl-panel__reciter-dropdown" role="listbox" aria-label={tr("Daftar Qari", "Reciter list")}>
                       <input
                         type="search"
+                        autoFocus
                         className="reciter-menu__search"
                         value={reciterSearch}
                         onChange={(e) => setReciterSearch(e.target.value)}
-                        placeholder={tr("Cari qari (★ favorit di atas)...", "Search reciter (★ favorites first)...")}
+                        placeholder={tr("Cari qari…", "Search reciter…")}
                         aria-label={tr("Cari qari", "Search reciter")}
                       />
-                      <button
-                        type="button"
-                        className={`reciter-menu__star ${favoriteIds.has(reciterId) ? "reciter-menu__star--on" : ""}`}
-                        aria-pressed={favoriteIds.has(reciterId)}
-                        title={
-                          favoriteIds.has(reciterId)
-                            ? tr("Hapus qari dari favorit", "Remove reciter from favorites")
-                            : tr("Favoritkan qari ini", "Star this reciter")
-                        }
-                        onClick={() => toggleFavorite(reciterId)}
-                      >
-                        <svg
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill={favoriteIds.has(reciterId) ? "currentColor" : "none"}
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
-                        >
-                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                        </svg>
-                      </button>
+                      <div className="dl-panel__reciter-list">
+                        {(sortedReciters.length > 0 ? sortedReciters : reciters).map((r) => {
+                          const isFav = favoriteIds.has(r.id);
+                          const isSel = r.id === reciterId;
+                          return (
+                            <button
+                              key={r.id}
+                              type="button"
+                              role="option"
+                              aria-selected={isSel}
+                              className={`dl-panel__reciter-opt ${isSel ? "dl-panel__reciter-opt--active" : ""}`}
+                              onClick={() => {
+                                onChangeReciter(r.id);
+                                setReciterOpen(false);
+                                setReciterSearch("");
+                              }}
+                            >
+                              <span className="dl-panel__reciter-opt-name">
+                                {isFav && (
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                  </svg>
+                                )}
+                                {r.name}
+                              </span>
+                              {isSel && (
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M20 6 9 17l-5-5" />
+                                </svg>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <GlassSelect
-                      ariaLabel={tr("Pilih Qari", "Select Reciter")}
-                      value={reciterId}
-                      disabled={busy}
-                      options={(sortedReciters.length > 0 ? sortedReciters : reciters).map((r) => ({
-                        value: r.id,
-                        label: `${favoriteIds.has(r.id) ? "★ " : ""}${r.name}`,
-                      }))}
-                      onChange={onChangeReciter}
-                    />
-                  </div>
+                  )}
                 </div>
 
                 <p className="dl-panel__summary">
                   {status ? (
                     <>
-                      {tr("Tersimpan", "Saved")} <strong>{status.cachedAyahs.toLocaleString(locale)}</strong>{" "}
-                      {tr("dari", "of")} {status.totalAyahs.toLocaleString(locale)} {tr("ayat", "ayahs")} ·{" "}
-                      {fmtBytes(status.bytes)}
+                      {tr("Tersimpan", "Saved")} <strong>{status.cachedAyahs.toLocaleString(locale)}</strong>/
+                      {status.totalAyahs.toLocaleString(locale)} {tr("ayat", "ayahs")} · {fmtBytes(status.bytes)}
                     </>
                   ) : (
                     tr("Membaca unduhan...", "Reading downloads...")
@@ -705,8 +782,7 @@ export function AudioDownloadsPanel({
                   {storage && (
                     <span className="dl-panel__storage">
                       {" "}
-                      · {tr("Penyimpanan aplikasi", "App storage")} {fmtBytes(storage.used)} {tr("dari", "of")}{" "}
-                      {fmtBytes(storage.quota)}
+                      · {fmtBytes(storage.used)} / {fmtBytes(storage.quota)}
                     </span>
                   )}
                 </p>
@@ -724,10 +800,7 @@ export function AudioDownloadsPanel({
               </section>
 
               {segmentDownloads && (
-                <section className="dl-panel__section">
-                  <h3 className="dl-panel__heading">
-                    {tr("Highlight per kata (offline)", "Word-by-word highlight (offline)")}
-                  </h3>
+                <section className="dl-panel__section dl-panel__section--compact">
                   {(() => {
                     const segStatus = segmentDownloads.status;
                     const supported = segStatus?.supported ?? false;
