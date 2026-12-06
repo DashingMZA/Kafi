@@ -309,9 +309,22 @@ export function CompareAudioModal({
               className={`tasmi-sheet__start-btn ${recording ? "compare-audio__rec--active" : ""}`}
               onClick={() => void handleToggleRecord()}
             >
-              {recording
-                ? tr(`■ Stop Rekam (${recSec} dtk)`, `■ Stop Recording (${recSec}s)`)
-                : tr("● Rekam Suaraku", "● Record My Voice")}
+              {recording ? (
+                <>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="6" width="12" height="12" rx="2" />
+                  </svg>
+                  {tr(`Stop (${recSec} dtk)`, `Stop (${recSec}s)`)}
+                </>
+              ) : (
+                <>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect x="9" y="2" width="6" height="11" rx="3" />
+                    <path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8" />
+                  </svg>
+                  {tr("Rekam Suaraku", "Record Voice")}
+                </>
+              )}
             </button>
 
             <div className="compare-audio__row">
@@ -322,7 +335,21 @@ export function CompareAudioModal({
                 }`}
                 onClick={() => void handlePlayQari()}
               >
-                {playMode === "qari" ? tr("■ Stop Qari", "■ Stop Reciter") : tr("▶ Suara Qari", "▶ Reciter")}
+                {playMode === "qari" ? (
+                  <>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <rect x="6" y="6" width="12" height="12" rx="2" />
+                    </svg>
+                    {tr("Stop", "Stop")}
+                  </>
+                ) : (
+                  <>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M8 5.14v14l11-7-11-7Z" />
+                    </svg>
+                    {tr("Qari", "Reciter")}
+                  </>
+                )}
               </button>
               <button
                 type="button"
@@ -332,21 +359,45 @@ export function CompareAudioModal({
                 disabled={!userAudioUrl}
                 onClick={() => void handlePlayUser()}
               >
-                {playMode === "user" ? tr("■ Stop Rekamanku", "■ Stop Recording") : tr("▶ Rekamanku", "▶ My Recording")}
+                {playMode === "user" ? (
+                  <>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <rect x="6" y="6" width="12" height="12" rx="2" />
+                    </svg>
+                    {tr("Stop", "Stop")}
+                  </>
+                ) : (
+                  <>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M8 5.14v14l11-7-11-7Z" />
+                    </svg>
+                    {tr("Rekamanku", "Mine")}
+                  </>
+                )}
               </button>
             </div>
 
             <button
               type="button"
-              className="sync-secondary-btn"
+              className="sync-secondary-btn compare-audio__ab-btn"
               disabled={!userAudioUrl}
               onClick={() => void handlePlayCompareAB()}
             >
-              {playMode === "ab-qari"
-                ? tr("Memutar Qari… (1/2)", "Playing Reciter… (1/2)")
-                : playMode === "ab-user"
-                  ? tr("Memutar Rekamanku… (2/2)", "Playing My Recording… (2/2)")
-                  : tr("⇄ Putar Bergantian (Qari → Saya)", "⇄ Play Back-to-Back (Reciter → Me)")}
+              {playMode === "ab-qari" ? (
+                tr("Memutar Qari… (1/2)", "Playing Reciter… (1/2)")
+              ) : playMode === "ab-user" ? (
+                tr("Memutar Rekamanku… (2/2)", "Playing Mine… (2/2)")
+              ) : (
+                <>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m16 3 4 4-4 4" />
+                    <path d="M20 7H4" />
+                    <path d="m8 21-4-4 4-4" />
+                    <path d="M4 17h16" />
+                  </svg>
+                  {tr("Putar Bergantian (Qari → Saya)", "Play Back-to-Back (Reciter → Me)")}
+                </>
+              )}
             </button>
           </div>
 

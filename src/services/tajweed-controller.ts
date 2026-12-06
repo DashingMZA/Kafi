@@ -10,7 +10,7 @@ import type {
 import type { DeclaredPassage } from "./tasmi-logic";
 import type { RecitationStrictness } from "../data/types";
 import { claimMicSession } from "../platform/audio-session";
-import type { TilawaController } from "./tilawa-controller";
+import { shouldSkipBackgroundPrefetch, type TilawaController } from "./tilawa-controller";
 import { buildExpected, createTajweedTracker, type AyahUnits, type TajweedTracker } from "./tajweed-tracker";
 import { ENGINE_HEADS, type EngineHead, type EngineHeads } from "./quranlab-engine";
 import { feedbackForTake } from "./tajweed-feedback";
@@ -227,6 +227,7 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
   let client: TajweedClient | null = null;
   let model: TajweedModel | null = null;
   let readyPromise: Promise<TajweedModel> | null = null;
+  let prefetchPromise: Promise<void> | null = null;
   let session: TajweedSession | null = null;
   let tracker: TajweedTracker | null = null;
   let takeContext: string | null = null;
@@ -251,6 +252,7 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
     if (model) return model;
     if (!readyPromise) {
       readyPromise = (async () => {
+        if (prefetchPromise) await prefetchPromise.catch(() => {});
         const sdk = await loadSdk();
         client = client ?? (await sdk.TajweedClient.create({ key, appVersion: "0.1.0" }));
         await client.prefetch({
@@ -424,6 +426,30 @@ export function createTajweedController(options: TajweedControllerOptions = {}):
       await ready().catch(() => {});
     },
 
+    async prefetchModel() {
+      if (model || readyPromise) return;
+      if (prefetchPromise) return prefetchPromise;
+      if (shouldSkipBackgroundPrefetch()) return;
+      try {
+        if (savedMark?.getItem(SAVED_MARK_KEY) === "1") return;
+      } catch {
+        // Proceed if storage read fails.
+      }
+      prefetchPromise = (async () => {
+        try {
+          const sdk = await loadSdk();
+          client = client ?? (await sdk.TajweedClient.create({ key, appVersion: "0.1.0" }));
+          await client.prefetch();
+          markSaved(true);
+        } catch {
+          // Best-effort background download; user-initiated Tilawah will retry with visible progress.
+        } finally {
+          prefetchPromise = null;
+        }
+      })();
+      return prefetchPromise;
+    },
+
     async ensureReady(onProgress, signal) {
       await ready(onProgress, signal);
     },
@@ -552,7 +578,8 @@ export function createEngineSwitch(
     active = engine;
   };
   return {
-    warmupIfCached: () => (pick("tasmi") === tilawa || pick("tilawah") === tilawa ? tilawa.warmupIfCached() : Promise.resolve()),
+    warmupIfCached: () => pick("tilawah").warmupIfCached(),
+    prefetchModel: () => pick("tilawah").prefetchModel?.() ?? Promise.resolve(),
     ensureReady: (onProgress, signal, memorization) =>
       memorization === undefined
         ? tilawa.ensureReady(onProgress, signal)

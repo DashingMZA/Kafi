@@ -18,6 +18,11 @@ import { loadGzippedOrtWasm } from "./ort-wasm";
 export interface TilawaController {
   /** Silently warms up the WASM engine if the model is already cached (never triggers a download). */
   warmupIfCached(): Promise<void>;
+  /**
+   * Silently downloads the Tilawa voice model into local cache in the background without booting
+   * ORT WASM or loading the 8.5 MB reference, so Tilawah starts without waiting on first use.
+   */
+  prefetchModel?(): Promise<void>;
   /** `memorization`: get the engine a declared passage will use ready (it can differ from Tilawah's). */
   ensureReady(
     onProgress?: (p: LoadProgress) => void,
@@ -148,9 +153,22 @@ async function purgeStaleModels(storage: ModelStorage): Promise<void> {
   await Promise.all(keys.filter(isStaleModelKey).map((k) => storage.delete(k)));
 }
 
+export function shouldSkipBackgroundPrefetch(): boolean {
+  const nav = globalThis.navigator as
+    | (Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
+    | undefined;
+  if (!nav) return false;
+  if (nav.onLine === false) return true;
+  const conn = nav.connection;
+  if (conn?.saveData) return true;
+  if (conn?.effectiveType === "slow-2g" || conn?.effectiveType === "2g") return true;
+  return false;
+}
+
 export function createTilawaController(platform: PlatformAdapter): TilawaController {
   let tilawa: Tilawa | null = null;
   let initPromise: Promise<Tilawa> | null = null;
+  let prefetchPromise: Promise<void> | null = null;
   let lastProgress: LoadProgress | null = null;
   const progressListeners = new Set<(p: LoadProgress) => void>();
   let activeSession: TilawaSession | null = null;
@@ -188,6 +206,20 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
     if (!initPromise) {
       lastProgress = null;
       initPromise = (async () => {
+        // Reuse an in-flight background prefetch so we never download the 23.5 MiB model twice.
+        if (prefetchPromise) {
+          if (signal) {
+            await Promise.race([
+              prefetchPromise,
+              new Promise<void>((_, reject) => {
+                if (signal.aborted) reject(new DOMException("Aborted", "AbortError"));
+                else signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+              }),
+            ]);
+          } else {
+            await prefetchPromise;
+          }
+        }
         const [{ createTilawa }, refMod] = await Promise.all([
           import("@tilawa/core/web"),
           import("@tilawa/core/assets/ref-v3.json"),
@@ -342,6 +374,47 @@ export function createTilawaController(platform: PlatformAdapter): TilawaControl
       } catch {
         // Background warmup is best-effort; errors surface if the user starts Tasmi'.
       }
+    },
+
+    async prefetchModel() {
+      if (tilawa || initPromise) return;
+      if (prefetchPromise) return prefetchPromise;
+      if (shouldSkipBackgroundPrefetch()) return;
+      const storage = platform.createTilawaStorage();
+      try {
+        const keys = await storage.keys();
+        if (keys.some((k) => !isStaleModelKey(k))) return;
+      } catch {
+        return;
+      }
+      prefetchPromise = (async () => {
+        try {
+          const { fetchModel, MODEL_REGISTRY, withBase } = await import("@tilawa/core");
+          await fetchModel({
+            registry: withBase(MODEL_REGISTRY, resolveTilawaAssetBase()),
+            tier: "lite",
+            storage,
+            onProgress(loaded, total) {
+              emitProgress({
+                stage: "model",
+                loaded,
+                total,
+                fraction: total > 0 ? Math.min(1, loaded / total) : 0,
+                fromCache: false,
+              });
+            },
+          });
+          lastProgress = null;
+          void navigator.storage?.persist?.().catch(() => undefined);
+          void purgeStaleModels(storage).catch(() => undefined);
+        } catch {
+          // Best-effort background download; user-initiated Tilawah will retry with visible progress.
+          lastProgress = null;
+        } finally {
+          prefetchPromise = null;
+        }
+      })();
+      return prefetchPromise;
     },
 
     async ensureReady(onProgress, signal) {

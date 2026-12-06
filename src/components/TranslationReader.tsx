@@ -329,7 +329,9 @@ function ReaderBody({
           aria-label={tr(`Putar ayat ${ayah}`, `Play ayah ${ayah}`)}
           title={tr("Putar dari ayat ini", "Play from this ayah")}
         >
-          ▶
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v14l11-7-11-7Z" />
+          </svg>
         </button>
         <button
           type="button"

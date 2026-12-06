@@ -467,11 +467,16 @@ export function TasmiSummaryModal({
                   .finally(() => setSubmittingHalaqah(false));
               }}
             >
-              {submittedRecordId === targetRecord.id
-                ? tr("✓ Terkirim ke Halaqah", "✓ Sent to Halaqah")
-                : submittingHalaqah
-                  ? tr("Mengirim…", "Sending…")
-                  : `${tr("Kirim ke Halaqah", "Send to Halaqah")}${halaqahs.length === 1 ? ` (${halaqahs[0].name})` : ""}`}
+              {submittedRecordId === targetRecord.id ? (
+                <>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                  {tr("Terkirim ke Halaqah", "Sent to Halaqah")}
+                </>
+              ) : submittingHalaqah
+                ? tr("Mengirim…", "Sending…")
+                : `${tr("Kirim ke Halaqah", "Send to Halaqah")}${halaqahs.length === 1 ? ` (${halaqahs[0].name})` : ""}`}
             </button>
           </div>
         )}
@@ -571,27 +576,38 @@ export function TasmiSummaryModal({
                       <button
                         type="button"
                         className="tasmi-summary__play-btn"
+                        aria-label={tr("Dengar pengucapan kata yang benar", "Play correct word pronunciation")}
                         onClick={() => {
                           const audio = new Audio(wbwWordAudioUrl(m.surah, m.ayah, m.word!));
                           void audio.play().catch(() => undefined);
                         }}
                       >
-                        {tr("🔊 Kata Benar", "🔊 Correct Word")}
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                        </svg>
+                        {tr("Kata", "Word")}
                       </button>
                     )}
                     <button
                       type="button"
                       className="tasmi-summary__play-btn"
+                      aria-label={tr("Dengar murottal ayat ini", "Play ayah recitation")}
                       onClick={() => onPlayAyah(ayahKey)}
                     >
-                      {tr("▶ Dengar Murottal", "▶ Play Audio")}
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M8 5.14v14l11-7-11-7Z" />
+                      </svg>
+                      {tr("Murottal", "Audio")}
                     </button>
                     <button
                       type="button"
                       className="tasmi-summary__jump-btn"
+                      aria-label={tr("Buka ayat di mushaf", "Open ayah in mushaf")}
                       onClick={() => onJumpToAyah(ayahKey)}
                     >
-                      {tr("Buka Ayat", "Open Ayah")}
+                      {tr("Buka", "Open")}
                     </button>
                   </div>
                 </div>
@@ -1420,7 +1436,10 @@ export function TasmiSummaryModal({
                               className="tasmi-sheet__history-btn"
                               onClick={() => onMarkMurajaahReviewed(card.id)}
                             >
-                              {tr("✓ Selesai", "✓ Done")}
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M20 6 9 17l-5-5" />
+                              </svg>
+                              {tr("Selesai", "Done")}
                             </button>
                           )}
                           {onToggleArchiveMurajaahCard && (

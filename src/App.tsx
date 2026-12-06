@@ -256,10 +256,9 @@ export function App({
   );
   const tilawaController = useMemo(
     () =>
-      createEngineSwitch(createTilawaController(platform), tajweedController, (use) => {
-        const settings = userDataRef.current.settings;
-        return (use === "tasmi" ? settings.tasmiEngine : settings.tilawahEngine) === "tajweedformer";
-      }),
+      createEngineSwitch(createTilawaController(platform), tajweedController, () =>
+        Boolean(tajweedController),
+      ),
     [platform, tajweedController],
   );
   const tilawaStorage = useMemo(() => platform.createTilawaStorage(), [platform]);
@@ -1392,7 +1391,7 @@ export function App({
     enabled: audioState.talaqqi && userData.settings.talaqqiCheck,
     engineBusy: () => engineBusyRef.current,
     engineSaved: async () => {
-      if (userDataRef.current.settings.tasmiEngine === "tajweedformer" && tajweedController) {
+      if (tajweedController) {
         return tajweedController.model.isSaved();
       }
       const keys = await tilawaStorage.keys().catch(() => [] as string[]);
@@ -1611,6 +1610,29 @@ export function App({
     }
   }, [tasmiSheetOpen, tilawahSheetOpen, tilawaController]);
 
+  // After the first mushaf page has settled, silently cache the Tilawa voice model bytes in the
+  // background (no WASM boot, skips on Save-Data/2G/offline) so first-time Tilawah starts faster.
+  useEffect(() => {
+    let idleId: number | undefined;
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const timer = window.setTimeout(() => {
+      if (w.requestIdleCallback) {
+        idleId = w.requestIdleCallback(() => {
+          void tilawaController.prefetchModel?.();
+        }, { timeout: 5000 });
+      } else {
+        void tilawaController.prefetchModel?.();
+      }
+    }, 4000);
+    return () => {
+      window.clearTimeout(timer);
+      if (idleId !== undefined) w.cancelIdleCallback?.(idleId);
+    };
+  }, [tilawaController]);
+
   const handleOpenTasmi = useCallback(
     (ayah: AyahKey | null) => {
       clearModalReturn();
@@ -1787,7 +1809,7 @@ export function App({
 
         if (mode === "free" && passage && tilawaController.startFollow) {
           await tilawaController.startFollow(passage, onEvent, {
-            judge: userDataRef.current.settings.tilawahEngine === "tajweedformer",
+            judge: Boolean(tajweedController),
           });
         } else if (mode === "free") {
           await tilawaController.startFree(onEvent);
@@ -3865,12 +3887,7 @@ export function App({
         loadingProgress={modelLoading}
         isStarting={tasmiStarting}
         error={tasmiError}
-        engine={tajweedAvailable ? userData.settings.tilawahEngine : "tilawa"}
-        onChangeEngine={
-          tajweedAvailable
-            ? (engine) => persistUser(userStore.updateSettings({ tilawahEngine: engine }))
-            : undefined
-        }
+        engine={tajweedAvailable ? "tajweedformer" : "tilawa"}
         strictness={userData.settings.recitationStrictness}
         onChangeStrictness={
           tajweedAvailable
@@ -3911,12 +3928,7 @@ export function App({
         error={tasmiError}
         hifzBlurLevel={userData.settings.hifzBlurLevel}
         onChangeHifzBlurLevel={handleChangeHifzBlurLevel}
-        engine={tajweedAvailable ? userData.settings.tasmiEngine : "tilawa"}
-        onChangeEngine={
-          tajweedAvailable
-            ? (engine) => persistUser(userStore.updateSettings({ tasmiEngine: engine }))
-            : undefined
-        }
+        engine={tajweedAvailable ? "tajweedformer" : "tilawa"}
         strictness={userData.settings.recitationStrictness}
         onChangeStrictness={
           tajweedAvailable

@@ -13,6 +13,12 @@ let nativeStopCalls = 0;
 let nativeStartCalls = 0;
 let sessionCount = 0;
 
+vi.mock("@tilawa/core", () => ({
+  MODEL_REGISTRY: { schema: 1, tiers: [] },
+  withBase: vi.fn((reg, base) => ({ ...reg, base })),
+  fetchModel: vi.fn(async () => ({ tier: { tier: "lite" }, bytes: new Uint8Array(1), fromCache: false })),
+}));
+
 vi.mock("@tilawa/core/web", () => ({
   createTilawa: vi.fn(async () => ({
     startFreeRecitation: () => {
@@ -182,6 +188,35 @@ describe("tilawa-controller concurrency", () => {
     const cachedController = createTilawaController(cachedPlatform);
     await cachedController.warmupIfCached();
     expect(mockCreate).toHaveBeenCalledTimes(1);
+    cachedController.dispose();
+  });
+
+  it("prefetchModel downloads lite model without booting WASM and skips when already cached", async () => {
+    const { fetchModel } = await import("@tilawa/core");
+    const { createTilawa } = await import("@tilawa/core/web");
+    const mockFetch = vi.mocked(fetchModel);
+    const mockCreate = vi.mocked(createTilawa);
+    mockFetch.mockClear();
+    mockCreate.mockClear();
+
+    const emptyController = createTilawaController(createDesktopMockPlatform());
+    await emptyController.prefetchModel?.();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    expect(mockFetch).toHaveBeenCalledWith(expect.objectContaining({ tier: "lite" }));
+    expect(mockCreate).not.toHaveBeenCalled();
+    emptyController.dispose();
+
+    mockFetch.mockClear();
+    const cachedPlatform = createDesktopMockPlatform();
+    cachedPlatform.createTilawaStorage = () => ({
+      get: async () => null,
+      put: async () => {},
+      delete: async () => {},
+      keys: async () => ["tilawa-v2-lite-c16-l128-int8@1/model.onnx"],
+    });
+    const cachedController = createTilawaController(cachedPlatform);
+    await cachedController.prefetchModel?.();
+    expect(mockFetch).not.toHaveBeenCalled();
     cachedController.dispose();
   });
 });

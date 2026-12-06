@@ -509,10 +509,11 @@ export function AudioDownloadsPanel({
                   )}
                 </li>
 
-                <li className="dl-item">
-                  <div className="dl-item__main">
-                    <div className="dl-item__name">
-                      <span>{tr("Mesin Tilawa", "Tilawa engine")}</span>
+                {!tajweedModel && (
+                  <li className="dl-item">
+                    <div className="dl-item__main">
+                      <div className="dl-item__name">
+                        <span>{tr("Mesin Tilawa", "Tilawa engine")}</span>
                       {tilawaSaved && !tilawaBusy && (
                         <span className="dl-item__badge">{tr("Tersimpan", "Saved")}</span>
                       )}
@@ -569,6 +570,7 @@ export function AudioDownloadsPanel({
                     )}
                   </div>
                 </li>
+                )}
 
                 {tajweedModel && (
                   <li className="dl-item">

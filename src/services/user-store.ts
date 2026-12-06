@@ -55,8 +55,8 @@ export const DEFAULT_USER_DATA: UserData = {
     wordTranslation: false,
     wordAudioHighlight: true,
     tasmiReadAlong: true,
-    tasmiEngine: "tilawa",
-    tilawahEngine: "tilawa",
+    tasmiEngine: "tajweedformer",
+    tilawahEngine: "tajweedformer",
     tilawahCheckTajweed: false,
     recitationStrictness: "strict",
     teacherMode: false,
@@ -150,8 +150,8 @@ export function normalizeUserData(raw: unknown): UserData {
         : defaults.wordAudioHighlight,
     tasmiReadAlong:
       typeof rawSettings.tasmiReadAlong === "boolean" ? rawSettings.tasmiReadAlong : defaults.tasmiReadAlong,
-    tasmiEngine: rawSettings.tasmiEngine === "tajweedformer" ? "tajweedformer" : "tilawa",
-    tilawahEngine: rawSettings.tilawahEngine === "tajweedformer" ? "tajweedformer" : "tilawa",
+    tasmiEngine: rawSettings.tasmiEngine === "tilawa" ? "tilawa" : "tajweedformer",
+    tilawahEngine: rawSettings.tilawahEngine === "tilawa" ? "tilawa" : "tajweedformer",
     tilawahCheckTajweed:
       typeof rawSettings.tilawahCheckTajweed === "boolean" ? rawSettings.tilawahCheckTajweed : defaults.tilawahCheckTajweed,
     recitationStrictness:
