@@ -1,7 +1,10 @@
 import { useEffect, useMemo } from "react";
 import type { AyahKey, SurahInfo, TasmiMistakeRecord } from "../data/types";
 import { useI18n } from "../i18n";
+import type { GlyphPageLoader } from "../services/glyph-pages";
+import { formatErrorClass } from "../services/tasmi-logic";
 import { useBackClose } from "../state/useBackClose";
+import { useQcfAyahGlyphs } from "../state/useQcfAyahGlyphs";
 
 export interface MistakesModalProps {
   open: boolean;
@@ -10,39 +13,11 @@ export interface MistakesModalProps {
   mistakes: TasmiMistakeRecord[];
   surahs: SurahInfo[];
   getAyahWords: (surah: number, ayah: number) => string[];
+  glyphLoader?: GlyphPageLoader | null;
+  ayahToPage?: Record<string, number> | null;
   onClose: () => void;
   onJumpToAyah?: (ayah: AyahKey) => void;
 }
-
-const ALKETAB_LABELS_ID: Record<string, string> = {
-  heard_word: "Kata tidak terdengar jelas",
-  wrong_word: "Kata tidak terdengar jelas",
-  heard_vowel: "Harakat kurang tepat",
-  heard_letter: "Huruf kurang tepat",
-  heard_length: "Panjang harakat kurang tepat",
-  heard_madd: "Panjang mad kurang tepat",
-  heard_qalqalah: "Qalqalah kurang tepat",
-  heard_shadda: "Tasydid kurang tepat",
-  omitted_word: "Kata terlewat",
-  added_word: "Kata tambahan",
-  skipped_passage: "Ayat terlewat",
-  peeked: "Diintip",
-};
-
-const ALKETAB_LABELS_EN: Record<string, string> = {
-  heard_word: "The word was not heard clearly",
-  wrong_word: "The word was not heard clearly",
-  heard_vowel: "Incorrect tashkeel",
-  heard_letter: "Incorrect letter",
-  heard_length: "Incorrect vowel length",
-  heard_madd: "Incorrect madd length",
-  heard_qalqalah: "Incorrect qalqalah",
-  heard_shadda: "Incorrect shadda",
-  omitted_word: "Omitted word",
-  added_word: "Extra word",
-  skipped_passage: "Skipped passage",
-  peeked: "Peeked",
-};
 
 const ARABIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
 
@@ -76,11 +51,19 @@ export function MistakesModal({
   mistakes,
   surahs,
   getAyahWords,
+  glyphLoader,
+  ayahToPage,
   onClose,
   onJumpToAyah,
 }: MistakesModalProps) {
-  const { lang, isEn, tr } = useI18n();
+  const { lang, tr } = useI18n();
   useBackClose(open, onClose);
+
+  const mistakeAyahKeys = useMemo(
+    () => Array.from(new Set(mistakes.map((m) => `${m.surah}:${m.ayah}` as AyahKey))),
+    [mistakes],
+  );
+  const qcfByAyah = useQcfAyahGlyphs(mistakeAyahKeys, glyphLoader, ayahToPage, open && mistakes.length > 0);
 
   useEffect(() => {
     if (!open) return;
@@ -105,8 +88,6 @@ export function MistakesModal({
     s1 === s2 && a1 === a2
       ? `${surahName(s1)} ${a1}`
       : `${surahName(s1)} ${a1} → ${surahName(s2)} ${a2}`;
-
-  const labels = isEn ? ALKETAB_LABELS_EN : ALKETAB_LABELS_ID;
 
   return (
     <div
@@ -151,8 +132,11 @@ export function MistakesModal({
             }
             const slice = words.slice(start, end);
             const showsEnd = end >= words.length;
-            const label = labels[m.errorClass] ?? m.errorClass;
+            const label = formatErrorClass(m.errorClass, lang);
             const ayahKey: AyahKey = `${m.surah}:${m.ayah}`;
+            const rawQcf = qcfByAyah[ayahKey];
+            const qcf = rawQcf && rawQcf.length - 1 === words.length ? rawQcf.slice(0, -1) : null;
+            const qcfEndMark = rawQcf && rawQcf.length - 1 === words.length ? rawQcf[rawQcf.length - 1] : null;
             const hasMaddCompare =
               m.errorClass === "heard_madd" && m.expectedCounts && m.expectedCounts.length > 0;
 
@@ -174,7 +158,11 @@ export function MistakesModal({
                 </div>
 
                 {slice.length > 0 ? (
-                  <div className="mistakes-card__arabic" dir="rtl" lang="ar">
+                  <div
+                    className={`mistakes-card__arabic ${qcf ? "mistakes-card__arabic--qcf" : ""}`}
+                    dir="rtl"
+                    lang="ar"
+                  >
                     {start > 0 && <span className="mistakes-card__ellipsis">… </span>}
                     {slice.map((w, idx) => {
                       const absIdx = start + idx;
@@ -183,14 +171,19 @@ export function MistakesModal({
                         <span
                           key={absIdx}
                           className={isTarget ? "mistakes-card__word--err" : undefined}
+                          style={qcf ? { fontFamily: `"${qcf[absIdx].fontFamily}"` } : undefined}
                         >
-                          {w}{" "}
+                          {qcf ? qcf[absIdx].code : w}{" "}
                         </span>
                       );
                     })}
                     {showsEnd ? (
-                      <span className="mistakes-card__end-mark" aria-hidden="true">
-                        ﴿{toArabicIndic(m.ayah)}﴾
+                      <span
+                        className="mistakes-card__end-mark"
+                        aria-hidden="true"
+                        style={qcfEndMark ? { fontFamily: `"${qcfEndMark.fontFamily}"` } : undefined}
+                      >
+                        {qcfEndMark ? qcfEndMark.code : `﴿${toArabicIndic(m.ayah)}﴾`}
                       </span>
                     ) : (
                       <span className="mistakes-card__ellipsis">…</span>

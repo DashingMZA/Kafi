@@ -555,14 +555,26 @@ export function TasmiSummaryModal({
                             {m.expectedCounts.join("–")} {tr("harakat", "counts")}
                           </strong>
                         </span>
-                      ) : (
-                        <span>
-                          {tr("Seharusnya", "Expected")}:{" "}
-                          <bdi className="tasmi-summary__detail-word" dir="rtl" lang="ar">
-                            {m.wordText || (m.word ? words[m.word - 1] : "")}
-                          </bdi>
-                        </span>
-                      )}
+                      ) : (() => {
+                        const rawQcf = qcfByAyah[ayahKey];
+                        const qcfWord =
+                          rawQcf && rawQcf.length - 1 === words.length && m.word && m.word > 0
+                            ? rawQcf[m.word - 1]
+                            : null;
+                        return (
+                          <span>
+                            {tr("Seharusnya", "Expected")}:{" "}
+                            <bdi
+                              className={`tasmi-summary__detail-word ${qcfWord ? "talaqqi-report__badge-word--qcf" : ""}`}
+                              dir="rtl"
+                              lang="ar"
+                              style={qcfWord ? { fontFamily: `"${qcfWord.fontFamily}"` } : undefined}
+                            >
+                              {qcfWord ? qcfWord.code : m.wordText || (m.word ? words[m.word - 1] : "")}
+                            </bdi>
+                          </span>
+                        );
+                      })()}
                       {m.unverified && (
                         <span className="tasmi-summary__unverified">
                           {tr("Perlu dicek ulang", "Needs review")}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useI18n } from "../i18n";
 import type { AyahKey, SurahInfo } from "../data/types";
+import type { GlyphPageLoader } from "../services/glyph-pages";
 import {
   tallyTalaqqi,
   talaqqiAyahsToRepeat,
@@ -8,6 +9,7 @@ import {
   type TalaqqiStatus,
 } from "../services/talaqqi-check";
 import { formatErrorClass } from "../services/tasmi-logic";
+import { useQcfAyahGlyphs } from "../state/useQcfAyahGlyphs";
 
 const STATUS_LABEL: Record<TalaqqiStatus, [string, string]> = {
   complete: ["Lengkap", "Complete"],
@@ -112,6 +114,9 @@ export function TalaqqiResultCard({
 export function TalaqqiReportModal({
   results,
   surahs,
+  getAyahWords,
+  glyphLoader,
+  ayahToPage,
   onClose,
   onDone,
   onRepeat,
@@ -119,6 +124,9 @@ export function TalaqqiReportModal({
 }: {
   results: TalaqqiAyahResult[];
   surahs: SurahInfo[];
+  getAyahWords?: (surah: number, ayah: number) => string[];
+  glyphLoader?: GlyphPageLoader | null;
+  ayahToPage?: Record<string, number> | null;
   onClose: () => void;
   /** Clear the results and close. */
   onDone: () => void;
@@ -146,6 +154,11 @@ export function TalaqqiReportModal({
       }),
     [results],
   );
+  const mistakeAyahKeys = useMemo(
+    () => ordered.filter((r) => r.mistakes.length > 0).map((r) => r.ayah),
+    [ordered],
+  );
+  const qcfByAyah = useQcfAyahGlyphs(mistakeAyahKeys, glyphLoader, ayahToPage, mistakeAyahKeys.length > 0);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -188,34 +201,83 @@ export function TalaqqiReportModal({
           </dl>
 
           <ul className="talaqqi-report__list">
-            {ordered.map((r) => (
-              <li key={r.ayah} className="talaqqi-report__item">
-                <span className={`talaqqi-card__dot talaqqi-card__dot--${r.status}`} aria-hidden="true" />
-                <div className="talaqqi-report__text">
-                  <span className="talaqqi-report__ayah">{ayahLabel(r.ayah, surahs, tr)}</span>
-                  <span className="talaqqi-report__meta">
-                    {tr(STATUS_LABEL[r.status][0], STATUS_LABEL[r.status][1])}
-                    {r.status === "partial" &&
-                      tr(` · ${r.heardWords} dari ${r.words} kata terdengar`, ` · ${r.heardWords} of ${r.words} words heard`)}
-                    {r.mistakes.length > 0 &&
-                      ` · ${r.mistakes
-                        .map((m) => (m.wordText ? `${formatErrorClass(m.errorClass, lang)} (${m.wordText})` : formatErrorClass(m.errorClass, lang)))
-                        .join(", ")}`}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="talaqqi-report__listen"
-                  aria-label={tr(`Dengar lagi ${ayahLabel(r.ayah, surahs, tr)}`, `Listen again to ${ayahLabel(r.ayah, surahs, tr)}`)}
-                  onClick={() => onListenAyah(r.ayah)}
-                >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M8 5.14v14l11-7-11-7Z" />
-                  </svg>
-                  {tr("Dengar", "Play")}
-                </button>
-              </li>
-            ))}
+            {ordered.map((r) => {
+              const [surahNum, ayahNum] = r.ayah.split(":").map(Number);
+              const words = r.mistakes.length > 0 && getAyahWords ? getAyahWords(surahNum, ayahNum) : [];
+              const rawQcf = qcfByAyah[r.ayah];
+              const qcf = rawQcf && words.length > 0 && rawQcf.length - 1 === words.length ? rawQcf.slice(0, -1) : null;
+              const flaggedWords = new Set(r.mistakes.map((m) => m.word).filter((w): w is number => typeof w === "number" && w > 0));
+              return (
+                <li key={r.ayah} className="talaqqi-report__item">
+                  <div className="talaqqi-report__row">
+                    <span className={`talaqqi-card__dot talaqqi-card__dot--${r.status}`} aria-hidden="true" />
+                    <div className="talaqqi-report__text">
+                      <span className="talaqqi-report__ayah">{ayahLabel(r.ayah, surahs, tr)}</span>
+                      <span className="talaqqi-report__meta">
+                        {tr(STATUS_LABEL[r.status][0], STATUS_LABEL[r.status][1])}
+                        {r.status === "partial" &&
+                          tr(` · ${r.heardWords} dari ${r.words} kata terdengar`, ` · ${r.heardWords} of ${r.words} words heard`)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="talaqqi-report__listen"
+                      aria-label={tr(`Dengar lagi ${ayahLabel(r.ayah, surahs, tr)}`, `Listen again to ${ayahLabel(r.ayah, surahs, tr)}`)}
+                      onClick={() => onListenAyah(r.ayah)}
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M8 5.14v14l11-7-11-7Z" />
+                      </svg>
+                      {tr("Dengar", "Play")}
+                    </button>
+                  </div>
+
+                  {r.mistakes.length > 0 && (
+                    <div className="talaqqi-report__mistakes">
+                      {words.length > 0 && (
+                        <div
+                          className={`tasmi-summary__arabic talaqqi-report__arabic ${qcf ? "tasmi-summary__arabic--qcf" : ""}`}
+                          dir="rtl"
+                          lang="ar"
+                        >
+                          {words.map((w, idx) => (
+                            <span
+                              key={idx}
+                              className={flaggedWords.has(idx + 1) ? "tasmi-summary__word--flagged" : undefined}
+                              style={qcf ? { fontFamily: `"${qcf[idx].fontFamily}"` } : undefined}
+                            >
+                              {qcf ? qcf[idx].code : w}{" "}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      <div className="talaqqi-report__badges">
+                        {r.mistakes.map((m) => {
+                          const qcfWord = qcf && m.word && m.word > 0 ? qcf[m.word - 1] : null;
+                          return (
+                            <span key={m.id} className="talaqqi-report__badge">
+                              <span className="tasmi-summary__mistake-badge">
+                                {formatErrorClass(m.errorClass, lang)}
+                              </span>
+                              {(qcfWord || m.wordText) && (
+                                <bdi
+                                  className={qcfWord ? "talaqqi-report__badge-word--qcf" : "talaqqi-report__badge-word"}
+                                  dir="rtl"
+                                  lang="ar"
+                                  style={qcfWord ? { fontFamily: `"${qcfWord.fontFamily}"` } : undefined}
+                                >
+                                  {qcfWord ? qcfWord.code : m.wordText}
+                                </bdi>
+                              )}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
 
           <p className="talaqqi-report__note">
